@@ -177,10 +177,12 @@ func TestProxied(t *testing.T) {
 	}{
 		{"not proxied", "Bearer bcn_proxy", "", "invalid IP", "192.0.2.1", "", false},
 		{"ipv4", "Bearer bcn_proxy", "203.0.113.7", "203.0.113.7", "203.0.113.7", "k", true},
-		{"ipv6", "Bearer bcn_proxy", " 2001:db8::1 ", "2001:db8::1", "2001:db8::1", "k", true},
+		{"ipv6", "Bearer bcn_proxy", " 2001:db8::1 ", "2001:db8::1", "2001:db8::", "k", true},
+		// One customer's /48 is one visitor bucket, so it cannot open many and drain the key's ceiling.
+		{"ipv6 per /48", "Bearer bcn_proxy", "2001:db8:1:ff::9", "2001:db8:1:ff::9", "2001:db8:1::", "k", true},
 		{"mapped", "Bearer bcn_proxy", "::ffff:203.0.113.7", "203.0.113.7", "203.0.113.7", "k", true},
 		{"with port", "Bearer bcn_proxy", "203.0.113.7:51234", "203.0.113.7", "203.0.113.7", "k", true},
-		{"ipv6 with port", "Bearer bcn_proxy", "[2001:db8::1]:443", "2001:db8::1", "2001:db8::1", "k", true},
+		{"ipv6 with port", "Bearer bcn_proxy", "[2001:db8::1]:443", "2001:db8::1", "2001:db8::", "k", true},
 		{"unknown", "Bearer bcn_proxy", "unknown", "invalid IP", "192.0.2.1", "", true},
 		{"unknown key", "Bearer bcn_other", "203.0.113.7", "203.0.113.7", "192.0.2.1", "", true},
 		{"expired key", "Bearer bcn_expired", "203.0.113.7", "203.0.113.7", "192.0.2.1", "", true},

@@ -151,12 +151,19 @@ func (h *Handler) collect(w http.ResponseWriter, r *http.Request) {
 
 // Limits names what the rate limiter counts a request against: the client's IP, or for a proxied
 // request with a live API key the visitor's IP plus the key, since one proxy speaks for many visitors.
+// A proxied visitor's IPv6 counts per /48, the usual size of one customer's network, so a single
+// connection cannot open hundreds of buckets and use up the key's ceiling.
 func (h *Handler) Limits(r *http.Request) (netip.Addr, string) {
 	if ip, proxied := proxiedFor(r); proxied && ip.IsValid() {
 		token, ok := bearerToken(r.Header.Get("Authorization"))
 
 		if snap := h.Snapshot(); ok && token != "" && snap != nil {
 			if key := snap.Key(token); key != nil && key.Live(time.Now()) {
+				if ip.Is6() {
+					p, _ := ip.Prefix(48) // cannot fail: 48 fits every IPv6 address
+					ip = p.Addr()
+				}
+
 				return ip, key.ID
 			}
 		}

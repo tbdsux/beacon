@@ -463,9 +463,10 @@ and other edge runtimes it is only set per request.
 The proxy forwards the body and the browser headers Beacon reads (`User-Agent`,
 `Accept-Language`, `Origin`, `DNT`, `Sec-GPC`), never cookies. Beacon then handles the event as
 if the browser had sent it: the same visitor, bot filtering, Do Not Track and allowed hostnames,
-with rate limits per visitor rather than for your whole server. A ceiling per API key
-(`RATE_LIMIT_PER_KEY` on the Beacon server, default 1000 requests per second) guards against
-abuse; keep it above your peak traffic.
+with rate limits per visitor (per network for IPv6) rather than for your whole server. A ceiling
+per API key (`RATE_LIMIT_PER_KEY` on the Beacon server, default 1000 requests per second) guards
+against abuse. Keep it above your peak traffic: visitors from enough different networks could use
+it up.
 
 The key vouches for the visitor's IP, which `proxyBeacon()` takes from the last `x-forwarded-for`
 entry. That is right on Vercel and behind a proxy that sets or appends to the header, such as
