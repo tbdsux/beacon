@@ -1,5 +1,11 @@
+// @vitest-environment node
+// Server code: Node's Request keeps headers a browser's (and happy-dom's) would refuse to set.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type BeaconEventContext, createBeaconServer } from "./server.js";
+import {
+  type BeaconEventContext,
+  createBeaconServer,
+  proxyBeacon,
+} from "./server.js";
 
 const fetchMock = vi.fn((_url: string, _init: RequestInit): Promise<Response> =>
   Promise.resolve(new Response(null, { status: 202 })),
@@ -127,5 +133,111 @@ describe("server", () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
 
     await expect(beacon.track("purchase")).rejects.toThrow("HTTP 401");
+  });
+});
+
+describe("proxyBeacon", () => {
+  const config = {
+    endpoint: "https://analytics.test/x/e",
+    apiKey: "bk_secret\n",
+  };
+  const body = JSON.stringify({ website: "site-1", type: "pageview" });
+  const browserRequest = (headers: Record<string, string> = {}) =>
+    new Request("https://shop.test/api/beacon", {
+      method: "POST",
+      body,
+      headers: {
+        "content-type": "text/plain;charset=UTF-8",
+        "user-agent": "Mozilla/5.0 Chrome/131",
+        "accept-language": "de-DE,de;q=0.9",
+        origin: "https://shop.test",
+        "sec-gpc": "1",
+        cookie: "session=secret",
+        "x-forwarded-for": "6.6.6.6, 203.0.113.7",
+        ...headers,
+      },
+    });
+  const forwarded = async () => {
+    const [url, init] = fetchMock.mock.calls.at(-1)!;
+
+    return {
+      url,
+      headers: Object.fromEntries(new Headers(init.headers)),
+      body: await new Response(init.body).text(),
+    };
+  };
+
+  it("forwards the browser's event and headers with the key and visitor IP", async () => {
+    const response = await proxyBeacon(browserRequest(), config);
+
+    expect(response.status).toBe(202);
+    expect(await forwarded()).toEqual({
+      url: "https://analytics.test/x/e",
+      body,
+      headers: {
+        authorization: "Bearer bk_secret",
+        "beacon-forwarded-for": "203.0.113.7",
+        "content-type": "text/plain;charset=UTF-8",
+        "user-agent": "Mozilla/5.0 Chrome/131",
+        "accept-language": "de-DE,de;q=0.9",
+        origin: "https://shop.test",
+        "sec-gpc": "1",
+      },
+    });
+  });
+
+  it("prefers clientIp, and says unknown when there is no IP", async () => {
+    await proxyBeacon(browserRequest(), {
+      ...config,
+      clientIp: "198.51.100.4",
+    });
+    expect((await forwarded()).headers["beacon-forwarded-for"]).toBe(
+      "198.51.100.4",
+    );
+
+    // Set but empty (e.g. a platform header that is missing): x-forwarded-for stays untrusted.
+    await proxyBeacon(browserRequest(), { ...config, clientIp: null });
+    expect((await forwarded()).headers["beacon-forwarded-for"]).toBe("unknown");
+
+    await proxyBeacon(browserRequest({ "x-forwarded-for": "" }), config);
+    expect((await forwarded()).headers["beacon-forwarded-for"]).toBe("unknown");
+  });
+
+  it("answers with Beacon's status", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("forbidden", { status: 403 }));
+
+    const response = await proxyBeacon(browserRequest(), config);
+
+    expect(response.status).toBe(403);
+    expect(await response.text()).toBe("");
+  });
+
+  it.each([
+    ["apiKey", { ...config, apiKey: " " }],
+    ["endpoint", { ...config, endpoint: "" }],
+  ])("answers 500 without sending when %s is missing", async (field, bad) => {
+    const response = await proxyBeacon(browserRequest(), bad);
+
+    expect(response.status).toBe(500);
+    expect(await response.text()).toContain(`${field} is missing`);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("answers 502 when Beacon is unreachable or too slow", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+    expect((await proxyBeacon(browserRequest(), config)).status).toBe(502);
+
+    fetchMock.mockImplementationOnce(
+      (_url, init) =>
+        new Promise((_resolve, reject) =>
+          init.signal?.addEventListener("abort", () =>
+            reject(new Error("aborted")),
+          ),
+        ),
+    );
+    expect(
+      (await proxyBeacon(browserRequest(), { ...config, timeoutMs: 10 }))
+        .status,
+    ).toBe(502);
   });
 });
