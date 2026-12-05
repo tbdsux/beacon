@@ -1,0 +1,49 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - wsl_v5
+    - nlreturn
+    - errorlint
+    - wrapcheck
+    - contextcheck
+    - containedctx
+    - noctx
+    - bodyclose
+    - sqlclosecheck
+    - gosec
+    - revive
+    - gocritic
+  settings:
+    govet:
+      enable:
+        - shadow
+    wrapcheck:
+      ignore-sigs:
+        - .Errorf(
+        - errors.New(
+        - errors.Join(
+        - .Wrap(
+        - .Wrapf(
+    revive:
+      rules:
+        - name: exported
+          disabled: true # internal/ packages; doc comments on every export add noise
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - gosec
+          - wrapcheck
+          - containedctx
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

@@ -1,0 +1,195 @@
+import {
+  CursorPointer01Icon,
+  DashboardSpeed01Icon,
+  DashboardSquare01Icon,
+  FilterIcon,
+  LiveStreaming02Icon,
+  Settings02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { z } from "zod";
+import { PageHeader } from "@/components/layout/page-header";
+import { QueryError } from "@/components/query-error";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AnalyticsFilterProvider } from "@/features/analytics/analytics-filter-context";
+import { EventsPanel } from "@/features/analytics/events-panel";
+import { LivePanel } from "@/features/analytics/live-panel";
+import { OverviewPanel } from "@/features/analytics/overview-panel";
+import { analyticsSearchSchema } from "@/features/analytics/search-schema";
+import { AnalyticsToolbar } from "@/features/analytics/toolbar";
+import { WebVitalsPanel } from "@/features/analytics/web-vitals-panel";
+import { ExportDialog } from "@/features/exports/export-dialog";
+import { FunnelsPanel } from "@/features/funnels/funnels-panel";
+import { SharingCard } from "@/features/sharing/sharing-card";
+import { SnippetPanel } from "@/features/websites/snippet-panel";
+import { WebsiteSettingsPanel } from "@/features/websites/website-settings-panel";
+import { formatNumber } from "@/lib/format";
+import { orpc } from "@/lib/orpc-client";
+
+const TABS = [
+  "overview",
+  "events",
+  "funnels",
+  "live",
+  "vitals",
+  "settings",
+] as const;
+
+const TAB_META: Record<(typeof TABS)[number], [string, IconSvgElement]> = {
+  overview: ["Overview", DashboardSquare01Icon],
+  events: ["Events", CursorPointer01Icon],
+  funnels: ["Funnels", FilterIcon],
+  live: ["Live", LiveStreaming02Icon],
+  vitals: ["Web Vitals", DashboardSpeed01Icon],
+  settings: ["Settings", Settings02Icon],
+};
+
+const searchSchema = analyticsSearchSchema.extend({
+  tab: z.enum(TABS).catch("overview").default("overview"),
+});
+
+export const Route = createFileRoute("/_authed/websites/$websiteId")({
+  validateSearch: searchSchema,
+  component: WebsitePage,
+});
+
+function WebsitePage() {
+  const { websiteId } = Route.useParams();
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const website = useQuery(
+    orpc.websites.get.queryOptions({ input: { websiteId } }),
+  );
+
+  if (!website.data) {
+    return website.isError ? (
+      <QueryError error={website.error} />
+    ) : (
+      <Skeleton className="h-96" />
+    );
+  }
+
+  const site = website.data;
+
+  return (
+    <AnalyticsFilterProvider
+      websiteId={websiteId}
+      timeZone={site.timezone}
+      search={search}
+    >
+      <PageHeader
+        title={site.name}
+        description={
+          <span className="flex flex-wrap items-center gap-3">
+            <span className="font-mono">{site.domain}</span>
+            <OnlineNow websiteId={websiteId} />
+          </span>
+        }
+        actions={<ExportDialog />}
+      />
+      <Tabs
+        className="@container"
+        value={search.tab}
+        onValueChange={(tab) =>
+          void navigate({
+            search: (prev) => ({ ...prev, tab: tab as (typeof TABS)[number] }),
+          })
+        }
+      >
+        <div className="overflow-x-auto border-b">
+          <TabsList variant="line" className="h-11 gap-2 p-0">
+            {TABS.map((t) => {
+              const [label, Icon] = TAB_META[t];
+
+              return (
+                <TabsTrigger
+                  key={t}
+                  value={t}
+                  className="flex-none px-3 group-data-[orientation=horizontal]/tabs:after:bottom-0"
+                >
+                  <HugeiconsIcon strokeWidth={2} icon={Icon} />
+                  {label}
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </div>
+        {search.tab !== "live" && search.tab !== "settings" && (
+          <div className="bg-background/80 sticky top-0 z-20 -mx-4 px-4 py-3 backdrop-blur md:-mx-8 md:px-8">
+            <AnalyticsToolbar />
+          </div>
+        )}
+        <TabsContent value="overview">
+          <OverviewPanel canManage={site.canManage} />
+        </TabsContent>
+        <TabsContent value="events">
+          <EventsPanel />
+        </TabsContent>
+        <TabsContent value="funnels">
+          <FunnelsPanel canManage={site.canManage} />
+        </TabsContent>
+        <TabsContent value="live" className="mt-3">
+          <LivePanel websiteId={websiteId} />
+        </TabsContent>
+        <TabsContent value="vitals">
+          <WebVitalsPanel enabled={site.trackWebVitals} />
+        </TabsContent>
+        <TabsContent value="settings" className="mt-3">
+          {site.canManage ? (
+            <div className="grid items-start gap-6 @5xl:grid-cols-2">
+              <SettingsSection title="Install & share">
+                <SnippetPanel website={site} />
+                {/* Keyed so switching sites never submits one site's form state to another. */}
+                <SharingCard key={site.id} website={site} />
+              </SettingsSection>
+              <SettingsSection title="Configuration">
+                <WebsiteSettingsPanel key={site.id} website={site} />
+              </SettingsSection>
+            </div>
+          ) : (
+            <SnippetPanel website={site} />
+          )}
+        </TabsContent>
+      </Tabs>
+    </AnalyticsFilterProvider>
+  );
+}
+
+function SettingsSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="grid grid-cols-1 gap-6">
+      <h2 className="text-muted-foreground -mb-3 text-xs font-medium tracking-wide uppercase">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function OnlineNow({ websiteId }: { websiteId: string }) {
+  const { data } = useQuery({
+    ...orpc.analytics.realtime.queryOptions({ input: { websiteId } }),
+    refetchInterval: 10_000,
+  });
+
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-2.5 py-0.5 text-xs font-medium text-brand">
+      <span className="relative flex size-1.5" aria-hidden>
+        <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-75" />
+        <span className="relative inline-flex size-1.5 rounded-full bg-brand" />
+      </span>
+      <span className="tabular">{formatNumber(data?.visitors ?? 0)}</span>{" "}
+      online now
+    </span>
+  );
+}

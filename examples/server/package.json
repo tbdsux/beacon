@@ -1,0 +1,12 @@
+{
+  "name": "@beacon/example-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env server.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@beacon/sdk": "workspace:*"
+  }
+}

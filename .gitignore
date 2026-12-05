@@ -1,0 +1,29 @@
+node_modules/
+dist/
+.output/
+.nitro/
+.tanstack/
+.vinxi/
+.next/
+.astro/
+.svelte-kit/
+.nuxt/
+next-env.d.ts
+*.tsbuildinfo
+.turbo/
+coverage/
+*.log
+.DS_Store
+
+.env
+.env.*
+!.env.example
+
+# Go
+services/ingest/bin/
+services/ingest/internal/handler/assets/tracker.js
+
+# Local data
+*.mmdb
+backups/
+certs/

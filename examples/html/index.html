@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Beacon × HTML</title>
+    <!-- Queue stub from the dashboard: calls made before the tracker loads are replayed. -->
+    <script>
+      window.beacon = window.beacon || {
+        q: [],
+        track(...a) {
+          this.q.push(["track", ...a]);
+        },
+        identify(...a) {
+          this.q.push(["identify", ...a]);
+        },
+      };
+    </script>
+    <script
+      defer
+      src="http://localhost:8080/x/s.js"
+      data-website-id="00000000-0000-4000-8000-00000000beac"
+      data-outbound="true"
+      data-downloads="true"
+      data-web-vitals="true"
+    ></script>
+  </head>
+  <body>
+    <nav>
+      <a href="/">Home</a> · <a href="/pricing">Pricing</a> ·
+      <a href="/pricing?plan=pro">Pricing (pro)</a>
+    </nav>
+    <main>
+      <h1>Plain HTML (zero-install script)</h1>
+      <p>No framework, no build step: every link is a full page load.</p>
+      <h2>Event playground</h2>
+      <button
+        type="button"
+        onclick="beacon.track('signup_clicked', { plan: 'pro' })"
+      >
+        beacon.track()
+      </button>
+      <button
+        type="button"
+        data-beacon-event="cta_clicked"
+        data-beacon-prop-location="hero"
+      >
+        data-beacon-event
+      </button>
+      <button
+        type="button"
+        onclick="beacon.identify('user_123', { plan: 'pro' })"
+      >
+        beacon.identify()
+      </button>
+      <p>
+        <a href="https://github.com" target="_blank" rel="noreferrer"
+          >Outbound link</a
+        >
+        · <a href="/report.csv">Download CSV</a>
+      </p>
+    </main>
+    <script>
+      beacon.track("queued_before_load", { framework: "html" });
+    </script>
+  </body>
+</html>

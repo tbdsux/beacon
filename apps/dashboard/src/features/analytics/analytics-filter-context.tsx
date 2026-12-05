@@ -1,0 +1,110 @@
+import type { Filters, FilterKey } from "@beacon/shared";
+import { useNavigate } from "@tanstack/react-router";
+import { createContext, useMemo, type ReactNode } from "react";
+import { useNow } from "@/hooks/use-now";
+import {
+  resolveRange,
+  safeTimeZone,
+  type DateRange,
+  type RangePreset,
+} from "./date-range";
+
+export interface AnalyticsSearch {
+  range: RangePreset;
+  from?: string;
+  to?: string;
+  compare: boolean;
+  filters: Filters;
+}
+
+export interface AnalyticsFilters {
+  websiteId: string;
+  timeZone: string;
+  search: AnalyticsSearch;
+  range: DateRange;
+  previousRange: DateRange;
+  /** Input shared by every range-based analytics query. */
+  queryInput: DateRange & { websiteId: string; filters: Filters };
+  setRange: (range: RangePreset, custom?: { from: string; to: string }) => void;
+  setCompare: (compare: boolean) => void;
+  setFilter: (key: FilterKey, value: string | undefined) => void;
+}
+
+export const AnalyticsFilterContext = createContext<AnalyticsFilters | null>(
+  null,
+);
+
+/** Date range, comparison and filters, stored in URL search params so every view is shareable. */
+export function AnalyticsFilterProvider({
+  websiteId,
+  timeZone: siteTimeZone,
+  search,
+  children,
+}: {
+  websiteId: string;
+  timeZone: string;
+  search: AnalyticsSearch;
+  children: ReactNode;
+}) {
+  const navigate = useNavigate();
+  const now = useNow();
+  const timeZone = safeTimeZone(siteTimeZone);
+  const resolved = resolveRange(search.range, search, timeZone, now);
+  // Memo keys are the bound strings, which only change when the range snaps to a new hour or day.
+  const { from, to } = resolved.range;
+  const { from: previousFrom, to: previousTo } = resolved.previous;
+
+  const value = useMemo<AnalyticsFilters>(() => {
+    const range = { from, to };
+    const update = (patch: (prev: AnalyticsSearch) => AnalyticsSearch) =>
+      void navigate({
+        to: ".",
+        search: (prev) => patch(prev as AnalyticsSearch),
+        replace: true,
+      });
+
+    return {
+      websiteId,
+      timeZone,
+      search,
+      range,
+      previousRange: { from: previousFrom, to: previousTo },
+      queryInput: { websiteId, filters: search.filters, ...range },
+      setRange: (preset, custom) =>
+        update((prev) => ({
+          ...prev,
+          range: preset,
+          from: custom?.from,
+          to: custom?.to,
+        })),
+      setCompare: (compare) => update((prev) => ({ ...prev, compare })),
+      setFilter: (key, filterValue) =>
+        update((prev) => {
+          const filters = { ...prev.filters };
+
+          if (filterValue === undefined) {
+            delete filters[key];
+          } else {
+            filters[key] = filterValue;
+          }
+
+          return { ...prev, filters };
+        }),
+    };
+  }, [
+    websiteId,
+    timeZone,
+    search,
+    navigate,
+    from,
+    to,
+    previousFrom,
+    previousTo,
+  ]);
+
+  return (
+    <AnalyticsFilterContext.Provider value={value}>
+      {children}
+    </AnalyticsFilterContext.Provider>
+  );
+}

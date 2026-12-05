@@ -1,0 +1,19 @@
+{
+  "name": "@beacon/example-solidstart",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev --port 3013 --strictPort",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@beacon/sdk": "workspace:*",
+    "@solidjs/meta": "^0.29.4",
+    "@solidjs/router": "^0.16.3",
+    "@solidjs/start": "^2.2.4",
+    "solid-js": "^1.9.20"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  }
+}

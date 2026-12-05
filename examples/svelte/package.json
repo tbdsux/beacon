@@ -1,0 +1,17 @@
+{
+  "name": "@beacon/example-svelte",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 3006 --strictPort",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@beacon/sdk": "workspace:*",
+    "svelte": "^5.60.2"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "vite": "^8.4.1"
+  }
+}

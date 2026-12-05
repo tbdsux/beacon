@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pricing · Beacon × HTML</title>
+    <!-- Queue stub from the dashboard: calls made before the tracker loads are replayed. -->
+    <script>
+      window.beacon = window.beacon || {
+        q: [],
+        track(...a) {
+          this.q.push(["track", ...a]);
+        },
+        identify(...a) {
+          this.q.push(["identify", ...a]);
+        },
+      };
+    </script>
+    <script
+      defer
+      src="http://localhost:8080/x/s.js"
+      data-website-id="00000000-0000-4000-8000-00000000beac"
+      data-outbound="true"
+      data-downloads="true"
+      data-web-vitals="true"
+    ></script>
+  </head>
+  <body>
+    <nav>
+      <a href="/">Home</a> · <a href="/pricing">Pricing</a> ·
+      <a href="/pricing?plan=pro">Pricing (pro)</a>
+    </nav>
+    <main>
+      <h1>Pricing</h1>
+      <p>Free while you test.</p>
+    </main>
+  </body>
+</html>

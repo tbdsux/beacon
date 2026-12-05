@@ -1,0 +1,36 @@
+{
+  "name": "beacon",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=!./examples/*",
+    "dev:examples": "turbo run dev --filter=./examples/*... --concurrency=20",
+    "build": "turbo run build",
+    "lint": "oxlint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "oxfmt && gofmt -w services",
+    "format:check": "oxfmt --check && ! gofmt -l services 2>&1 | grep .",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm check:go",
+    "check:go": "pnpm --filter @beacon/tracker build && cd services/ingest && golangci-lint run ./... && go test -race ./...",
+    "db:up": "docker compose -f docker-compose.dev.yml up -d --wait postgres clickhouse redis",
+    "db:down": "docker compose -f docker-compose.dev.yml down",
+    "dev:docker": "docker compose -f docker-compose.dev.yml up --build",
+    "dev:docker:down": "docker compose -f docker-compose.dev.yml down"
+  },
+  "devDependencies": {
+    "@stylistic/eslint-plugin": "^6.0.1",
+    "@types/node": "^24.19.4",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "turbo": "^2.11.13",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

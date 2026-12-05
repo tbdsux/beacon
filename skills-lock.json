@@ -1,0 +1,68 @@
+{
+  "skills": {
+    "orpc": {
+      "commit": "56bf80f56151ef5b35aaeae245839ba7e7abfc13",
+      "computedHash": "a3302085fd67b71569fd18acc9c62e060c16b6d20eafab400149d5fbcb3c384d",
+      "skillPath": "skills/orpc/SKILL.md",
+      "source": "middleapi/orpc",
+      "sourceType": "github"
+    },
+    "orpc-contract": {
+      "commit": "56bf80f56151ef5b35aaeae245839ba7e7abfc13",
+      "computedHash": "2155106e4e74de121dad983c1a34cbde073f793ad6fe52a1fbc8bdd2f0c0ae91",
+      "skillPath": "skills/orpc-contract/SKILL.md",
+      "source": "middleapi/orpc",
+      "sourceType": "github"
+    },
+    "orpc-migrate": {
+      "commit": "56bf80f56151ef5b35aaeae245839ba7e7abfc13",
+      "computedHash": "f10551e07d785d531b39348443a582313a9d0399c914f6840f13b3d660bf3372",
+      "skillPath": "skills/orpc-migrate/SKILL.md",
+      "source": "middleapi/orpc",
+      "sourceType": "github"
+    },
+    "orpc-openapi": {
+      "commit": "56bf80f56151ef5b35aaeae245839ba7e7abfc13",
+      "computedHash": "f543eebbe44aa6665a146a77b6ea2a8aa576697fccde696e164c2bd4f52fe50f",
+      "skillPath": "skills/orpc-openapi/SKILL.md",
+      "source": "middleapi/orpc",
+      "sourceType": "github"
+    },
+    "react-router": {
+      "computedHash": "f4db2ec87b86dd83ea5c8922d5d1b566f5d68627b49e7dec77d2d5d5f822cb24",
+      "skillPath": "skills/react-router/SKILL.md",
+      "source": "@tanstack/react-router",
+      "sourceType": "node_modules",
+      "version": "1.170.46"
+    },
+    "react-start": {
+      "computedHash": "757c0b3d44f3ab6d5f7c7e3143d4ed9ad2b478efbb587d2d9225518f530af8d5",
+      "skillPath": "skills/react-start/SKILL.md",
+      "source": "@tanstack/react-start",
+      "sourceType": "node_modules",
+      "version": "1.170.0"
+    },
+    "shadcn": {
+      "commit": "f171c8ffcd10316e1133fc176d5c67cbe862c03c",
+      "computedHash": "4dee4ec2edcaf15a52f1a9288e35695376dfebc601a942277a96fa4eb40f1ef9",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    },
+    "supabase-postgres-best-practices": {
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "computedHash": "3eb972c2d7c818e544e35cc33ea8d7147d4d78ae08142ef40037b0fbac7a2505",
+      "skillPath": "skills/supabase-postgres-best-practices/SKILL.md",
+      "source": "supabase/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

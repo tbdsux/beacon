@@ -1,0 +1,521 @@
+import {
+  EventType,
+  type FilterKey,
+  type Filters,
+  type MetricType,
+} from "@beacon/shared";
+import type { ClickHouseClient } from "@clickhouse/client";
+
+export interface RangeQuery {
+  websiteId: string;
+  from: Date;
+  to: Date;
+  filters?: Filters;
+}
+
+type Params = Record<string, unknown>;
+
+const FILTER_COLUMNS: Record<FilterKey, string> = {
+  path: "url_path",
+  hostname: "hostname",
+  referrer: "referrer_domain",
+  utmSource: "utm_source",
+  utmMedium: "utm_medium",
+  utmCampaign: "utm_campaign",
+  browser: "browser",
+  os: "os",
+  device: "device_type",
+  country: "country",
+  region: "region",
+  city: "city",
+  language: "language",
+  event: "event_name",
+};
+
+/**
+ * `WHERE` clause for website + time range + filters (`sql`), also split into `range` and `filter`
+ * (empty when unfiltered). Values are always bound parameters.
+ */
+function where(q: RangeQuery): {
+  sql: string;
+  range: string;
+  filter: string;
+  params: Params;
+} {
+  const params: Params = { websiteId: q.websiteId, from: q.from, to: q.to };
+  const range =
+    "website_id = {websiteId:UUID} AND created_at >= {from:DateTime64(3, 'UTC')} AND created_at < {to:DateTime64(3, 'UTC')}";
+  const conditions: string[] = [];
+
+  for (const [key, value] of Object.entries(q.filters ?? {})) {
+    if (Object.hasOwn(FILTER_COLUMNS, key) && value !== undefined) {
+      conditions.push(
+        `${FILTER_COLUMNS[key as FilterKey]} = {f_${key}:String}`,
+      );
+      params[`f_${key}`] = value;
+    }
+  }
+
+  const filter = conditions.join(" AND ");
+
+  return {
+    sql: filter ? `${range} AND ${filter}` : range,
+    range,
+    filter,
+    params,
+  };
+}
+
+// Above 256 MB a GROUP BY spills to disk instead of failing on a small server.
+const SPILL = "SETTINGS max_bytes_before_external_group_by = 268435456";
+
+async function rows<T>(
+  ch: ClickHouseClient,
+  query: string,
+  params: Params,
+): Promise<T[]> {
+  const result = await ch.query({
+    query,
+    query_params: params,
+    format: "JSONEachRow",
+  });
+
+  return result.json<T>();
+}
+
+export interface Overview {
+  pageviews: number;
+  visitors: number;
+  visits: number;
+  bounceRate: number;
+  avgDuration: number;
+}
+
+export async function getOverview(
+  ch: ClickHouseClient,
+  q: RangeQuery,
+): Promise<Overview> {
+  const w = where(q);
+  // Filters pick the visits with a matching event; bounce and duration still see the whole
+  // visit. Pageviews count matching ones only, like the timeseries.
+  const matched = w.filter ? ` AND ${w.filter}` : "";
+  const having = w.filter ? `HAVING countIf(${w.filter}) > 0` : "";
+  const [row] = await rows<Overview>(
+    ch,
+    `SELECT
+        sum(matched_pv) AS pageviews,
+        uniq(visitor_id) AS visitors,
+        count() AS visits,
+        if(countIf(pv > 0) = 0, 0, countIf(pv = 1) / countIf(pv > 0)) AS bounceRate,
+        if(count() = 0, 0, avg(duration)) AS avgDuration
+      FROM (
+        SELECT visit_id, any(visitor_id) AS visitor_id,
+               countIf(event_type = ${EventType.Pageview}) AS pv,
+               countIf(event_type = ${EventType.Pageview}${matched}) AS matched_pv,
+               dateDiff('second', min(created_at), max(created_at)) AS duration
+        FROM analytics.events WHERE ${w.range} GROUP BY visit_id ${having}
+      )`,
+    w.params,
+  );
+
+  return (
+    row ?? {
+      pageviews: 0,
+      visitors: 0,
+      visits: 0,
+      bounceRate: 0,
+      avgDuration: 0,
+    }
+  );
+}
+
+export type Granularity = "hour" | "day" | "month";
+
+const BUCKETS: Record<Granularity, { fn: string; step: string }> = {
+  hour: { fn: "toStartOfHour", step: "toIntervalHour(1)" },
+  day: { fn: "toStartOfDay", step: "toIntervalDay(1)" },
+  month: { fn: "toStartOfMonth", step: "toIntervalMonth(1)" },
+};
+
+const HOUR_MS = 3_600_000;
+const DAY_MS = 86_400_000;
+
+/** True when the zone's UTC offset is whole hours throughout [from, to], so UTC hourly rollups align with local buckets. */
+export function isWholeHourOffset(
+  timeZone: string,
+  from: Date,
+  to: Date,
+): boolean {
+  let format: Intl.DateTimeFormat;
+
+  try {
+    format = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      timeZoneName: "longOffset",
+    });
+  } catch {
+    // Unknown to this runtime's ICU: use raw events and let ClickHouse resolve the zone.
+    return false;
+  }
+
+  const minutes = (at: Date) =>
+    /:(\d\d)$/.exec(
+      format.formatToParts(at).find((p) => p.type === "timeZoneName")?.value ??
+        "",
+    )?.[1] ?? "00";
+
+  // Daily samples: offsets change months apart, never for less than a day.
+  for (let t = from.getTime(); t < to.getTime(); t += DAY_MS) {
+    if (minutes(new Date(t)) !== "00") {
+      return false;
+    }
+  }
+
+  return minutes(to) === "00";
+}
+
+export interface TimeseriesPoint {
+  t: string;
+  pageviews: number;
+  visitors: number;
+}
+
+/** Local-time buckets with gaps filled. Unfiltered queries read the `hourly_stats` rollup. */
+export async function getTimeseries(
+  ch: ClickHouseClient,
+  q: RangeQuery & { timeZone: string; granularity: Granularity },
+): Promise<TimeseriesPoint[]> {
+  const { fn, step } = BUCKETS[q.granularity];
+  const w = where(q);
+  const params = { ...w.params, tz: q.timeZone };
+  // Site-local wall-clock time held in a UTC DateTime: buckets and fill steps then skip DST, so a
+  // repeated fall-back hour is one bucket instead of two equal `t` keys.
+  const local = (col: string) =>
+    `toDateTime(toUnixTimestamp(${col}) + timeZoneOffset(toTimeZone(${col}, {tz:String})), 'UTC')`;
+  // toStartOfMonth returns Date; wrapping keeps every bucket a DateTime.
+  const bucket = (col: string) => `toDateTime(${fn}(${local(col)}), 'UTC')`;
+  const fill = `ORDER BY bucket WITH FILL FROM ${bucket("{from:DateTime64(3, 'UTC')}")} TO ${local("{to:DateTime64(3, 'UTC')}")} STEP ${step}`;
+  // Rollup rows are whole UTC hours, so the bounds must be too or edge hours over-count.
+  const useRollup =
+    w.filter === "" &&
+    q.from.getTime() % HOUR_MS === 0 &&
+    q.to.getTime() % HOUR_MS === 0 &&
+    isWholeHourOffset(q.timeZone, q.from, q.to);
+  const source = useRollup
+    ? `SELECT ${bucket("bucket_hour")} AS bucket,
+              sumIf(events, event_type = ${EventType.Pageview}) AS pageviews,
+              uniqMerge(visitors) AS visitors
+       FROM analytics.hourly_stats
+       WHERE website_id = {websiteId:UUID}
+         AND bucket_hour >= toStartOfHour({from:DateTime64(3, 'UTC')}) AND bucket_hour < {to:DateTime64(3, 'UTC')}
+       GROUP BY bucket`
+    : `SELECT ${bucket("created_at")} AS bucket,
+              countIf(event_type = ${EventType.Pageview}) AS pageviews,
+              uniq(visitor_id) AS visitors
+       FROM analytics.events WHERE ${w.sql} GROUP BY bucket`;
+
+  return rows<TimeseriesPoint>(
+    ch,
+    `SELECT formatDateTime(bucket, '%Y-%m-%dT%H:%i:%S') AS t, pageviews, visitors
+     FROM (${source} ${fill})`,
+    params,
+  );
+}
+
+export interface MetricRow {
+  value: string;
+  visitors: number;
+  count: number;
+}
+
+const SIMPLE_METRICS: Partial<
+  Record<MetricType, { column: string; type?: number }>
+> = {
+  pages: { column: "url_path", type: EventType.Pageview },
+  referrers: { column: "referrer_domain", type: EventType.Pageview },
+  utmSource: { column: "utm_source", type: EventType.Pageview },
+  utmMedium: { column: "utm_medium", type: EventType.Pageview },
+  utmCampaign: { column: "utm_campaign", type: EventType.Pageview },
+  browsers: { column: "browser" },
+  os: { column: "os" },
+  devices: { column: "device_type" },
+  countries: { column: "toStringCutToZero(country)" },
+  regions: { column: "region" },
+  cities: { column: "city" },
+  languages: { column: "language" },
+  events: { column: "event_name", type: EventType.Custom },
+  outbound: { column: "event_props['url']", type: EventType.OutboundClick },
+  downloads: { column: "event_props['url']", type: EventType.FileDownload },
+};
+
+/** Breakdown table rows: `count` is pageviews, events or visits depending on the metric. */
+export async function getMetric(
+  ch: ClickHouseClient,
+  q: RangeQuery & { type: MetricType; limit: number },
+): Promise<MetricRow[]> {
+  const w = where(q);
+  const params = { ...w.params, limit: q.limit };
+
+  if (q.type === "entry" || q.type === "exit") {
+    const pick = q.type === "entry" ? "argMin" : "argMax";
+
+    return rows<MetricRow>(
+      ch,
+      `SELECT path AS value, uniq(visitor_id) AS visitors, count() AS count
+       FROM (
+         SELECT visit_id, any(visitor_id) AS visitor_id, ${pick}(url_path, created_at) AS path
+         FROM analytics.events WHERE ${w.sql} AND event_type = ${EventType.Pageview}
+         GROUP BY visit_id
+       )
+       GROUP BY value ORDER BY count DESC LIMIT {limit:UInt32}`,
+      params,
+    );
+  }
+
+  const metric = SIMPLE_METRICS[q.type];
+
+  if (!metric) {
+    return [];
+  }
+
+  const typeFilter =
+    metric.type === undefined ? "" : ` AND event_type = ${metric.type}`;
+
+  return rows<MetricRow>(
+    ch,
+    `SELECT ${metric.column} AS value, uniq(visitor_id) AS visitors, count() AS count
+     FROM analytics.events
+     WHERE ${w.sql}${typeFilter} AND value != ''
+     GROUP BY value ORDER BY visitors DESC, count DESC LIMIT {limit:UInt32}`,
+    params,
+  );
+}
+
+export interface EventPropertyRow {
+  key: string;
+  value: string;
+  count: number;
+}
+
+export async function getEventProperties(
+  ch: ClickHouseClient,
+  q: RangeQuery & { eventName: string },
+): Promise<EventPropertyRow[]> {
+  const w = where(q);
+
+  return rows<EventPropertyRow>(
+    ch,
+    `SELECT key, value, count() AS count
+     FROM analytics.events
+     ARRAY JOIN mapKeys(event_props) AS key, mapValues(event_props) AS value
+     WHERE ${w.sql} AND event_type = ${EventType.Custom} AND event_name = {eventName:String}
+     GROUP BY key, value ORDER BY count DESC LIMIT 100`,
+    { ...w.params, eventName: q.eventName },
+  );
+}
+
+export interface LiveEvent {
+  createdAt: string;
+  eventType: number;
+  eventName: string;
+  urlPath: string;
+  referrer: string;
+  country: string;
+  browser: string;
+  os: string;
+  device: string;
+  visitor: string;
+}
+
+export async function getLiveEvents(
+  ch: ClickHouseClient,
+  websiteId: string,
+  limit = 50,
+): Promise<LiveEvent[]> {
+  return rows<LiveEvent>(
+    ch,
+    `SELECT formatDateTime(created_at, '%Y-%m-%dT%H:%i:%S.%fZ', 'UTC') AS createdAt,
+            event_type AS eventType, event_name AS eventName, url_path AS urlPath,
+            referrer_domain AS referrer, toStringCutToZero(country) AS country, browser, os,
+            device_type AS device, substring(visitor_id, 1, 8) AS visitor
+     FROM analytics.events
+     WHERE website_id = {websiteId:UUID} AND created_at >= now() - INTERVAL 1 DAY
+     ORDER BY created_at DESC LIMIT {limit:UInt32}`,
+    { websiteId, limit },
+  );
+}
+
+export async function getRealtime(ch: ClickHouseClient, websiteId: string) {
+  const [counts] = await rows<{ visitors: number; pageviews: number }>(
+    ch,
+    `SELECT uniq(visitor_id) AS visitors, countIf(event_type = ${EventType.Pageview}) AS pageviews
+     FROM analytics.events
+     WHERE website_id = {websiteId:UUID} AND created_at >= now() - INTERVAL 5 MINUTE`,
+    { websiteId },
+  );
+  const pages = await rows<{ value: string; visitors: number }>(
+    ch,
+    `SELECT url_path AS value, uniq(visitor_id) AS visitors
+     FROM analytics.events
+     WHERE website_id = {websiteId:UUID} AND created_at >= now() - INTERVAL 5 MINUTE
+       AND event_type = ${EventType.Pageview}
+     GROUP BY value ORDER BY visitors DESC LIMIT 10`,
+    { websiteId },
+  );
+
+  return {
+    visitors: counts?.visitors ?? 0,
+    pageviews: counts?.pageviews ?? 0,
+    pages,
+  };
+}
+
+export interface VitalSummary {
+  metric: string;
+  p75: number;
+  samples: number;
+  good: number;
+  needsImprovement: number;
+  poor: number;
+}
+
+type PageVital = { path: string; metric: string; p75: number; samples: number };
+
+// Filters that web_vitals rows carry themselves (same column names as in events). Ingest stores
+// no visit context with vitals, so the other filters cannot apply.
+const VITALS_FILTERS = new Set(["path", "browser", "device", "country"]);
+
+export async function getWebVitals(
+  ch: ClickHouseClient,
+  q: RangeQuery,
+): Promise<{
+  summary: VitalSummary[];
+  pages: PageVital[];
+  /** Set when an active filter is not one of VITALS_FILTERS, so no samples are returned. */
+  unsupportedFilter?: true;
+}> {
+  if (
+    Object.entries(q.filters ?? {}).some(
+      ([key, value]) => value !== undefined && !VITALS_FILTERS.has(key),
+    )
+  ) {
+    // Unfiltered numbers under an active filter would mislead; report no samples instead.
+    return { summary: [], pages: [], unsupportedFilter: true };
+  }
+
+  const w = where(q);
+  // One sample per page load and metric. A page sends CLS and INP again when they grow, and they
+  // only grow, so its largest value is the final one. Ratings rise with the value: the worst one
+  // (as 1 good, 2 needs improvement, 3 poor) is the final value's.
+  // One group per page load: hashed keys keep groups small, and the GROUP BY spills to disk
+  // (about 0.3 GB for 2M page loads instead of 2.3 GB). The hash also seeds quantileDeterministic,
+  // so p75 does not change between identical requests.
+  const samples = (path: string) => `
+    SELECT cityHash64(page_load_id, metric_name) AS load, any(metric_name) AS metric,
+           max(metric_value) AS value,
+           max(indexOf(['good', 'needs-improvement', 'poor'], rating)) AS rank${path}
+    FROM analytics.web_vitals WHERE ${w.sql}
+    GROUP BY load`;
+  const [summary, pages] = await Promise.all([
+    rows<VitalSummary>(
+      ch,
+      `SELECT metric, quantileDeterministic(0.75)(value, load) AS p75, count() AS samples,
+              countIf(rank = 1) AS good, countIf(rank = 2) AS needsImprovement, countIf(rank = 3) AS poor
+       FROM (${samples("")}) GROUP BY metric ORDER BY metric ${SPILL}`,
+      w.params,
+    ),
+    rows<PageVital>(
+      ch,
+      `SELECT path, metric, quantileDeterministic(0.75)(value, load) AS p75, count() AS samples
+       FROM (${samples(", any(url_path) AS path")})
+       GROUP BY path, metric ORDER BY samples DESC LIMIT 40 ${SPILL}`,
+      w.params,
+    ),
+  ]);
+
+  return { summary, pages };
+}
+
+/** 24h pageviews/visitors per website for the overview list. */
+export async function getWebsiteSummaries(
+  ch: ClickHouseClient,
+  websiteIds: string[],
+) {
+  if (websiteIds.length === 0) {
+    return [];
+  }
+
+  return rows<{ websiteId: string; pageviews: number; visitors: number }>(
+    ch,
+    `SELECT toString(website_id) AS websiteId,
+            countIf(event_type = ${EventType.Pageview}) AS pageviews, uniq(visitor_id) AS visitors
+     FROM analytics.events
+     WHERE website_id IN {ids:Array(UUID)} AND created_at >= now() - INTERVAL 1 DAY
+     GROUP BY website_id`,
+    { ids: websiteIds },
+  );
+}
+
+export interface FunnelStepInput {
+  type: "pageview" | "event";
+  /** Path (trailing `*` = prefix match) or custom event name. */
+  value: string;
+}
+
+/** windowFunnel takes at most 32 conditions. */
+export const MAX_FUNNEL_STEPS = 32;
+
+/** Visitors reaching each step, in order, within `windowSeconds` (ClickHouse windowFunnel). */
+export async function getFunnel(
+  ch: ClickHouseClient,
+  q: RangeQuery & { steps: FunnelStepInput[]; windowSeconds: number },
+): Promise<{ step: number; visitors: number }[]> {
+  if (q.steps.length === 0) {
+    return [];
+  }
+
+  if (q.steps.length > MAX_FUNNEL_STEPS) {
+    throw new Error(`A funnel has at most ${MAX_FUNNEL_STEPS} steps`);
+  }
+
+  const w = where(q);
+  // Millisecond timestamps, so the window is in ms too.
+  const params: Params = { ...w.params, window: q.windowSeconds * 1000 };
+  const conditions = q.steps.map((step, i) => {
+    const prefix = step.type === "pageview" && step.value.endsWith("*");
+
+    params[`s${i}`] = prefix ? step.value.slice(0, -1) : step.value;
+
+    if (step.type === "event") {
+      return `(event_type = ${EventType.Custom} AND event_name = {s${i}:String})`;
+    }
+
+    return prefix
+      ? `(event_type = ${EventType.Pageview} AND startsWith(url_path, {s${i}:String}))`
+      : `(event_type = ${EventType.Pageview} AND url_path = {s${i}:String})`;
+  });
+  // Filters pick the visitors with a matching event; their steps still match on their own.
+  const scope = [...conditions, ...(w.filter ? [`(${w.filter})`] : [])];
+  const having = w.filter ? `HAVING countIf(${w.filter}) > 0` : "";
+  // strict_increase: one event (or two in the same millisecond) cannot complete two steps.
+  const levels = await rows<{ level: number; visitors: number }>(
+    ch,
+    `SELECT level, count() AS visitors FROM (
+       SELECT visitor_id,
+              windowFunnel({window:UInt64}, 'strict_increase')(toUInt64(toUnixTimestamp64Milli(created_at)), ${conditions.join(", ")}) AS level
+       FROM analytics.events
+       WHERE ${w.range} AND (${scope.join(" OR ")})
+       GROUP BY visitor_id ${having}
+     )
+     WHERE level > 0 GROUP BY level ${SPILL}`,
+    params,
+  );
+
+  // windowFunnel returns the deepest step reached; a visitor at level n also passed steps 1..n.
+  return q.steps.map((_, i) => ({
+    step: i + 1,
+    visitors: levels
+      .filter((l) => l.level >= i + 1)
+      .reduce((sum, l) => sum + l.visitors, 0),
+  }));
+}

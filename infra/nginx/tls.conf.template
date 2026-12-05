@@ -1,0 +1,44 @@
+# HTTPS. To enable: copy this file into infra/nginx/templates/, put fullchain.pem and
+# privkey.pem in ./certs, and uncomment the certs volume of the nginx service.
+server {
+  listen 443 ssl default_server;
+  listen [::]:443 ssl default_server;
+  http2 on;
+  server_name _;
+  server_tokens off;
+
+  ssl_certificate /etc/nginx/certs/fullchain.pem;
+  ssl_certificate_key /etc/nginx/certs/privkey.pem;
+  ssl_protocols TLSv1.2 TLSv1.3;
+  ssl_session_cache shared:beacon_tls:10m;
+  ssl_session_tickets off;
+  add_header Strict-Transport-Security "max-age=31536000" always;
+
+  include /etc/nginx/conf.d/beacon-locations.inc;
+}
+
+# The port part of redirect URLs: none for 443, and only the port when HTTPS_PORT also names a
+# bind address (127.0.0.1:443).
+map "${HTTPS_PORT}" $beacon_https_port {
+  "~(^|:)443$" "";
+  "~(?<port>\d+)$" ":$port";
+}
+
+# Plain HTTP redirects to HTTPS on HTTPS_PORT. A regex name matches any Host header, so it wins
+# over the catch-all `_` server in default.conf; 308 keeps POST bodies of tracker and API calls.
+# This assumes clients reach HTTPS directly on HTTPS_PORT; behind NAT or port forwarding to a
+# different public port, put that port here instead.
+server {
+  listen 80;
+  listen [::]:80;
+  # "" takes HTTP/1.0 requests without a Host header, which default.conf would otherwise serve
+  # over plain HTTP; with no host to redirect to, they are refused.
+  server_name ~. "";
+  server_tokens off;
+
+  if ($http_host = "") {
+    return 400;
+  }
+
+  return 308 https://$host$beacon_https_port$request_uri;
+}

@@ -1,0 +1,177 @@
+# Production stack. Copy .env.example to .env, set the secrets, then: docker compose up -d
+# Every `up` re-runs `migrate` first; app containers start only after it succeeds.
+name: beacon
+
+# Each container gets only the variables it reads. A key without a value is copied from .env
+# (left unset there, the app default applies); add new app variables to the service here.
+x-db-env: &db-env
+  POSTGRES_URL: postgres://beacon:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/beacon
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_USER: ${CLICKHOUSE_USER:-beacon}
+  CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in .env}
+
+# Dashboard and worker.
+x-node-env: &node-env
+  <<: *db-env
+  REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@redis:6379
+  EXPORTS_DIR: /data/exports
+  AUTH_SECRET:
+
+x-app: &app
+  restart: unless-stopped
+  # The apps run as non-root on high ports and need no capabilities.
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: beacon
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: beacon
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U beacon -d beacon"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: analytics
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-beacon}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in .env}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    volumes:
+      - ch_data:/var/lib/clickhouse
+      - ./infra/clickhouse/config.d/low-memory.xml:/etc/clickhouse-server/config.d/low-memory.xml:ro
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8123/ping || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-bookworm
+    restart: unless-stopped
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory",
+        "${REDIS_MAXMEMORY:-512mb}",
+        "--maxmemory-policy",
+        "noeviction",
+        "--requirepass",
+        "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}",
+      ]
+    environment:
+      # Used by redis-cli here: the healthcheck and backup.sh.
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      # redis-cli exits 0 on NOAUTH too, so check the reply.
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    build: { context: ., dockerfile: infra/migrate/Dockerfile }
+    restart: "no"
+    environment: *db-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+
+  ingest:
+    <<: *app
+    build: { context: ., dockerfile: services/ingest/Dockerfile }
+    environment:
+      <<: *db-env
+      CLICKHOUSE_NATIVE_ADDR: clickhouse:9000
+      INGEST_SECRET:
+      INGEST_PREFIX:
+      INGEST_ADDR:
+      BATCH_SIZE:
+      FLUSH_INTERVAL_MS:
+      QUEUE_CAPACITY:
+      GEOIP_DB_PATH:
+      TRUSTED_PROXY_HEADER:
+      TRUSTED_PROXY_CIDRS:
+      RATE_LIMIT_PER_SECOND:
+      RATE_LIMIT_BURST:
+    stop_grace_period: 15s
+    # Optional GeoIP: mount a .mmdb and set GEOIP_DB_PATH=/geoip/<file>.mmdb in .env.
+    # volumes:
+    #   - ./geoip:/geoip:ro
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  dashboard:
+    <<: *app
+    build: { context: ., dockerfile: apps/dashboard/Dockerfile }
+    environment:
+      <<: *node-env
+      INGEST_INTERNAL_URL: http://ingest:8080
+      INGEST_PREFIX:
+      COOKIE_SECURE:
+      TRUST_PROXY:
+    volumes:
+      - exports:/data/exports
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    <<: *app
+    build: { context: ., dockerfile: apps/worker/Dockerfile }
+    environment:
+      <<: *node-env
+      APP_URL:
+      WORKER_CONCURRENCY:
+      SESSION_CLEANUP_CRON:
+      RETENTION_CRON:
+      DIGEST_CRON:
+      ANOMALY_CRON:
+    stop_grace_period: 30s
+    volumes:
+      - exports:/data/exports
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  nginx:
+    image: nginx:stable-bookworm
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      INGEST_PREFIX: ${INGEST_PREFIX:-/x}
+      # Used by tls.conf's HTTP->HTTPS redirect.
+      HTTPS_PORT: ${HTTPS_PORT:-443}
+    volumes:
+      - ./infra/nginx/templates:/etc/nginx/templates:ro
+      # HTTPS: see infra/nginx/tls.conf.template.
+      # - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      dashboard: { condition: service_healthy }
+      ingest: { condition: service_healthy }
+
+volumes:
+  pg_data:
+  ch_data:
+  redis_data:
+  exports:

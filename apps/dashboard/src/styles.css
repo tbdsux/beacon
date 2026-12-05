@@ -1,0 +1,142 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Theme: Huemint 171b1e-d4dad6-569d51-cb2e32 (charcoal, gray-green, green + red accents) */
+:root {
+  --radius: 0.5rem;
+  --background: #eef1ef;
+  --foreground: #171b1e;
+  --card: #ffffff;
+  --card-foreground: #171b1e;
+  --popover: #ffffff;
+  --popover-foreground: #171b1e;
+  --primary: #569d51;
+  /* Charcoal text on green: white on #569d51 is only 3.3:1. */
+  --primary-foreground: #171b1e;
+  --secondary: #d4dad6;
+  --secondary-foreground: #171b1e;
+  --muted: #e2e7e4;
+  --muted-foreground: #4a524d;
+  --accent: #e2ece1;
+  --accent-foreground: #171b1e;
+  --destructive: #cb2e32;
+  /* Amber for "needs improvement"; dark enough for 4.5:1 text on cards. */
+  --warning: #b45309;
+  --border: #d4dad6;
+  --input: #d4dad6;
+  --ring: #569d51;
+  /* Deeper green: used for link text, which needs 4.5:1 on light surfaces. */
+  --brand: #3f7a3b;
+  --sidebar: #d4dad6;
+  --sidebar-foreground: #171b1e;
+  --sidebar-primary: #569d51;
+  --sidebar-primary-foreground: #171b1e;
+  --sidebar-accent: #c5cec8;
+  --sidebar-accent-foreground: #171b1e;
+  --sidebar-border: #c5cec8;
+  --sidebar-ring: #569d51;
+  --chart-1: #569d51;
+  --chart-2: #cb2e32;
+  --chart-3: #3f7a3b;
+  --chart-4: #171b1e;
+  --chart-5: #4a524d;
+}
+
+.dark {
+  --background: #171b1e;
+  --foreground: #d4dad6;
+  /* Huemint's panels: the background under a 4% white overlay. */
+  --card: #202427;
+  --card-foreground: #d4dad6;
+  --popover: #202427;
+  --popover-foreground: #d4dad6;
+  --primary: #569d51;
+  --primary-foreground: #171b1e;
+  --secondary: #23292d;
+  --secondary-foreground: #d4dad6;
+  --muted: #23292d;
+  --muted-foreground: #98a29c;
+  --accent: #262d31;
+  --accent-foreground: #d4dad6;
+  /* Palette red lifted so red text passes 4.5:1 on charcoal. */
+  --destructive: #e8534f;
+  --warning: #f59e0b;
+  --border: #2a3135;
+  --input: #2a3135;
+  --ring: #569d51;
+  --brand: #569d51;
+  --sidebar: #171b1e;
+  --sidebar-foreground: #d4dad6;
+  --sidebar-primary: #569d51;
+  --sidebar-primary-foreground: #171b1e;
+  --sidebar-accent: #23292d;
+  --sidebar-accent-foreground: #d4dad6;
+  --sidebar-border: #2a3135;
+  --sidebar-ring: #569d51;
+  --chart-1: #569d51;
+  --chart-2: #cb2e32;
+  --chart-3: #d4dad6;
+  --chart-4: #98a29c;
+  --chart-5: #98a29c;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-warning: var(--warning);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  /* Numbers never jitter during realtime updates. */
+  .tabular,
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}

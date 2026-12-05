@@ -1,0 +1,26 @@
+---
+import { ClientRouter } from "astro:transitions";
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <!-- View Transitions: navigations swap the page in place; the integration records each one. -->
+    <ClientRouter />
+  </head>
+  <body>
+    <nav>
+      <a href="/">Home</a> · <a href="/pricing">Pricing</a> ·
+      <a href="/pricing?plan=pro">Pricing (pro)</a>
+    </nav>
+    <slot />
+  </body>
+</html>

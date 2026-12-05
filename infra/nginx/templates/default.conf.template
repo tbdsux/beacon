@@ -1,0 +1,10 @@
+# Plain HTTP. Behind Cloudflare Tunnel or an existing TLS-terminating proxy, also enable the
+# trusted-proxy block in 00-beacon-http.conf.template.
+server {
+  listen 80 default_server;
+  listen [::]:80 default_server;
+  server_name _;
+  server_tokens off;
+
+  include /etc/nginx/conf.d/beacon-locations.inc;
+}

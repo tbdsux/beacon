@@ -1,0 +1,19 @@
+# Hot reload for docker-compose.dev.yml: rebuild and restart when Go code or the tracker
+# bundle (internal/handler/assets/tracker.js, written by the tracker watcher) changes.
+root = "."
+tmp_dir = "/tmp/air"
+
+[build]
+  cmd = "go build -o /tmp/air/ingest ./cmd/ingest"
+  entrypoint = ["/tmp/air/ingest"]
+  include_ext = ["go", "js"]
+  exclude_dir = ["bin", "testdata"]
+  exclude_regex = ["_test.go"]
+  delay = 300
+  # SIGINT lets the batch writers flush before the restart.
+  send_interrupt = true
+  kill_delay = "3s"
+  log = "/tmp/air/build-errors.log"
+
+[misc]
+  clean_on_exit = true

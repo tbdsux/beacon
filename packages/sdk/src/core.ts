@@ -1,0 +1,542 @@
+// Beacon browser core, shared by `@beacon/sdk` and the zero-install script. Cookieless: never
+// writes storage except the operator's own opt-out flag, set with `#beacon-ignore=true`.
+export type BeaconProps = Record<string, string | number | boolean>;
+
+export interface BeaconApi {
+  /** Track a custom event, e.g. `track("signup_clicked", { plan: "pro" })`. */
+  track: (name: string, props?: BeaconProps) => void;
+  /** Opt-in identification for your own logged-in apps. Kept in memory only. */
+  identify: (id: string, traits?: BeaconProps) => void;
+  /** Record a pageview for `url` (default: the current location). Repeats of the last page are ignored. */
+  page: (url?: string) => void;
+}
+
+export interface BeaconConfig {
+  /** Website id from the Beacon dashboard. */
+  websiteId: string;
+  /**
+   * Event endpoint: your ingest origin + prefix + event path (Settings → Tracking), e.g.
+   * `https://beacon.example.com/x/e`. Relative URLs resolve against the page. Default `/x/e`.
+   */
+  endpoint?: string;
+  /**
+   * Record the first pageview and history navigations (pushState, replaceState to another path,
+   * back/forward). Set `false` to call `page()` from your router instead. Default `true`.
+   */
+  autoPageviews?: boolean;
+  /**
+   * The app routes in the URL hash (`/#/pricing`, e.g. Vue's `createWebHashHistory` or React
+   * Router's `HashRouter`): record the hash route as the page path. Default `false`.
+   */
+  hashRouting?: boolean;
+  /** Track clicks on links to other hosts. */
+  outbound?: boolean;
+  /** Track clicks on file downloads (pdf, zip, csv, ...). */
+  downloads?: boolean;
+  /** Send LCP, CLS, INP and TTFB when the page is hidden. */
+  webVitals?: boolean;
+}
+
+interface LayoutShift extends PerformanceEntry {
+  value: number;
+  hadRecentInput: boolean;
+}
+
+interface EventTiming extends PerformanceEntry {
+  interactionId?: number;
+}
+
+const IGNORE_KEY = "beacon.ignore";
+const DOWNLOAD_RE =
+  /\.(pdf|zip|gz|tgz|rar|7z|dmg|pkg|exe|msi|deb|rpm|apk|csv|xlsx?|docx?|pptx?|txt|mp3|mp4|mov|avi|wav|iso|epub)$/i;
+// Campaign and click-id params that sites strip after landing; removing them is not a new page.
+const CAMPAIGN_PARAM_RE = /^(utm_\w+|gclid|fbclid|msclkid)$/i;
+
+// Identifies a page for deduplication: path and query, minus campaign params.
+function pageKey(url: URL) {
+  const params = new URLSearchParams(url.search);
+
+  for (const name of [...params.keys()]) {
+    if (CAMPAIGN_PARAM_RE.test(name)) {
+      params.delete(name);
+    }
+  }
+
+  return `${url.pathname}?${params}`;
+}
+
+/** Starts tracking in the browser. Call once per page load: it patches history and adds listeners. */
+export function createBeacon(config: BeaconConfig): BeaconApi {
+  const d = document;
+  const loc = location;
+  const website = config.websiteId;
+  const endpoint = new URL(config.endpoint ?? "/x/e", loc.href).href;
+  let ignored = false;
+
+  try {
+    const flag = /beacon-ignore=(true|false)/.exec(loc.hash)?.[1];
+
+    if (flag === "true") {
+      localStorage.setItem(IGNORE_KEY, "1");
+    } else if (flag === "false") {
+      localStorage.removeItem(IGNORE_KEY);
+    }
+
+    ignored = localStorage.getItem(IGNORE_KEY) === "1";
+  } catch {
+    // Storage blocked: tracking stays enabled.
+  }
+
+  // Opted out: no history patches, listeners or observers either.
+  if (ignored) {
+    const noop = () => undefined;
+
+    return { track: noop, identify: noop, page: noop };
+  }
+
+  let distinctId: string | undefined;
+  // The last pageview: its dedupe key, path (for replaceState) and URL (for back/forward restores).
+  let lastPage: string | undefined;
+  let lastPath: string | undefined;
+  let lastUrl: string | undefined;
+  // The first pageview's URL, which web vitals (a page-load measurement) are filed under.
+  let landingUrl: string | undefined;
+  let referrer = d.referrer;
+  let lastTitle = "";
+  // Counts pageviews, so one still waiting for its title can tell a newer page has started.
+  let views = 0;
+
+  // With hash routing, `/app#/pricing?plan=pro` and `/app/index.html#/pricing?plan=pro` are the
+  // page `/app/pricing?plan=pro`, and `/app`, `/app#/` and `/app/#section` are its root `/app/`.
+  const currentUrl = () => {
+    if (!config.hashRouting) {
+      return loc.href;
+    }
+
+    // Leading slashes (and backslashes, which URLs read as slashes) are not part of the route.
+    const route = /^#!?\//.test(loc.hash)
+      ? loc.hash.replace(/^#!?[/\\]+/, "")
+      : "";
+    const base = loc.pathname
+      .replace(/\/index\.html?$/, "/")
+      .replace(/\/?$/, "/");
+    // An absolute URL, so neither `#/\evil.com` nor a `//evil.com/` path can change the host.
+    const url = new URL(loc.origin + base + route);
+    const own = new URLSearchParams(url.search);
+
+    // The real query (where UTM tags usually are) still applies; the route's own params win.
+    for (const [name, value] of new URLSearchParams(loc.search)) {
+      if (!own.has(name)) {
+        url.searchParams.append(name, value);
+      }
+    }
+
+    return url.href;
+  };
+
+  const send = (type: string, extra: Record<string, unknown> = {}) => {
+    const body = JSON.stringify({
+      website,
+      type,
+      url: currentUrl(),
+      title: d.title,
+      screen: `${screen.width}x${screen.height}`,
+      language: navigator.language,
+      id: distinctId,
+      ...extra,
+    });
+    // A cors-mode fetch always sends the page's real Origin, which ingest checks; sendBeacon sends
+    // "Origin: null" under no-referrer/same-origin referrer policies, so it is only a fallback.
+    const transmit = () => {
+      if (typeof fetch === "function") {
+        fetch(endpoint, {
+          method: "POST",
+          body,
+          keepalive: true,
+          credentials: "omit",
+        }).catch(() => undefined);
+      } else {
+        navigator.sendBeacon?.(endpoint, body);
+      }
+    };
+
+    // A prerendered page may never be shown: hold its events until the visitor opens it.
+    if ((d as Document & { prerendering?: boolean }).prerendering) {
+      d.addEventListener("prerenderingchange", transmit, { once: true });
+    } else {
+      transmit();
+    }
+  };
+
+  const page = (path?: string) => {
+    const url = new URL(path ?? currentUrl(), loc.href);
+    const key = pageKey(url);
+
+    if (key === lastPage) {
+      return;
+    }
+
+    const view = ++views;
+
+    lastPage = key;
+    lastPath = url.pathname;
+    lastUrl = url.href;
+    landingUrl ??= url.href;
+
+    const extra = { url: url.href, referrer };
+    const route = () => new URL(currentUrl()).pathname;
+    const at = route();
+    const sendPageview = () => {
+      // Waited for a title, but a newer page came first (another page() call, or the location
+      // moved on before its own page() call): the title now is that page's.
+      if (view !== views || route() !== at) {
+        send("pageview", { ...extra, title: "" });
+
+        return;
+      }
+
+      lastTitle = d.title;
+      send("pageview", extra);
+    };
+
+    referrer = "";
+
+    // Next.js empties <title> on client navigation and streams the new one in a moment later.
+    if (d.title || !lastTitle) {
+      sendPageview();
+    } else {
+      onTitle(sendPageview);
+    }
+  };
+
+  const api: BeaconApi = {
+    track: (name, props) => send("event", { name, props }),
+    identify: (id, traits) => {
+      distinctId = id;
+      send("identify", { name: "identify", props: traits });
+    },
+    page,
+  };
+
+  if (config.autoPageviews ?? true) {
+    page();
+
+    // Deferred so the app can render the new page (and its <title>) first.
+    const later = () => setTimeout(() => page(), 0);
+    // replaceState on the same path (stripping UTM tags, syncing filters) updates the URL, not the page.
+    const replaced = (href: string) => {
+      const url = new URL(href);
+
+      if (url.pathname !== lastPath) {
+        page(href);
+
+        return;
+      }
+
+      lastPage = pageKey(url);
+      lastUrl = href;
+    };
+
+    // Counts history calls, so a replaceState can tell another one came after it.
+    let calls = 0;
+
+    for (const method of ["pushState", "replaceState"] as const) {
+      const original = history[method].bind(history);
+
+      history[method] = (...args: Parameters<History["pushState"]>) => {
+        original(...args);
+        // Judge a replaceState by the URL it set: Vue Router's push() replaces the current entry
+        // and then pushes the new one in the same tick, so location has moved on by the timeout.
+        const href = currentUrl();
+        const call = ++calls;
+
+        setTimeout(() => {
+          if (method === "pushState") {
+            page();
+          } else if (call === calls) {
+            // A replaceState followed by another history call (a redirect chain) was never shown.
+            replaced(href);
+          }
+        }, 0);
+      };
+    }
+
+    addEventListener("popstate", later);
+
+    if (config.hashRouting) {
+      addEventListener("hashchange", later);
+    }
+  }
+
+  // Back/forward cache restores show the page again without reloading it, and no router runs.
+  addEventListener("pageshow", (event) => {
+    if (event.persisted && lastUrl) {
+      const url = lastUrl;
+
+      // A new page load, which its web vitals are filed under.
+      lastPage = landingUrl = undefined;
+      page(url);
+    }
+  });
+
+  // Left clicks, and middle clicks (auxclick) that open a link in a new tab.
+  const onClick = (event: MouseEvent) => {
+    if (event.type === "auxclick" && event.button !== 1) {
+      return;
+    }
+
+    // composedPath() reaches into open shadow roots, where event.target stops at the host.
+    const elements = event
+      .composedPath()
+      .filter((node): node is Element => node instanceof Element);
+    const tagged =
+      event.type === "click"
+        ? elements.find((el) => el.getAttribute("data-beacon-event"))
+        : undefined;
+
+    if (tagged) {
+      // fromEntries keeps a prop named `__proto__` as a prop.
+      const props: BeaconProps = Object.fromEntries(
+        Array.from(tagged.attributes)
+          .filter(({ name }) => name.startsWith("data-beacon-prop-"))
+          .map(({ name, value }) => [name.slice(17), value]),
+      );
+
+      api.track(tagged.getAttribute("data-beacon-event") ?? "", props);
+    }
+
+    const link = elements.find(
+      (el): el is HTMLAnchorElement => el instanceof HTMLAnchorElement,
+    );
+
+    if (!link?.href || !/^https?:$/.test(link.protocol)) {
+      return;
+    }
+
+    // Browsers ignore `download` on cross-origin links and navigate instead.
+    const isDownload =
+      DOWNLOAD_RE.test(link.pathname) ||
+      (link.hasAttribute("download") && link.host === loc.host);
+
+    if (config.downloads && isDownload) {
+      send("download", { name: "download", props: { url: link.href } });
+    } else if (config.outbound && link.host !== loc.host) {
+      send("outbound", { name: "outbound", props: { url: link.href } });
+    }
+  };
+
+  d.addEventListener("click", onClick, true);
+  d.addEventListener("auxclick", onClick, true);
+
+  if (config.webVitals) {
+    // Vitals describe the page load, so they belong to the first page recorded (after any redirect
+    // the router made before its first page() call), not the route open when the tab is hidden.
+    observeVitals((vitals, load) =>
+      send("vitals", { url: landingUrl ?? currentUrl(), props: vitals, load }),
+    );
+  }
+
+  return api;
+}
+
+// Calls back once document.title is set, or after 1s.
+function onTitle(callback: () => void) {
+  const done = () => {
+    observer.disconnect();
+    clearTimeout(timer);
+    callback();
+  };
+
+  const observer = new MutationObserver(() => {
+    if (document.title) {
+      done();
+    }
+  });
+  const timer = setTimeout(done, 1000);
+
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  });
+}
+
+function observeVitals(
+  report: (vitals: Record<string, number>, load: string) => void,
+) {
+  // Every report from one page load carries the same id, so the dashboard counts it once.
+  const newLoad = () =>
+    Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("");
+  let load = newLoad();
+  let vitals: Record<string, number> = {};
+  // What the last report sent, per metric.
+  let sent: Record<string, number> = {};
+  // Entries the browser has queued but not yet delivered, pulled in just before reporting.
+  const flushes: (() => void)[] = [];
+  const observe = (
+    type: string,
+    callback: (entries: PerformanceEntry[]) => void,
+    extra: Record<string, unknown> = {},
+  ) => {
+    try {
+      const observer = new PerformanceObserver((list) =>
+        callback(list.getEntries()),
+      );
+
+      observer.observe({ type, buffered: true, ...extra });
+      flushes.push(() => callback(observer.takeRecords()));
+    } catch {
+      // Entry type unsupported in this browser.
+    }
+  };
+
+  const navigation = performance.getEntriesByType("navigation")[0] as
+    | (PerformanceNavigationTiming & { activationStart?: number })
+    | undefined;
+  // A prerendered page loads before the visitor opens it: LCP and TTFB count from activation,
+  // whose time the entry only has once the page is shown.
+  const activation = () => navigation?.activationStart ?? 0;
+  const prerendering = (document as Document & { prerendering?: boolean })
+    .prerendering;
+
+  // LCP only counts paints before the page was first hidden (as in the web-vitals library): a page
+  // opened in a background tab, or one the visitor comes back to, would report the wait as LCP.
+  // The browser's visibility history (Chromium) also covers a hide before Beacon started, e.g. before
+  // hydration. A prerendered page is hidden until it is shown, which is not the visitor leaving.
+  let firstHidden = prerendering
+    ? Infinity
+    : (performance
+        .getEntriesByType("visibility-state")
+        .find(
+          (entry) => entry.name === "hidden" && entry.startTime >= activation(),
+        )?.startTime ?? (document.visibilityState === "hidden" ? 0 : Infinity));
+
+  // Kept raw: a paint while prerendering comes before activationStart is known, so the report
+  // subtracts it instead.
+  let lcpStart: number | undefined;
+
+  observe("largest-contentful-paint", (entries) => {
+    for (const entry of entries) {
+      if (entry.startTime < firstHidden) {
+        lcpStart = entry.startTime;
+      }
+    }
+  });
+
+  // A page that never shifts has a CLS of 0, which must be reported too, but only where layout
+  // shifts can be observed at all (not in Safari or Firefox).
+  const shifts =
+    globalThis.PerformanceObserver?.supportedEntryTypes?.includes(
+      "layout-shift",
+    );
+
+  if (shifts) {
+    vitals.CLS = 0;
+  }
+
+  // CLS: largest session window (shifts < 1s apart, window < 5s).
+  let windowValue = 0;
+  let windowStart = 0;
+  let previous = 0;
+
+  observe("layout-shift", (entries) => {
+    for (const entry of entries as LayoutShift[]) {
+      if (entry.hadRecentInput) {
+        continue;
+      }
+
+      const sameWindow =
+        windowValue > 0 &&
+        entry.startTime - previous < 1000 &&
+        entry.startTime - windowStart < 5000;
+
+      windowValue = sameWindow ? windowValue + entry.value : entry.value;
+      windowStart = sameWindow ? windowStart : entry.startTime;
+      previous = entry.startTime;
+      vitals.CLS = Math.max(vitals.CLS ?? 0, windowValue);
+    }
+  });
+
+  // shortcut: INP is the slowest interaction, not the p98; matches web-vitals below ~50 interactions per page.
+  // getWebVitals keeps each page load's largest value, so a p98 (which can drop) needs that query changed too.
+  observe(
+    "event",
+    (entries) => {
+      for (const entry of entries as EventTiming[]) {
+        if (entry.interactionId) {
+          vitals.INP = Math.max(vitals.INP ?? 0, entry.duration);
+        }
+      }
+    },
+    { durationThreshold: 40 },
+  );
+  // "event" entries start at 40ms, so a page whose interactions are all fast would report no INP.
+  // The first input is always reported, whatever its duration (as the web-vitals library does).
+  observe("first-input", (entries) => {
+    for (const entry of entries) {
+      vitals.INP = Math.max(vitals.INP ?? 0, entry.duration);
+    }
+  });
+
+  // 0 (or a time still to come) when the browser has no real value, e.g. for some cached loads.
+  const ttfb = () => {
+    if (
+      navigation &&
+      navigation.responseStart > 0 &&
+      navigation.responseStart <= performance.now()
+    ) {
+      vitals.TTFB = Math.max(navigation.responseStart - activation(), 0);
+    }
+  };
+
+  if (prerendering) {
+    document.addEventListener("prerenderingchange", ttfb, { once: true });
+  } else {
+    ttfb();
+  }
+
+  // A back/forward cache restore is a new page load without a network load or first paint: it
+  // gets its own id, and CLS and INP start over.
+  addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      load = newLoad();
+      vitals = shifts ? { CLS: 0 } : {};
+      sent = {};
+      windowValue = 0;
+      lcpStart = undefined;
+    }
+  });
+
+  // CLS and INP keep growing while the page stays open, so each hide reports what changed since the
+  // last report. The visitor may never come back, so waiting for a final value would lose it.
+  // visibilitychange bubbles up from document; pagehide covers browsers that skip it on unload.
+  const onHide = (event: Event) => {
+    if (event.type !== "pagehide" && document.visibilityState !== "hidden") {
+      return;
+    }
+
+    firstHidden = Math.min(firstHidden, performance.now());
+
+    for (const flush of flushes) {
+      flush();
+    }
+
+    if (lcpStart !== undefined) {
+      vitals.LCP = Math.max(lcpStart - activation(), 0);
+    }
+
+    const changed = Object.fromEntries(
+      Object.entries(vitals).filter(([name, value]) => sent[name] !== value),
+    );
+
+    if (Object.keys(changed).length > 0) {
+      Object.assign(sent, changed);
+      report(changed, load);
+    }
+  };
+
+  addEventListener("visibilitychange", onHide);
+  addEventListener("pagehide", onHide);
+}

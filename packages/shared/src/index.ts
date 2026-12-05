@@ -1,0 +1,180 @@
+import { z } from "zod";
+
+/** `analytics.events.event_type` values. Keep in sync with services/ingest/internal/ingest/event.go. */
+export const EventType = {
+  Pageview: 1,
+  Custom: 2,
+  Identify: 3,
+  OutboundClick: 4,
+  FileDownload: 5,
+} as const;
+
+export type EventType = (typeof EventType)[keyof typeof EventType];
+
+export const WEB_VITAL_METRICS = ["LCP", "INP", "CLS", "TTFB"] as const;
+
+export const API_KEY_SCOPES = [
+  "read:stats",
+  "write:events",
+  "write:annotations",
+] as const;
+
+export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
+
+export const API_KEY_PREFIX = "bcn_";
+
+/** tls = implicit TLS (port 465), starttls = upgrade required (587), none = plain (local relays only). */
+export const SMTP_SECURITY = ["tls", "starttls", "none"] as const;
+
+export type SmtpSecurity = (typeof SMTP_SECURITY)[number];
+
+export const funnelStepSchema = z.object({
+  type: z.enum(["pageview", "event"]),
+  /** URL path (pageview, `*` suffix = prefix match) or event name. */
+  value: z.string().min(1).max(500),
+});
+
+export type FunnelStep = z.infer<typeof funnelStepSchema>;
+
+export const alertConfigSchema = z.object({
+  /** Email recipient (channel=email) or webhook URL (channel=webhook). */
+  target: z.string().min(1).max(2000),
+  /** Digest schedule. */
+  frequency: z.enum(["daily", "weekly"]).optional(),
+  /** Spike rule: alert when last-hour pageviews exceed `threshold`× the trailing 7-day hourly average. */
+  threshold: z.number().positive().optional(),
+  /** Webhook payload flavour. */
+  format: z.enum(["generic", "discord", "slack", "telegram"]).optional(),
+});
+
+export type AlertConfig = z.infer<typeof alertConfigSchema>;
+
+const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+
+/**
+ * True for globally routable unicast addresses. Expects a valid IPv4 (dotted) or IPv6
+ * (no brackets) address; anything else is treated as not public.
+ */
+export function isPublicIp(ip: string): boolean {
+  const v4 = IPV4_RE.exec(ip)?.slice(1).map(Number);
+
+  if (v4) {
+    const [a = 0, b = 0, c = 0] = v4;
+
+    return !(
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      a >= 224 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 198 && (b === 18 || b === 19)) ||
+      // IETF protocol assignments, TEST-NET-1/2/3 and the old 6to4 relay anycast.
+      (a === 192 && b === 0 && (c === 0 || c === 2)) ||
+      (a === 198 && b === 51 && c === 100) ||
+      (a === 203 && b === 0 && c === 113) ||
+      (a === 192 && b === 88 && c === 99)
+    );
+  }
+
+  if (!ip.includes(":")) {
+    return false;
+  }
+
+  const [first = 0, second = 0] = ip
+    .split(":", 2)
+    .map((group) => Number.parseInt(group || "0", 16));
+
+  // Global unicast is 2000::/3; this also rejects ::, ::1, mapped/NAT64 IPv4, fe80::/10, fc00::/7,
+  // ff00::/8. 6to4 (2002::/16) and Teredo (2001::/32) embed an IPv4 address; 2001:db8::/32 is documentation.
+  return (
+    first >= 0x2000 &&
+    first <= 0x3fff &&
+    first !== 0x2002 &&
+    !(first === 0x2001 && (second === 0 || second === 0xdb8))
+  );
+}
+
+/** Why the worker must not call this webhook URL, or null when it is acceptable. */
+export function webhookUrlIssue(target: string): string | null {
+  let url: URL;
+
+  try {
+    url = new URL(target);
+  } catch {
+    return "Enter a valid URL";
+  }
+
+  if (url.protocol !== "https:") {
+    return "Webhook URLs must use https://";
+  }
+
+  if (url.username || url.password) {
+    return "Remove the username and password from the URL";
+  }
+
+  // URL already canonicalizes IPv4 forms like 2130706433 or 0x7f.1 to dotted decimal.
+  const host = url.hostname.toLowerCase().replace(/\.+$/, "");
+  const ip = host.startsWith("[") ? host.slice(1, -1) : host;
+
+  if (IPV4_RE.test(ip) || ip.includes(":")) {
+    return isPublicIp(ip)
+      ? null
+      : "Private and local addresses are not allowed";
+  }
+
+  // Single-label names are Docker services or LAN hosts (clickhouse, redis, ingest).
+  if (
+    !host.includes(".") ||
+    /\.(localhost|local|internal|lan|home\.arpa)$/.test(host)
+  ) {
+    return "Use a public hostname";
+  }
+
+  return null;
+}
+
+/** Dashboard filter keys; each maps to one `analytics.events` column in @beacon/db-clickhouse. */
+export const FILTER_KEYS = [
+  "path",
+  "hostname",
+  "referrer",
+  "utmSource",
+  "utmMedium",
+  "utmCampaign",
+  "browser",
+  "os",
+  "device",
+  "country",
+  "region",
+  "city",
+  "language",
+  "event",
+] as const;
+
+export type FilterKey = (typeof FILTER_KEYS)[number];
+export type Filters = Partial<Record<FilterKey, string>>;
+
+export const METRIC_TYPES = [
+  "pages",
+  "entry",
+  "exit",
+  "referrers",
+  "utmSource",
+  "utmMedium",
+  "utmCampaign",
+  "browsers",
+  "os",
+  "devices",
+  "countries",
+  "regions",
+  "cities",
+  "languages",
+  "events",
+  "outbound",
+  "downloads",
+] as const;
+
+export type MetricType = (typeof METRIC_TYPES)[number];

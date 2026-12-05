@@ -1,0 +1,11 @@
+{
+  "name": "@beacon/example-html",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 3011 --strictPort"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  }
+}

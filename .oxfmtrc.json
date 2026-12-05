@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 80,
+  "sortPackageJson": false,
+  "sortImports": {
+    "newlinesBetween": false
+  },
+  "ignorePatterns": [
+    "pnpm-lock.yaml",
+    "**/migrations/**",
+    "**/routeTree.gen.ts",
+    "services/",
+    ".agents/",
+    ".claude/"
+  ]
+}

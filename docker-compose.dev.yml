@@ -1,0 +1,199 @@
+# Local development, everything in Docker with hot reload:
+#   cp .env.example .env    (once)
+#   pnpm dev:docker          dashboard http://localhost:3000, ingest http://localhost:8080
+#
+# Source is bind-mounted, so edits reload without rebuilding images:
+#   dashboard: Vite HMR · worker: tsx watch · ingest: air rebuild · tracker: esbuild watch
+# node_modules live in named volumes (Linux binaries), filled by `deps` on every start.
+# After changing dependencies or adding a migration, run `pnpm dev:docker` again.
+# Databases stay on localhost ports for host tools (drizzle-kit, psql, seed script).
+name: beacon-dev
+
+x-node-volumes: &node-volumes
+  - .:/app
+  # Shared by dashboard and worker for CSV/JSON exports.
+  - exports:/data/exports
+  # One volume per workspace package; `deps` refuses to install if one is missing.
+  - node_modules:/app/node_modules
+  - dashboard_node_modules:/app/apps/dashboard/node_modules
+  - worker_node_modules:/app/apps/worker/node_modules
+  - db_clickhouse_node_modules:/app/packages/db-clickhouse/node_modules
+  - db_postgres_node_modules:/app/packages/db-postgres/node_modules
+  - queue_node_modules:/app/packages/queue/node_modules
+  - sdk_node_modules:/app/packages/sdk/node_modules
+  - shared_node_modules:/app/packages/shared/node_modules
+  - tracker_node_modules:/app/packages/tracker/node_modules
+  - migrate_node_modules:/app/infra/migrate/node_modules
+  - scripts_node_modules:/app/infra/scripts/node_modules
+
+# Container hostnames instead of the localhost URLs in .env (environment wins over .env).
+x-app-env: &app-env
+  POSTGRES_URL: postgres://beacon:beacon@postgres:5432/beacon
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_NATIVE_ADDR: clickhouse:9000
+  CLICKHOUSE_USER: beacon
+  CLICKHOUSE_PASSWORD: beacon
+  REDIS_URL: redis://redis:6379
+  INGEST_INTERNAL_URL: http://ingest:8080
+  EXPORTS_DIR: /data/exports
+
+x-node-app: &node-app
+  build: { context: infra/dev, target: node }
+  image: beacon-dev-node
+  env_file: .env
+  environment: *app-env
+  volumes: *node-volumes
+  working_dir: /app
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: beacon
+      POSTGRES_PASSWORD: beacon
+      POSTGRES_DB: beacon
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U beacon -d beacon"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_DB: analytics
+      CLICKHOUSE_USER: beacon
+      CLICKHOUSE_PASSWORD: beacon
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - "127.0.0.1:8123:8123"
+      - "127.0.0.1:9000:9000"
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    volumes:
+      - ch_data:/var/lib/clickhouse
+      - ./infra/clickhouse/config.d/low-memory.xml:/etc/clickhouse-server/config.d/low-memory.xml:ro
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8123/ping || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-bookworm
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Installs Linux node_modules into the volumes; a no-op when the lockfile is unchanged.
+  deps:
+    <<: *node-app
+    command:
+      - sh
+      - -c
+      - |
+        for d in apps/* packages/* infra/*; do
+          if [ -f "$$d/package.json" ] && ! mountpoint -q "$$d/node_modules"; then
+            echo "Add a $$d/node_modules volume to x-node-volumes in docker-compose.dev.yml" >&2
+            exit 1
+          fi
+        done
+        # examples/* run on the host against the published ingest port, so they get no volumes.
+        pnpm install --frozen-lockfile --filter '!./examples/*'
+
+  migrate:
+    <<: *node-app
+    command: pnpm --filter @beacon/migrate dev
+    depends_on:
+      deps: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+
+  tracker:
+    <<: *node-app
+    command: >-
+      pnpm --filter @beacon/tracker exec esbuild src/tracker.ts --bundle --minify --format=iife
+      --target=es2020 --conditions=@beacon/source --outfile=../../services/ingest/internal/handler/assets/tracker.js --watch=forever
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "test",
+          "-f",
+          "/app/services/ingest/internal/handler/assets/tracker.js",
+        ]
+      interval: 2s
+      retries: 30
+    depends_on:
+      deps: { condition: service_completed_successfully }
+
+  ingest:
+    build: { context: infra/dev, target: go }
+    image: beacon-dev-go
+    command: air
+    env_file: .env
+    environment: *app-env
+    working_dir: /src
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./services/ingest:/src
+      - go_mod:/go/pkg/mod
+      - go_build:/root/.cache/go-build
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      tracker: { condition: service_healthy }
+
+  dashboard:
+    <<: *node-app
+    command: pnpm --filter @beacon/dashboard dev --host 0.0.0.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    <<: *node-app
+    command: pnpm --filter @beacon/worker dev
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+volumes:
+  pg_data:
+  ch_data:
+  redis_data:
+  exports:
+  go_mod:
+  go_build:
+  node_modules:
+  dashboard_node_modules:
+  worker_node_modules:
+  db_clickhouse_node_modules:
+  db_postgres_node_modules:
+  queue_node_modules:
+  sdk_node_modules:
+  shared_node_modules:
+  tracker_node_modules:
+  migrate_node_modules:
+  scripts_node_modules:

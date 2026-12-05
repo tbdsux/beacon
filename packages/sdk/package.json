@@ -1,0 +1,115 @@
+{
+  "name": "@beacon/sdk",
+  "version": "0.1.0",
+  "description": "Cookieless Beacon analytics for frameworks: React, Next.js, Vue, Nuxt, SvelteKit, Solid, SolidStart, Astro and TanStack Router/Start.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@beacon/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "@beacon/source": "./src/react.ts",
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./vue": {
+      "@beacon/source": "./src/vue.ts",
+      "types": "./dist/vue.d.ts",
+      "default": "./dist/vue.js"
+    },
+    "./nuxt": {
+      "@beacon/source": "./src/nuxt.ts",
+      "types": "./dist/nuxt.d.ts",
+      "default": "./dist/nuxt.js"
+    },
+    "./sveltekit": {
+      "@beacon/source": "./src/sveltekit.ts",
+      "types": "./dist/sveltekit.d.ts",
+      "svelte": "./dist/sveltekit.js",
+      "default": "./dist/sveltekit.js"
+    },
+    "./solid": {
+      "@beacon/source": "./src/solid.ts",
+      "types": "./dist/solid.d.ts",
+      "solid": "./dist/solid.js",
+      "default": "./dist/solid.js"
+    },
+    "./astro": {
+      "@beacon/source": "./src/astro.ts",
+      "types": "./dist/astro.d.ts",
+      "default": "./dist/astro.js"
+    },
+    "./tanstack-router": {
+      "@beacon/source": "./src/tanstack-router.ts",
+      "types": "./dist/tanstack-router.d.ts",
+      "default": "./dist/tanstack-router.js"
+    },
+    "./server": {
+      "@beacon/source": "./src/server.ts",
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@solidjs/router": ">=0.16",
+    "@sveltejs/kit": ">=3",
+    "astro": ">=7",
+    "nuxt": ">=4",
+    "react": ">=19",
+    "solid-js": ">=1.9",
+    "vue": ">=3.5"
+  },
+  "peerDependenciesMeta": {
+    "@solidjs/router": {
+      "optional": true
+    },
+    "@sveltejs/kit": {
+      "optional": true
+    },
+    "astro": {
+      "optional": true
+    },
+    "nuxt": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@solidjs/router": "^2.0.1",
+    "@solidjs/web": "^2.0.4",
+    "@sveltejs/kit": "^3",
+    "@types/react": "^19.3.3",
+    "astro": "^7.4.14",
+    "happy-dom": "^21.0.4",
+    "nuxt": "^4.7.1",
+    "react": "^19.3.1",
+    "solid-js": "^2.0.4",
+    "solid-js-1": "npm:solid-js@^1.9.20",
+    "svelte": "^5.60.2",
+    "vue": "^3.5.47",
+    "vue-router": "^5.6.1"
+  }
+}

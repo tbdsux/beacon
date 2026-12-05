@@ -1,0 +1,174 @@
+import type { Filters } from "@beacon/shared";
+import type { ClickHouseClient } from "@clickhouse/client";
+import { describe, expect, it } from "vitest";
+import {
+  getFunnel,
+  getMetric,
+  getOverview,
+  getTimeseries,
+  getWebVitals,
+  isWholeHourOffset,
+  MAX_FUNNEL_STEPS,
+} from "./analytics";
+
+/** Records each query instead of running it. */
+function fakeClickhouse() {
+  const calls: { query: string; query_params: Record<string, unknown> }[] = [];
+  const ch = {
+    query: (args: (typeof calls)[number]) => {
+      calls.push(args);
+
+      return Promise.resolve({ json: () => Promise.resolve([]) });
+    },
+  } as unknown as ClickHouseClient;
+
+  return { ch, calls };
+}
+
+const range = {
+  websiteId: "00000000-0000-4000-8000-000000000001",
+  from: new Date("2026-06-01T10:00:00Z"),
+  to: new Date("2026-06-01T12:00:00Z"),
+};
+
+describe("filters", () => {
+  it("binds known filter keys and ignores inherited ones", async () => {
+    const { ch, calls } = fakeClickhouse();
+    const filters = JSON.parse(
+      '{"__proto__": "x", "constructor": "y", "country": "US"}',
+    ) as Filters;
+
+    await getMetric(ch, { ...range, filters, type: "pages", limit: 10 });
+
+    expect(calls[0]?.query).toContain("country = {f_country:String}");
+    expect(calls[0]?.query).not.toContain("[object");
+    expect(Object.keys(calls[0]?.query_params ?? {})).toEqual([
+      "websiteId",
+      "from",
+      "to",
+      "f_country",
+      "limit",
+    ]);
+  });
+});
+
+describe("getOverview", () => {
+  it("picks visits by filter but measures bounce and duration on whole visits", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    await getOverview(ch, { ...range, filters: { path: "/pricing" } });
+
+    const query = calls[0]?.query ?? "";
+    const where = /WHERE (.*?) GROUP BY/s.exec(query)?.[1];
+
+    expect(where).toContain("created_at <");
+    expect(where).not.toContain("url_path");
+    expect(query).toContain("HAVING countIf(url_path = {f_path:String}) > 0");
+  });
+});
+
+describe("getTimeseries", () => {
+  const query = async (from: string, timeZone = "UTC") => {
+    const { ch, calls } = fakeClickhouse();
+
+    await getTimeseries(ch, {
+      ...range,
+      from: new Date(from),
+      timeZone,
+      granularity: "hour",
+    });
+
+    return calls[0]?.query ?? "";
+  };
+
+  it("reads the hourly rollup only for UTC-hour bounds in a whole-hour zone", async () => {
+    expect(await query("2026-06-01T10:00:00Z")).toContain(
+      "analytics.hourly_stats",
+    );
+    expect(await query("2026-06-01T10:30:00Z")).toContain("analytics.events");
+    expect(await query("2026-06-01T10:00:00.001Z")).toContain(
+      "analytics.events",
+    );
+    expect(await query("2026-06-01T10:00:00Z", "Asia/Kolkata")).toContain(
+      "analytics.events",
+    );
+  });
+});
+
+describe("isWholeHourOffset", () => {
+  it("detects half-hour timezones that cannot use the UTC hourly rollup", () => {
+    const from = new Date("2026-06-01T00:00:00Z");
+    const to = new Date("2026-06-02T00:00:00Z");
+
+    expect(isWholeHourOffset("UTC", from, to)).toBe(true);
+    expect(isWholeHourOffset("America/New_York", from, to)).toBe(true);
+    expect(isWholeHourOffset("Asia/Kolkata", from, to)).toBe(false);
+    expect(isWholeHourOffset("Asia/Kathmandu", from, to)).toBe(false);
+  });
+
+  it("checks the whole range, not just its ends", () => {
+    // Lord Howe is +11:00 in its summer and +10:30 in winter.
+    const from = new Date("2026-01-15T00:00:00Z");
+    const to = new Date("2026-12-15T00:00:00Z");
+
+    expect(isWholeHourOffset("Australia/Lord_Howe", from, from)).toBe(true);
+    expect(isWholeHourOffset("Australia/Lord_Howe", to, to)).toBe(true);
+    expect(isWholeHourOffset("Australia/Lord_Howe", from, to)).toBe(false);
+  });
+
+  it("returns false for zones the runtime does not know", () => {
+    expect(isWholeHourOffset("Not/AZone", range.from, range.to)).toBe(false);
+  });
+});
+
+describe("getFunnel", () => {
+  const step = { type: "pageview" as const, value: "/" };
+
+  it("returns nothing for no steps and rejects more than windowFunnel takes", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    expect(
+      await getFunnel(ch, { ...range, steps: [], windowSeconds: 60 }),
+    ).toEqual([]);
+    await expect(
+      getFunnel(ch, {
+        ...range,
+        steps: Array.from({ length: MAX_FUNNEL_STEPS + 1 }, () => step),
+        windowSeconds: 60,
+      }),
+    ).rejects.toThrow();
+    expect(calls).toHaveLength(0);
+  });
+
+  it("uses millisecond timestamps and applies filters per visitor", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    await getFunnel(ch, {
+      ...range,
+      filters: { country: "US" },
+      steps: [step, { type: "event", value: "signup" }],
+      windowSeconds: 60,
+    });
+
+    expect(calls[0]?.query).toContain("toUnixTimestamp64Milli(created_at)");
+    expect(calls[0]?.query).toContain(
+      "HAVING countIf(country = {f_country:String}) > 0",
+    );
+    expect(calls[0]?.query_params.window).toBe(60_000);
+  });
+});
+
+describe("getWebVitals", () => {
+  it("applies the filters web_vitals has and reports nothing for the rest", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    await getWebVitals(ch, { ...range, filters: { path: "/pricing" } });
+    expect(calls[0]?.query).toContain("url_path = {f_path:String}");
+
+    calls.length = 0;
+    expect(
+      await getWebVitals(ch, { ...range, filters: { referrer: "google.com" } }),
+    ).toEqual({ summary: [], pages: [], unsupportedFilter: true });
+    expect(calls).toHaveLength(0);
+  });
+});

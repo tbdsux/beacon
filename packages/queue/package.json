@@ -1,0 +1,17 @@
+{
+  "name": "@beacon/queue",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@beacon/shared": "workspace:*",
+    "bullmq": "^6.7.12",
+    "ioredis": "^6.1.1",
+    "zod": "^4.6.7"
+  }
+}

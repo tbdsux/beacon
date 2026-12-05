@@ -1,0 +1,45 @@
+---
+import Layout from "../layouts/layout.astro";
+---
+
+<Layout title="Beacon × Astro">
+  <main>
+    <h1>Astro (View Transitions)</h1>
+    <p>
+      The <code>@beacon/sdk/astro</code> integration records the first load and
+      every <code>astro:page-load</code>.
+    </p>
+    <h2>Event playground</h2>
+    <button type="button" id="track">track()</button>
+    <button
+      type="button"
+      data-beacon-event="cta_clicked"
+      data-beacon-prop-location="hero">data-beacon-event</button
+    >
+    <button type="button" id="identify">identify()</button>
+    <p>
+      <a href="https://github.com" target="_blank" rel="noreferrer"
+        >Outbound link</a
+      >
+      · <a href="/report.csv" data-astro-reload>Download CSV</a>
+    </p>
+  </main>
+</Layout>
+
+<script>
+  import { identify, track } from "@beacon/sdk";
+
+  // Scripts run once with <ClientRouter />; rebind after each page swap.
+  document.addEventListener("astro:page-load", () => {
+    document
+      .querySelector("#track")
+      ?.addEventListener("click", () =>
+        track("signup_clicked", { plan: "pro" }),
+      );
+    document
+      .querySelector("#identify")
+      ?.addEventListener("click", () =>
+        identify("user_123", { plan: "pro" }),
+      );
+  });
+</script>
