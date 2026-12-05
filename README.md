@@ -1,4 +1,4 @@
-# Beacon
+![Beacon: self-hosted, cookieless web analytics](.github/banner.svg)
 
 Self-hosted, cookieless web analytics. Beacon records pageviews, custom events, outbound
 links, downloads and Core Web Vitals without cookies or localStorage. Data goes to your own
