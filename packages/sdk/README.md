@@ -402,6 +402,107 @@ With `<ClientRouter />`, page scripts run only once, so bind DOM listeners in an
 Call `init()` once from client-only code. Automatic pageviews follow any router that uses the
 History API.
 
+## Sending events through your own site
+
+Ad blockers refuse requests to hosts and paths they know serve analytics. A full-stack app (Next.js,
+TanStack Start, ...) can send events to one of its own routes instead, which forwards them to
+Beacon from your server:
+
+1. In **Settings → API keys**, create a key with the `write:events` scope for this website. Keep
+   it in a server-only env var such as `BEACON_API_KEY`.
+2. Add a route that passes the request to `proxyBeacon()` from `@beacon/sdk/server`. Any path
+   works; avoid words blockers look for, such as `analytics`, `track`, `collect` or `beacon`.
+3. Set the browser SDK's `endpoint` to that path.
+
+Next.js (App Router):
+
+```ts
+// app/api/e/route.ts
+import { forwardedFor, proxyBeacon } from "@beacon/sdk/server";
+
+export function POST(request: Request) {
+  return proxyBeacon(request, {
+    endpoint: "https://beacon.example.com/x/e",
+    apiKey: process.env.BEACON_API_KEY!,
+    // Right on Vercel; see "The visitor's IP" below for other hosts.
+    clientIp: forwardedFor(request),
+  });
+}
+```
+
+```tsx
+<Beacon websiteId="your-website-uuid" endpoint="/api/e" autoPageviews={false} />
+```
+
+TanStack Start:
+
+```ts
+// src/routes/api/e.ts
+import { forwardedFor, proxyBeacon } from "@beacon/sdk/server";
+import { createFileRoute } from "@tanstack/react-router";
+
+export const Route = createFileRoute("/api/e")({
+  server: {
+    handlers: {
+      POST: ({ request }) =>
+        proxyBeacon(request, {
+          endpoint: "https://beacon.example.com/x/e",
+          apiKey: process.env.BEACON_API_KEY!,
+          // Right on Vercel; see "The visitor's IP" below for other hosts.
+          clientIp: forwardedFor(request),
+        }),
+    },
+  },
+});
+```
+
+```ts
+initBeacon(router, { websiteId: "your-website-uuid", endpoint: "/api/e" });
+```
+
+Any route handler that gets a standard `Request` works the same way: SvelteKit `+server.ts`, Astro
+endpoints, Remix, Hono, Bun and Deno. Read the env var inside the handler, as above: on Cloudflare
+and other edge runtimes it is only set per request.
+
+The proxy forwards the body and the browser headers Beacon reads (`User-Agent`,
+`Accept-Language`, `Origin`, `DNT`, `Sec-GPC`), never cookies. Beacon then handles the event as
+if the browser had sent it: the same visitor, bot filtering, Do Not Track and allowed hostnames,
+with rate limits per visitor (IPv6 per /56) rather than for your whole server. A ceiling per API
+key (`RATE_LIMIT_PER_KEY` on the Beacon server, default 1000 requests per second) guards against
+abuse, and one IPv6 /48 gets a tenth of it. Keep it above your peak traffic: visitors from enough
+different networks could use it up.
+
+### The visitor's IP
+
+The key vouches for the IP you pass as `clientIp`, so take it from a source your host guarantees.
+`forwardedFor(request)` reads the last `x-forwarded-for` entry. That is right on Vercel and behind
+a proxy that sets or appends to the header, such as Caddy, or Nginx with
+`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. With nothing in front (`next start`,
+Bun, Deno or Node exposed directly), visitors can send their own `x-forwarded-for` to fake their IP
+and country and dodge the per-visitor limit, so use another source. (`next start` fills the header
+from the socket only when the visitor sent none, so it needs a proxy in front.)
+
+| Where                                    | `clientIp`                                           |
+| :--------------------------------------- | :--------------------------------------------------- |
+| Vercel, or behind Caddy or Nginx         | `forwardedFor(request)`                              |
+| Cloudflare                               | `request.headers.get("cf-connecting-ip")`            |
+| Netlify                                  | `request.headers.get("x-nf-client-connection-ip")`   |
+| Fly.io                                   | `request.headers.get("fly-client-ip")`               |
+| TanStack Start on Node, nothing in front | `getRequestIP()` from `@tanstack/react-start/server` |
+| SvelteKit                                | `getClientAddress()` from the request event          |
+| `Bun.serve`, nothing in front            | `server.requestIP(request)?.address`                 |
+| `Deno.serve`, nothing in front           | `info.remoteAddr.hostname`                           |
+
+Without an IP (`clientIp` left out, `null`, or a lookup that comes back empty), visitors are told
+apart only by user agent, with no country, and all of them share a tenth of the key's ceiling, so
+one client sending junk can use it up. `proxyBeacon()` warns once in your server log when that
+happens.
+
+The route answers with Beacon's status (`202` when accepted) and no body, `500` when `endpoint` or
+`apiKey` is missing, and `502` when Beacon can't be reached within `timeoutMs` (default `5000`).
+Your Beacon server must be as recent as this SDK: an older one counts proxied events as server
+events, all under one visitor.
+
 ## Excluding your own visits
 
 Open your site once with `#beacon-ignore=true` at the end of the URL. That browser stops

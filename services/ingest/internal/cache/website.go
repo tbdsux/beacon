@@ -2,6 +2,8 @@
 package cache
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"net/netip"
 	"strings"
 	"time"
@@ -78,6 +80,11 @@ type APIKey struct {
 	ExpiresAt *time.Time
 }
 
+// Live reports whether the key can still write somewhere: not expired, and with a website.
+func (k *APIKey) Live(now time.Time) bool {
+	return (k.ExpiresAt == nil || !now.After(*k.ExpiresAt)) && (k.AllSites || len(k.Websites) > 0)
+}
+
 func (k *APIKey) Allows(websiteID string, now time.Time) bool {
 	if k.ExpiresAt != nil && now.After(*k.ExpiresAt) {
 		return false
@@ -115,6 +122,13 @@ type Snapshot struct {
 	Routes   Routes
 	SaltMode string
 	LoadedAt time.Time
+}
+
+// Key finds an API key by its full token; nil when unknown.
+func (s *Snapshot) Key(token string) *APIKey {
+	digest := sha256.Sum256([]byte(token))
+
+	return s.Keys[hex.EncodeToString(digest[:])]
 }
 
 func parsePrefixes(values []string) []netip.Prefix {

@@ -22,6 +22,10 @@ import (
 
 const maxBodyBytes = 16 << 10
 
+// ProxyHeader carries the visitor's IP from a first-party proxy (the SDK's proxyBeacon), or
+// "unknown". It is believed only with a valid API key.
+const ProxyHeader = "Beacon-Forwarded-For"
+
 //go:embed all:assets
 var assets embed.FS
 
@@ -119,6 +123,8 @@ func (h *Handler) collect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	proxiedIP, proxied := proxiedFor(r)
+
 	var payload ingest.Payload
 
 	if status := decodeJSON(w, r, &payload); status != http.StatusOK {
@@ -135,10 +141,50 @@ func (h *Handler) collect(w http.ResponseWriter, r *http.Request) {
 		Origin:         r.Header.Get("Origin"),
 		DoNotTrack:     r.Header.Get("DNT") == "1" || r.Header.Get("Sec-GPC") == "1",
 		APIKey:         apiKey,
+		Proxied:        proxied,
+		ProxiedIP:      proxiedIP,
 		Now:            time.Now().UTC(),
 	})
 
 	w.WriteHeader(statusFor(err))
+}
+
+// Limits names what the rate limiter counts a request against: the client's IP, or for a proxied
+// request with a live API key the visitor's IP and the key, since one proxy speaks for many visitors.
+// An unknown visitor IP comes back zero, so such requests are not all counted as the proxy's own.
+func (h *Handler) Limits(r *http.Request) (netip.Addr, string) {
+	if ip, proxied := proxiedFor(r); proxied {
+		token, ok := bearerToken(r.Header.Get("Authorization"))
+
+		if snap := h.Snapshot(); ok && token != "" && snap != nil {
+			if key := snap.Key(token); key != nil && key.Live(time.Now()) {
+				return ip, key.ID
+			}
+		}
+	}
+
+	return h.ClientIP(r), ""
+}
+
+// proxiedFor reads ProxyHeader: whether it is present, and the visitor IP in it (zero when unknown).
+// Some platforms report the client with its port (Azure's "203.0.113.7:51234", "[2001:db8::1]:443").
+func proxiedFor(r *http.Request) (netip.Addr, bool) {
+	values := r.Header.Values(ProxyHeader)
+	if len(values) == 0 {
+		return netip.Addr{}, false
+	}
+
+	raw := strings.TrimSpace(values[0])
+
+	if ip, err := netip.ParseAddr(raw); err == nil {
+		return ip.Unmap(), true
+	}
+
+	if ap, err := netip.ParseAddrPort(raw); err == nil {
+		return ap.Addr().Unmap(), true
+	}
+
+	return netip.Addr{}, true
 }
 
 // decodeJSON reads exactly one JSON value; it returns 413 past maxBodyBytes and 400 for anything else wrong.

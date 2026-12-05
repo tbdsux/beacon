@@ -18,7 +18,8 @@ metrics live outside the prefix, so Nginx never exposes them.
 
 ## How an event is handled
 
-1. **Rate limit** per client IP, and per API key for events sent through a first-party proxy.
+1. **Rate limit** per client IP. Events sent through a first-party proxy are limited per visitor,
+   per IPv6 /48 and per API key instead.
 2. **Check the website** against an in-memory copy of websites, API keys and routes. Postgres
    triggers send `NOTIFY ingest_config_changed` and ingest reloads the copy.
 3. **Drop** requests from a host or origin the website doesn't allow. Also drop bots,
@@ -31,9 +32,9 @@ metrics live outside the prefix, so Nginx never exposes them.
 6. **Queue and batch-write** to ClickHouse over the native protocol, every `BATCH_SIZE` rows
    or `FLUSH_INTERVAL_MS`. When the queue is full, new events get `503`.
 
-Events sent with an API key (`@beacon/sdk/server`) skip the host, bot and DNT checks. A
-first-party proxy (`proxyBeacon`) can pass the visitor's IP in a header, which is trusted only
-with a valid API key.
+Server events sent with an API key (`createBeaconServer` in `@beacon/sdk/server`) skip the host,
+bot and DNT checks. Events from a first-party proxy (`proxyBeacon`) keep them: the proxy passes the
+visitor's IP in a header, which is trusted only with a valid API key.
 
 ## Layout
 
@@ -64,8 +65,8 @@ with a valid API key.
 | `GEOIP_DB_PATH`                                | empty            | MaxMind GeoLite2 or DB-IP Lite `.mmdb` file.             |
 | `TRUSTED_PROXY_HEADER`                         | empty            | Header with the real client IP, e.g. `X-Real-IP`.        |
 | `TRUSTED_PROXY_CIDRS`                          | loopback and private networks | Peers whose header is believed.             |
-| `RATE_LIMIT_PER_SECOND`, `RATE_LIMIT_BURST`    | `20`, `60`       | Per client IP.                                           |
-| `RATE_LIMIT_PER_KEY`                           | `200`            | Per API key through a proxy, with bursts of 3×.          |
+| `RATE_LIMIT_PER_SECOND`, `RATE_LIMIT_BURST`    | `20`, `60`       | Per client IP (IPv6 per /64), or per visitor and API key through a proxy (IPv6 per /56). |
+| `RATE_LIMIT_PER_KEY`                           | `1000`           | Per API key through a proxy, with bursts of 3×. One IPv6 /48, and the visitors with no known IP, get a tenth each. |
 
 ## Development
 

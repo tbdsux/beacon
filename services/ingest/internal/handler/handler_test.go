@@ -2,11 +2,14 @@ package handler
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"strings"
 	"testing"
+	"time"
 
 	"beacon/ingest/internal/cache"
 	"beacon/ingest/internal/clickhouse"
@@ -27,6 +30,7 @@ func TestRoutes(t *testing.T) {
 		SaltMode: "monthly",
 		Routes:   cache.Routes{Script: "s.js", Event: "e", PrevScript: "old.js", PrevEvent: "collect", AcceptPrev: true},
 		Websites: map[string]*cache.Website{"site": {ID: "site", Domain: "example.com"}},
+		Keys:     map[string]*cache.APIKey{keyHash("bcn_proxy"): {ID: "k", Websites: map[string]struct{}{"site": {}}}},
 	}
 	events := &sink[clickhouse.EventRow]{}
 	svc := &ingest.Service{
@@ -59,6 +63,9 @@ func TestRoutes(t *testing.T) {
 		{http.MethodPost, "/x/e", pageview, http.Header{"Origin": {"https://www.example.com"}}, http.StatusAccepted},
 		{http.MethodPost, "/x/e", pageview, http.Header{"Authorization": {"Basic Zm9vOmJhcg=="}}, http.StatusUnauthorized},
 		{http.MethodPost, "/x/e", pageview, http.Header{"Authorization": {"bearer bcn_unknown"}}, http.StatusUnauthorized},
+		// Proxied: browser rules still apply, so a foreign Origin is refused even with a valid key.
+		{http.MethodPost, "/x/e", pageview, http.Header{"Authorization": {"Bearer bcn_proxy"}, ProxyHeader: {"203.0.113.7"}}, http.StatusAccepted},
+		{http.MethodPost, "/x/e", pageview, http.Header{"Authorization": {"Bearer bcn_proxy"}, ProxyHeader: {"203.0.113.7"}, "Origin": {"https://evil.com"}}, http.StatusForbidden},
 	}
 
 	for _, tc := range cases {
@@ -82,8 +89,8 @@ func TestRoutes(t *testing.T) {
 		}
 	}
 
-	if events.n != 3 {
-		t.Fatalf("enqueued %d events, want 3", events.n)
+	if events.n != 4 {
+		t.Fatalf("enqueued %d events, want 4", events.n)
 	}
 }
 
@@ -145,6 +152,64 @@ func TestClientIP(t *testing.T) {
 
 		if got := ClientIP(tc.header, proxies)(req).String(); got != tc.want {
 			t.Errorf("%s: got %s, want %s", tc.name, got, tc.want)
+		}
+	}
+}
+
+func keyHash(token string) string {
+	digest := sha256.Sum256([]byte(token))
+
+	return hex.EncodeToString(digest[:])
+}
+
+func TestProxied(t *testing.T) {
+	expired := time.Now().Add(-time.Hour)
+	site := map[string]struct{}{"site": {}}
+	snap := &cache.Snapshot{Keys: map[string]*cache.APIKey{
+		keyHash("bcn_proxy"):   {ID: "k", Websites: site},
+		keyHash("bcn_expired"): {ID: "old", Websites: site, ExpiresAt: &expired},
+		keyHash("bcn_nosites"): {ID: "none", Websites: map[string]struct{}{}},
+	}}
+	h := New("/x", nil, func() *cache.Snapshot { return snap }, ClientIP("", nil))
+	cases := []struct {
+		name, auth, forwarded, wantIP, wantLimit, wantKey string
+		proxied                                           bool
+	}{
+		{"not proxied", "Bearer bcn_proxy", "", "invalid IP", "192.0.2.1", "", false},
+		{"ipv4", "Bearer bcn_proxy", "203.0.113.7", "203.0.113.7", "203.0.113.7", "k", true},
+		{"ipv6", "Bearer bcn_proxy", " 2001:db8::1 ", "2001:db8::1", "2001:db8::1", "k", true},
+		{"mapped", "Bearer bcn_proxy", "::ffff:203.0.113.7", "203.0.113.7", "203.0.113.7", "k", true},
+		{"with port", "Bearer bcn_proxy", "203.0.113.7:51234", "203.0.113.7", "203.0.113.7", "k", true},
+		{"ipv6 with port", "Bearer bcn_proxy", "[2001:db8::1]:443", "2001:db8::1", "2001:db8::1", "k", true},
+		// No visitor IP: not counted as the proxy's own address, which its other traffic shares.
+		{"unknown", "Bearer bcn_proxy", "unknown", "invalid IP", "invalid IP", "k", true},
+		{"unknown key", "Bearer bcn_other", "203.0.113.7", "203.0.113.7", "192.0.2.1", "", true},
+		{"expired key", "Bearer bcn_expired", "203.0.113.7", "203.0.113.7", "192.0.2.1", "", true},
+		{"key without sites", "Bearer bcn_nosites", "203.0.113.7", "203.0.113.7", "192.0.2.1", "", true},
+		{"no key", "", "203.0.113.7", "203.0.113.7", "192.0.2.1", "", true},
+	}
+
+	for _, tc := range cases {
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/x/e", nil)
+		req.RemoteAddr = "192.0.2.1:1234"
+
+		if tc.auth != "" {
+			req.Header.Set("Authorization", tc.auth)
+		}
+
+		if tc.forwarded != "" {
+			req.Header.Set(ProxyHeader, tc.forwarded)
+		}
+
+		ip, proxied := proxiedFor(req)
+
+		if proxied != tc.proxied || ip.String() != tc.wantIP {
+			t.Errorf("%s: proxiedFor = %s, %v; want %s, %v", tc.name, ip, proxied, tc.wantIP, tc.proxied)
+		}
+
+		// One proxy speaks for many visitors: only a live key gets the visitor's own bucket, and its own.
+		if ip, key := h.Limits(req); ip.String() != tc.wantLimit || key != tc.wantKey {
+			t.Errorf("%s: Limits = %s, %q; want %s, %q", tc.name, ip, key, tc.wantLimit, tc.wantKey)
 		}
 	}
 }

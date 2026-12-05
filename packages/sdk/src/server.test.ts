@@ -1,5 +1,12 @@
+// @vitest-environment node
+// Server code: Node's Request keeps headers a browser's (and happy-dom's) would refuse to set.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type BeaconEventContext, createBeaconServer } from "./server.js";
+import {
+  type BeaconEventContext,
+  createBeaconServer,
+  forwardedFor,
+  proxyBeacon,
+} from "./server.js";
 
 const fetchMock = vi.fn((_url: string, _init: RequestInit): Promise<Response> =>
   Promise.resolve(new Response(null, { status: 202 })),
@@ -127,5 +134,151 @@ describe("server", () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
 
     await expect(beacon.track("purchase")).rejects.toThrow("HTTP 401");
+  });
+});
+
+describe("proxyBeacon", () => {
+  const config = {
+    endpoint: "https://analytics.test/x/e",
+    apiKey: "bk_secret\n",
+    clientIp: "203.0.113.7",
+  };
+  const body = JSON.stringify({ website: "site-1", type: "pageview" });
+  const browserRequest = (headers: Record<string, string> = {}) =>
+    new Request("https://shop.test/api/beacon", {
+      method: "POST",
+      body,
+      headers: {
+        "content-type": "text/plain;charset=UTF-8",
+        "user-agent": "Mozilla/5.0 Chrome/131",
+        "accept-language": "de-DE,de;q=0.9",
+        origin: "https://shop.test",
+        "sec-gpc": "1",
+        cookie: "session=secret",
+        "x-forwarded-for": "6.6.6.6, 203.0.113.9",
+        ...headers,
+      },
+    });
+  const forwarded = async () => {
+    const [url, init] = fetchMock.mock.calls.at(-1)!;
+
+    return {
+      url,
+      headers: Object.fromEntries(new Headers(init.headers)),
+      body: await new Response(init.body).text(),
+    };
+  };
+
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+  it("forwards the browser's event and headers with the key and visitor IP", async () => {
+    const response = await proxyBeacon(browserRequest(), config);
+
+    expect(response.status).toBe(202);
+    expect(await forwarded()).toEqual({
+      url: "https://analytics.test/x/e",
+      body,
+      headers: {
+        authorization: "Bearer bk_secret",
+        "beacon-forwarded-for": "203.0.113.7",
+        "content-type": "text/plain;charset=UTF-8",
+        "user-agent": "Mozilla/5.0 Chrome/131",
+        "accept-language": "de-DE,de;q=0.9",
+        origin: "https://shop.test",
+        "sec-gpc": "1",
+      },
+    });
+  });
+
+  it("sends an empty user agent and language when the browser sent none", async () => {
+    // Left out, the runtime's own ("node", "*") would be taken for the visitor's.
+    await proxyBeacon(
+      new Request("https://shop.test/api/beacon", { method: "POST", body }),
+      config,
+    );
+
+    const { headers } = await forwarded();
+
+    expect(headers["user-agent"]).toBe("");
+    expect(headers["accept-language"]).toBe("");
+  });
+
+  // Every way of having no IP: left out, undefined, null, blank.
+  const { clientIp: _, ...noIp } = config;
+  const noIpConfigs = [
+    noIp,
+    { ...noIp, clientIp: undefined },
+    { ...noIp, clientIp: null },
+    { ...noIp, clientIp: " " },
+  ];
+
+  it("reads the visitor IP from x-forwarded-for only through forwardedFor", async () => {
+    expect(forwardedFor(browserRequest())).toBe("203.0.113.9");
+    expect(
+      forwardedFor(browserRequest({ "x-forwarded-for": "6.6.6.6, " })),
+    ).toBe(undefined);
+    expect(forwardedFor(new Request("https://shop.test/"))).toBe(undefined);
+
+    for (const noIpConfig of noIpConfigs) {
+      await proxyBeacon(browserRequest(), noIpConfig);
+      expect((await forwarded()).headers["beacon-forwarded-for"]).toBe(
+        "unknown",
+      );
+    }
+  });
+
+  it.each(noIpConfigs)(
+    "warns once when it has no visitor IP (%o)",
+    async (noIpConfig) => {
+      vi.resetModules();
+      const fresh = await import("./server.js");
+
+      warn.mockClear();
+      await fresh.proxyBeacon(browserRequest(), config);
+      expect(warn).not.toHaveBeenCalled();
+
+      await fresh.proxyBeacon(browserRequest(), noIpConfig);
+      await fresh.proxyBeacon(browserRequest(), noIpConfig);
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn.mock.calls[0]?.[0]).toContain("no visitor IP");
+    },
+  );
+
+  it("answers with Beacon's status", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("forbidden", { status: 403 }));
+
+    const response = await proxyBeacon(browserRequest(), config);
+
+    expect(response.status).toBe(403);
+    expect(await response.text()).toBe("");
+  });
+
+  it.each([
+    ["apiKey", { ...config, apiKey: " " }],
+    ["endpoint", { ...config, endpoint: "" }],
+  ])("answers 500 without sending when %s is missing", async (field, bad) => {
+    const response = await proxyBeacon(browserRequest(), bad);
+
+    expect(response.status).toBe(500);
+    expect(await response.text()).toContain(`${field} is missing`);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("answers 502 when Beacon is unreachable or too slow", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+    expect((await proxyBeacon(browserRequest(), config)).status).toBe(502);
+
+    fetchMock.mockImplementationOnce(
+      (_url, init) =>
+        new Promise((_resolve, reject) =>
+          init.signal?.addEventListener("abort", () =>
+            reject(new Error("aborted")),
+          ),
+        ),
+    );
+    expect(
+      (await proxyBeacon(browserRequest(), { ...config, timeoutMs: 10 }))
+        .status,
+    ).toBe(502);
   });
 });

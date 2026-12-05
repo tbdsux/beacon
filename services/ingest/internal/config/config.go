@@ -35,6 +35,10 @@ type Config struct {
 	TrustedProxies []netip.Prefix
 	RateLimit      int
 	RateBurst      int
+	// KeyRateLimit caps requests per second through one API key's first-party proxy, in all: an abuse
+	// guard, set above the busiest site's peak, since traffic from many addresses can use it up. One
+	// IPv6 /48, and the visitors whose IP the proxy could not tell, get a tenth of it each.
+	KeyRateLimit int
 }
 
 // Load reads configuration through getenv (os.Getenv in production).
@@ -77,6 +81,7 @@ func Load(getenv func(string) string) (Config, error) {
 		TrustedProxyHeader: get("TRUSTED_PROXY_HEADER", ""),
 		RateLimit:          num("RATE_LIMIT_PER_SECOND", 20),
 		RateBurst:          num("RATE_LIMIT_BURST", 60),
+		KeyRateLimit:       num("RATE_LIMIT_PER_KEY", 1000),
 	}
 
 	if cfg.PostgresURL == "" {

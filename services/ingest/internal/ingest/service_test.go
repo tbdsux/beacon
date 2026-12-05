@@ -117,6 +117,12 @@ func TestRejectionsAndFilters(t *testing.T) {
 		{"uncleaned excluded path", func(r *Request) { r.Payload.URL = "https://example.com//admin/x" }, ErrIgnored},
 		{"dot-segment excluded path", func(r *Request) { r.Payload.URL = "https://example.com/x/../admin/x" }, ErrIgnored},
 		{"anonymous identify", func(r *Request) { r.Payload.Type = "identify" }, ErrInvalidPayload},
+		{"proxied bot", func(r *Request) { proxy(r); r.UserAgent = "Googlebot/2.1" }, ErrIgnored},
+		{"proxied dnt", func(r *Request) { proxy(r); r.DoNotTrack = true }, ErrIgnored},
+		{"proxied foreign host", func(r *Request) { proxy(r); r.Payload.URL = "https://evil.com/" }, ErrForbidden},
+		{"proxied foreign origin", func(r *Request) { proxy(r); r.Origin = "https://evil.com" }, ErrForbidden},
+		{"proxied missing url", func(r *Request) { proxy(r); r.Payload.URL = "" }, ErrForbidden},
+		{"proxied bad api key", func(r *Request) { proxy(r); r.APIKey = "bcn_wrong" }, ErrUnauthorized},
 	}
 
 	for _, tc := range cases {
@@ -133,6 +139,53 @@ func TestRejectionsAndFilters(t *testing.T) {
 				t.Fatal("rejected request must not enqueue")
 			}
 		})
+	}
+}
+
+// proxy turns a browser request into one forwarded by a first-party proxy from the same visitor.
+func proxy(r *Request) {
+	r.APIKey = apiKey
+	r.Proxied = true
+	r.ProxiedIP = r.ClientIP
+	r.ClientIP = netip.MustParseAddr("192.0.2.50")
+}
+
+func TestProxiedBrowserEvent(t *testing.T) {
+	svc, events, _ := newService()
+	direct := browserRequest(Payload{Type: "pageview", URL: "https://example.com/pricing"})
+	// Not in the payload, so the language must come from the forwarded header.
+	direct.AcceptLanguage = "de-DE,de;q=0.9"
+	proxied := direct
+	proxy(&proxied)
+	// Forged in the body: a proxied request is a browser request, so these must not count.
+	proxied.Payload.IP = "203.0.113.66"
+	proxied.Payload.UserAgent = "Googlebot/2.1"
+
+	for _, req := range []Request{direct, proxied} {
+		if err := svc.Handle(req); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got, want := events.rows[1], events.rows[0]
+
+	if got.VisitorID != want.VisitorID || got.Browser != "Chrome" || got.Language != "de-DE" || got.URLPath != "/pricing" {
+		t.Fatalf("a proxied pageview must match the direct one: got %+v, want %+v", got, want)
+	}
+}
+
+func TestProxiedWithoutKeyIsABrowserRequest(t *testing.T) {
+	svc, events, _ := newService()
+	req := browserRequest(Payload{Type: "pageview", URL: "https://example.com/"})
+	req.Proxied = true
+	req.ProxiedIP = netip.MustParseAddr("203.0.113.66")
+
+	if err := svc.Handle(req); err != nil {
+		t.Fatal(err)
+	}
+
+	if want := svc.Hasher.VisitorID(privacy.Mode("monthly"), siteID, "198.51.100.4", chromeUA, req.Now); events.rows[0].VisitorID != want {
+		t.Fatal("without an API key the forwarded IP must be ignored")
 	}
 }
 
