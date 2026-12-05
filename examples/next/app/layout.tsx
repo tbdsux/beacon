@@ -17,7 +17,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {children}
         <Beacon
           websiteId="00000000-0000-4000-8000-00000000beac"
-          endpoint="http://localhost:8080/x/e"
+          endpoint="/api/e"
           outbound
           downloads
           webVitals

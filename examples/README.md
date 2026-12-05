@@ -5,11 +5,11 @@ fixed `localhost` website.
 
 | App                                  | URL                   | What it exercises                                                         |
 | :----------------------------------- | :-------------------- | :------------------------------------------------------------------------ |
-| `next` (Next.js 16)                  | http://localhost:3001 | `@beacon/sdk/react` in the App Router layout, router-driven `page()`      |
+| `next` (Next.js 16)                  | http://localhost:3001 | `@beacon/sdk/react` in the layout, `page()`, a `proxyBeacon()` route      |
 | `react-vite` (React 19)              | http://localhost:3002 | `@beacon/sdk` `init()` in a Vite SPA, automatic history pageviews         |
 | `astro` (Astro 7)                    | http://localhost:3003 | `@beacon/sdk/astro` integration, View Transitions (`<ClientRouter />`)    |
 | `tanstack-router` (React)            | http://localhost:3004 | `@beacon/sdk/tanstack-router` in a Vite SPA, `onRendered` pageviews       |
-| `tanstack-start` (React Start 1)     | http://localhost:3005 | The same adapter from `getRouter()`, SSR and hydration                    |
+| `tanstack-start` (React Start 1)     | http://localhost:3005 | The same adapter from `getRouter()`, SSR, a `proxyBeacon()` route         |
 | `svelte` (Svelte 5)                  | http://localhost:3006 | `init()` in a Vite SPA without a router of its own, history pageviews     |
 | `sveltekit` (SvelteKit 3)            | http://localhost:3007 | `@beacon/sdk/sveltekit` in the root layout, `afterNavigate` pageviews     |
 | `vue` (Vue 3, Vue Router 5)          | http://localhost:3008 | `@beacon/sdk/vue` plugin with the router, `useBeacon()`                   |
@@ -26,14 +26,20 @@ the right path, query and title. Web vitals are sent when the tab is hidden (aga
 grow after you come back).
 
 `server` is different: its page loads no tracker. Its forms post to the server, which sends
-`identify` + `signup` or `purchase` from Node with `@beacon/sdk/server`. It needs an API key:
+`identify` + `signup` or `purchase` from Node with `@beacon/sdk/server`.
+
+`next` and `tanstack-start` send events through their own site: the browser posts to `/api/e`,
+and that route forwards them to ingest with `proxyBeacon()` from `@beacon/sdk/server`.
+
+These three need an API key:
 
 1. In the dashboard, **Settings → API keys**, create a key for **Local examples** with the
    `write:events` scope.
-2. `cp examples/server/.env.example examples/server/.env` and paste the key into it. `.env` is
-   gitignored.
+2. Copy `.env.example` to `.env` in `examples/server`, `examples/next` and
+   `examples/tanstack-start`, and paste the key into each. `.env` is gitignored.
 
-Without a key the page says so and the forms report `apiKey is missing` instead of sending.
+Without a key the `server` page says so and its forms report `apiKey is missing` instead of
+sending; in `next` and `tanstack-start`, `/api/e` answers `500 Beacon proxy: apiKey is missing`.
 
 ## Run
 
