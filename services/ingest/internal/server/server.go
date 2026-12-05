@@ -18,7 +18,7 @@ type Deps struct {
 	Prefix string
 	Ingest http.HandlerFunc
 	// Limits names what a request counts against: a client IP, and for a proxied request the API key
-	// it came through ("" otherwise).
+	// it came through ("" otherwise). A proxied request with no visitor IP counts against its key alone.
 	Limits  func(*http.Request) (netip.Addr, string)
 	Ready   func(ctx context.Context) bool
 	Metrics func() any
@@ -60,7 +60,9 @@ func New(d Deps) *http.Server {
 		ip, key := d.Limits(r)
 		now := time.Now()
 
-		if !limiter.allow(ip, now) || (key != "" && !keyLimiter.allow(key, now)) {
+		ipLimited := key == "" || ip.IsValid()
+
+		if (ipLimited && !limiter.allow(ip, now)) || (key != "" && !keyLimiter.allow(key, now)) {
 			w.Header().Set("Access-Control-Allow-Origin", "*")
 			w.Header().Set("Retry-After", "1")
 			http.Error(w, "rate limited", http.StatusTooManyRequests)

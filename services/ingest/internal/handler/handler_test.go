@@ -183,7 +183,8 @@ func TestProxied(t *testing.T) {
 		{"mapped", "Bearer bcn_proxy", "::ffff:203.0.113.7", "203.0.113.7", "203.0.113.7", "k", true},
 		{"with port", "Bearer bcn_proxy", "203.0.113.7:51234", "203.0.113.7", "203.0.113.7", "k", true},
 		{"ipv6 with port", "Bearer bcn_proxy", "[2001:db8::1]:443", "2001:db8::1", "2001:db8::", "k", true},
-		{"unknown", "Bearer bcn_proxy", "unknown", "invalid IP", "192.0.2.1", "", true},
+		// No visitor IP: the key's ceiling alone, not the proxy's own address shared by every visitor.
+		{"unknown", "Bearer bcn_proxy", "unknown", "invalid IP", "invalid IP", "k", true},
 		{"unknown key", "Bearer bcn_other", "203.0.113.7", "203.0.113.7", "192.0.2.1", "", true},
 		{"expired key", "Bearer bcn_expired", "203.0.113.7", "203.0.113.7", "192.0.2.1", "", true},
 		{"key without sites", "Bearer bcn_nosites", "203.0.113.7", "203.0.113.7", "192.0.2.1", "", true},

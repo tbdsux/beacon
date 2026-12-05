@@ -82,3 +82,41 @@ func TestKeyRateLimit(t *testing.T) {
 		t.Fatalf("got %v, want three 202s then 429", codes)
 	}
 }
+
+func TestRateLimitBuckets(t *testing.T) {
+	// Each case sets a tiny limit on the bucket the request must not use and plenty on the other.
+	cases := []struct {
+		name                string
+		ip                  func(i byte) netip.Addr
+		key                 string
+		perIP, perKeyPerSec int
+	}{
+		// Proxied without a visitor IP: the key alone, not one shared bucket of the zero address.
+		{"unknown visitor", func(byte) netip.Addr { return netip.Addr{} }, "key-1", 1, 100},
+		// Not proxied: the key's ceiling does not apply.
+		{"no key", func(i byte) netip.Addr { return netip.AddrFrom4([4]byte{198, 51, 100, i}) }, "", 100, 1},
+	}
+
+	for _, tc := range cases {
+		i := byte(0)
+		srv := New(Deps{
+			Prefix: "/x",
+			Ingest: func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusAccepted) },
+			Limits: func(*http.Request) (netip.Addr, string) {
+				i++
+
+				return tc.ip(i), tc.key
+			},
+			RateLimit: tc.perIP, RateBurst: tc.perIP, KeyRateLimit: tc.perKeyPerSec,
+		})
+
+		for n := range 5 {
+			rec := httptest.NewRecorder()
+			srv.Handler.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/x/e", nil))
+
+			if rec.Code != http.StatusAccepted {
+				t.Fatalf("%s: request %d got %d, want 202", tc.name, n+1, rec.Code)
+			}
+		}
+	}
+}

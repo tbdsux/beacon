@@ -475,14 +475,14 @@ in front (`next start`, Bun, Deno or Node exposed directly), visitors can send t
 `x-forwarded-for` to fake their IP and country and dodge the per-visitor limit. Put a proxy in
 front, or pass `clientIp`. Once it is set, even to `null`, `x-forwarded-for` is not read:
 
-| Where                                    | `clientIp`                                                                               |
-| :--------------------------------------- | :--------------------------------------------------------------------------------------- |
-| Cloudflare                               | `request.headers.get("cf-connecting-ip")`                                                |
-| Netlify                                  | `request.headers.get("x-nf-client-connection-ip")`                                       |
-| Fly.io                                   | `request.headers.get("fly-client-ip")`                                                   |
-| TanStack Start on Node, nothing in front | `getRequestIP()` from `@tanstack/react-start/server`                                     |
-| SvelteKit                                | `getClientAddress()` from the request event                                              |
-| No trustworthy source (last resort)      | `null`: visitors are told apart only by user agent, with no country, and share one limit |
+| Where                                    | `clientIp`                                                                                              |
+| :--------------------------------------- | :------------------------------------------------------------------------------------------------------ |
+| Cloudflare                               | `request.headers.get("cf-connecting-ip")`                                                               |
+| Netlify                                  | `request.headers.get("x-nf-client-connection-ip")`                                                      |
+| Fly.io                                   | `request.headers.get("fly-client-ip")`                                                                  |
+| TanStack Start on Node, nothing in front | `getRequestIP()` from `@tanstack/react-start/server`                                                    |
+| SvelteKit                                | `getClientAddress()` from the request event                                                             |
+| No trustworthy source (last resort)      | `null`: visitors are told apart only by user agent, with no country; only the key's ceiling limits them |
 
 The route answers with Beacon's status (`202` when accepted) and no body, `500` when `endpoint` or
 `apiKey` is missing, and `502` when Beacon can't be reached within `timeoutMs` (default `5000`).
