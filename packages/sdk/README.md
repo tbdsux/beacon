@@ -463,10 +463,10 @@ and other edge runtimes it is only set per request.
 The proxy forwards the body and the browser headers Beacon reads (`User-Agent`,
 `Accept-Language`, `Origin`, `DNT`, `Sec-GPC`), never cookies. Beacon then handles the event as
 if the browser had sent it: the same visitor, bot filtering, Do Not Track and allowed hostnames,
-with rate limits per visitor (per network for IPv6) rather than for your whole server. A ceiling
-per API key (`RATE_LIMIT_PER_KEY` on the Beacon server, default 1000 requests per second) guards
-against abuse. Keep it above your peak traffic: visitors from enough different networks could use
-it up.
+with rate limits per visitor (IPv6 per /56) rather than for your whole server. A ceiling per API
+key (`RATE_LIMIT_PER_KEY` on the Beacon server, default 1000 requests per second) guards against
+abuse, and one IPv6 /48 gets a tenth of it. Keep it above your peak traffic: visitors from enough
+different networks could use it up.
 
 The key vouches for the visitor's IP, which `proxyBeacon()` takes from the last `x-forwarded-for`
 entry. That is right on Vercel and behind a proxy that sets or appends to the header, such as
@@ -482,7 +482,7 @@ front, or pass `clientIp`. Once it is set, even to `null`, `x-forwarded-for` is 
 | Fly.io                                   | `request.headers.get("fly-client-ip")`                                                                  |
 | TanStack Start on Node, nothing in front | `getRequestIP()` from `@tanstack/react-start/server`                                                    |
 | SvelteKit                                | `getClientAddress()` from the request event                                                             |
-| No trustworthy source (last resort)      | `null`: visitors are told apart only by user agent, with no country; only the key's ceiling limits them |
+| No trustworthy source (last resort)      | `null`: visitors, told apart only by user agent and with no country, share a tenth of the key's ceiling |
 
 The route answers with Beacon's status (`202` when accepted) and no body, `500` when `endpoint` or
 `apiKey` is missing, and `502` when Beacon can't be reached within `timeoutMs` (default `5000`).
