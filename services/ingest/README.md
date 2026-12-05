@@ -1,0 +1,86 @@
+# ingest
+
+The Go service that receives tracking events and writes them to ClickHouse. It also serves the
+tracker script. Nginx sends it every request under `INGEST_PREFIX` (default `/x`).
+
+## Endpoints
+
+| Route                       | What it does                                                                          |
+| :-------------------------- | :------------------------------------------------------------------------------------ |
+| `GET <prefix>/<script>`     | The [tracker](../../packages/tracker/README.md) script (default `s.js`), with the event path filled in. |
+| `POST <prefix>/<event>`     | Receives events (default `e`). `OPTIONS` answers CORS preflights.                     |
+| `GET /healthz`              | Liveness.                                                                             |
+| `GET /readyz`               | Readiness: the settings copy has loaded and ClickHouse answers.                       |
+| `GET /metrics`              | Uptime, website count, and event and web-vitals writer stats as JSON. The dashboard's System page reads it. |
+
+The script and event names are set in the dashboard under **Settings → Tracking**. Health and
+metrics live outside the prefix, so Nginx never exposes them.
+
+## How an event is handled
+
+1. **Rate limit** per client IP, and per API key for events sent through a first-party proxy.
+2. **Check the website** against an in-memory copy of websites, API keys and routes. Postgres
+   triggers send `NOTIFY ingest_config_changed` and ingest reloads the copy.
+3. **Drop** requests from a host or origin the website doesn't allow. Also drop bots,
+   Do Not Track (if the website respects it), excluded IPs and paths, and event types the
+   website has turned off.
+4. **Hash** the IP and user agent into a visitor ID with an HMAC salt that rotates daily or
+   monthly (**Settings → Privacy**). The salt comes from `INGEST_SECRET`. Raw IPs and user
+   agents are never stored.
+5. **Enrich** with browser, OS and device from the user agent, and country, region and city from GeoIP if set.
+6. **Queue and batch-write** to ClickHouse over the native protocol, every `BATCH_SIZE` rows
+   or `FLUSH_INTERVAL_MS`. When the queue is full, new events get `503`.
+
+Events sent with an API key (`@beacon/sdk/server`) skip the host, bot and DNT checks. A
+first-party proxy (`proxyBeacon`) can pass the visitor's IP in a header, which is trusted only
+with a valid API key.
+
+## Layout
+
+| Package             | What it holds                                                    |
+| :------------------ | :--------------------------------------------------------------- |
+| `cmd/ingest`        | `main`: wiring, start-up and graceful shutdown.                  |
+| `internal/config`   | Environment variables and their validation.                     |
+| `internal/server`   | HTTP server, routes, rate limits and client IP.                  |
+| `internal/handler`  | Decodes requests and serves the embedded tracker script.         |
+| `internal/ingest`   | Validation, filtering and the event model.                       |
+| `internal/privacy`  | Visitor and visit IDs from rotating salts.                       |
+| `internal/enrich`   | User-agent parsing and GeoIP lookup.                             |
+| `internal/cache`    | The in-memory copy of Postgres settings, kept fresh by `LISTEN`. |
+| `internal/clickhouse` | The batch writer.                                              |
+
+## Environment
+
+| Variable                                       | Default          | Notes                                                    |
+| :--------------------------------------------- | :--------------- | :------------------------------------------------------- |
+| `POSTGRES_URL`                                 | required         |                                                          |
+| `INGEST_SECRET`                                | required         | At least 16 characters. Root of the visitor salts.       |
+| `CLICKHOUSE_NATIVE_ADDR`                       | `localhost:9000` |                                                          |
+| `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD`       | `default`, empty |                                                          |
+| `INGEST_ADDR`                                  | `:8080`          |                                                          |
+| `INGEST_PREFIX`                                | `/x`             | Letters, digits and `. _ ~ -` path segments.             |
+| `BATCH_SIZE`, `FLUSH_INTERVAL_MS`              | `1000`, `2000`   |                                                          |
+| `QUEUE_CAPACITY`                               | `50000`          |                                                          |
+| `GEOIP_DB_PATH`                                | empty            | MaxMind GeoLite2 or DB-IP Lite `.mmdb` file.             |
+| `TRUSTED_PROXY_HEADER`                         | empty            | Header with the real client IP, e.g. `X-Real-IP`.        |
+| `TRUSTED_PROXY_CIDRS`                          | loopback and private networks | Peers whose header is believed.             |
+| `RATE_LIMIT_PER_SECOND`, `RATE_LIMIT_BURST`    | `20`, `60`       | Per client IP.                                           |
+| `RATE_LIMIT_PER_KEY`                           | `200`            | Per API key through a proxy, with bursts of 3×.          |
+
+## Development
+
+`pnpm dev:docker` from the repo root runs ingest with [air](https://github.com/air-verse/air),
+which rebuilds it when Go files or the tracker bundle change.
+
+The tracker is embedded in the binary from `internal/handler/assets/tracker.js`. Build it
+before building or testing ingest:
+
+```bash
+pnpm --filter @beacon/tracker build
+```
+
+From the repo root, this builds the tracker and runs `golangci-lint` and `go test -race`:
+
+```bash
+pnpm check:go
+```
