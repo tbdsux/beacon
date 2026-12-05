@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type BeaconEventContext,
   createBeaconServer,
+  forwardedFor,
   proxyBeacon,
 } from "./server.js";
 
@@ -140,6 +141,7 @@ describe("proxyBeacon", () => {
   const config = {
     endpoint: "https://analytics.test/x/e",
     apiKey: "bk_secret\n",
+    clientIp: "203.0.113.7",
   };
   const body = JSON.stringify({ website: "site-1", type: "pageview" });
   const browserRequest = (headers: Record<string, string> = {}) =>
@@ -153,7 +155,7 @@ describe("proxyBeacon", () => {
         origin: "https://shop.test",
         "sec-gpc": "1",
         cookie: "session=secret",
-        "x-forwarded-for": "6.6.6.6, 203.0.113.7",
+        "x-forwarded-for": "6.6.6.6, 203.0.113.9",
         ...headers,
       },
     });
@@ -166,6 +168,8 @@ describe("proxyBeacon", () => {
       body: await new Response(init.body).text(),
     };
   };
+
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
   it("forwards the browser's event and headers with the key and visitor IP", async () => {
     const response = await proxyBeacon(browserRequest(), config);
@@ -186,22 +190,59 @@ describe("proxyBeacon", () => {
     });
   });
 
-  it("prefers clientIp, and says unknown when there is no IP", async () => {
-    await proxyBeacon(browserRequest(), {
-      ...config,
-      clientIp: "198.51.100.4",
-    });
-    expect((await forwarded()).headers["beacon-forwarded-for"]).toBe(
-      "198.51.100.4",
+  it("sends an empty user agent and language when the browser sent none", async () => {
+    // Left out, the runtime's own ("node", "*") would be taken for the visitor's.
+    await proxyBeacon(
+      new Request("https://shop.test/api/beacon", { method: "POST", body }),
+      config,
     );
 
-    // Set but empty (e.g. a platform header that is missing): x-forwarded-for stays untrusted.
-    await proxyBeacon(browserRequest(), { ...config, clientIp: null });
-    expect((await forwarded()).headers["beacon-forwarded-for"]).toBe("unknown");
+    const { headers } = await forwarded();
 
-    await proxyBeacon(browserRequest({ "x-forwarded-for": "" }), config);
-    expect((await forwarded()).headers["beacon-forwarded-for"]).toBe("unknown");
+    expect(headers["user-agent"]).toBe("");
+    expect(headers["accept-language"]).toBe("");
   });
+
+  // Every way of having no IP: left out, undefined, null, blank.
+  const { clientIp: _, ...noIp } = config;
+  const noIpConfigs = [
+    noIp,
+    { ...noIp, clientIp: undefined },
+    { ...noIp, clientIp: null },
+    { ...noIp, clientIp: " " },
+  ];
+
+  it("reads the visitor IP from x-forwarded-for only through forwardedFor", async () => {
+    expect(forwardedFor(browserRequest())).toBe("203.0.113.9");
+    expect(
+      forwardedFor(browserRequest({ "x-forwarded-for": "6.6.6.6, " })),
+    ).toBe(undefined);
+    expect(forwardedFor(new Request("https://shop.test/"))).toBe(undefined);
+
+    for (const noIpConfig of noIpConfigs) {
+      await proxyBeacon(browserRequest(), noIpConfig);
+      expect((await forwarded()).headers["beacon-forwarded-for"]).toBe(
+        "unknown",
+      );
+    }
+  });
+
+  it.each(noIpConfigs)(
+    "warns once when it has no visitor IP (%o)",
+    async (noIpConfig) => {
+      vi.resetModules();
+      const fresh = await import("./server.js");
+
+      warn.mockClear();
+      await fresh.proxyBeacon(browserRequest(), config);
+      expect(warn).not.toHaveBeenCalled();
+
+      await fresh.proxyBeacon(browserRequest(), noIpConfig);
+      await fresh.proxyBeacon(browserRequest(), noIpConfig);
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn.mock.calls[0]?.[0]).toContain("no visitor IP");
+    },
+  );
 
   it("answers with Beacon's status", async () => {
     fetchMock.mockResolvedValueOnce(new Response("forbidden", { status: 403 }));

@@ -418,12 +418,14 @@ Next.js (App Router):
 
 ```ts
 // app/api/e/route.ts
-import { proxyBeacon } from "@beacon/sdk/server";
+import { forwardedFor, proxyBeacon } from "@beacon/sdk/server";
 
 export function POST(request: Request) {
   return proxyBeacon(request, {
     endpoint: "https://beacon.example.com/x/e",
     apiKey: process.env.BEACON_API_KEY!,
+    // Right on Vercel; see "The visitor's IP" below for other hosts.
+    clientIp: forwardedFor(request),
   });
 }
 ```
@@ -436,7 +438,7 @@ TanStack Start:
 
 ```ts
 // src/routes/api/e.ts
-import { proxyBeacon } from "@beacon/sdk/server";
+import { forwardedFor, proxyBeacon } from "@beacon/sdk/server";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/e")({
@@ -446,6 +448,8 @@ export const Route = createFileRoute("/api/e")({
         proxyBeacon(request, {
           endpoint: "https://beacon.example.com/x/e",
           apiKey: process.env.BEACON_API_KEY!,
+          // Right on Vercel; see "The visitor's IP" below for other hosts.
+          clientIp: forwardedFor(request),
         }),
     },
   },
@@ -468,21 +472,31 @@ key (`RATE_LIMIT_PER_KEY` on the Beacon server, default 1000 requests per second
 abuse, and one IPv6 /48 gets a tenth of it. Keep it above your peak traffic: visitors from enough
 different networks could use it up.
 
-The key vouches for the visitor's IP, which `proxyBeacon()` takes from the last `x-forwarded-for`
-entry. That is right on Vercel and behind a proxy that sets or appends to the header, such as
-Caddy, or Nginx with `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. With nothing
-in front (`next start`, Bun, Deno or Node exposed directly), visitors can send their own
-`x-forwarded-for` to fake their IP and country and dodge the per-visitor limit. Put a proxy in
-front, or pass `clientIp`. Once it is set, even to `null`, `x-forwarded-for` is not read:
+### The visitor's IP
 
-| Where                                    | `clientIp`                                                                                              |
-| :--------------------------------------- | :------------------------------------------------------------------------------------------------------ |
-| Cloudflare                               | `request.headers.get("cf-connecting-ip")`                                                               |
-| Netlify                                  | `request.headers.get("x-nf-client-connection-ip")`                                                      |
-| Fly.io                                   | `request.headers.get("fly-client-ip")`                                                                  |
-| TanStack Start on Node, nothing in front | `getRequestIP()` from `@tanstack/react-start/server`                                                    |
-| SvelteKit                                | `getClientAddress()` from the request event                                                             |
-| No trustworthy source (last resort)      | `null`: visitors, told apart only by user agent and with no country, share a tenth of the key's ceiling |
+The key vouches for the IP you pass as `clientIp`, so take it from a source your host guarantees.
+`forwardedFor(request)` reads the last `x-forwarded-for` entry. That is right on Vercel and behind
+a proxy that sets or appends to the header, such as Caddy, or Nginx with
+`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. With nothing in front (`next start`,
+Bun, Deno or Node exposed directly), visitors can send their own `x-forwarded-for` to fake their IP
+and country and dodge the per-visitor limit, so use another source. (`next start` fills the header
+from the socket only when the visitor sent none, so it needs a proxy in front.)
+
+| Where                                    | `clientIp`                                           |
+| :--------------------------------------- | :--------------------------------------------------- |
+| Vercel, or behind Caddy or Nginx         | `forwardedFor(request)`                              |
+| Cloudflare                               | `request.headers.get("cf-connecting-ip")`            |
+| Netlify                                  | `request.headers.get("x-nf-client-connection-ip")`   |
+| Fly.io                                   | `request.headers.get("fly-client-ip")`               |
+| TanStack Start on Node, nothing in front | `getRequestIP()` from `@tanstack/react-start/server` |
+| SvelteKit                                | `getClientAddress()` from the request event          |
+| `Bun.serve`, nothing in front            | `server.requestIP(request)?.address`                 |
+| `Deno.serve`, nothing in front           | `info.remoteAddr.hostname`                           |
+
+Without an IP (`clientIp` left out, `null`, or a lookup that comes back empty), visitors are told
+apart only by user agent, with no country, and all of them share a tenth of the key's ceiling, so
+one client sending junk can use it up. `proxyBeacon()` warns once in your server log when that
+happens.
 
 The route answers with Beacon's status (`202` when accepted) and no body, `500` when `endpoint` or
 `apiKey` is missing, and `502` when Beacon can't be reached within `timeoutMs` (default `5000`).

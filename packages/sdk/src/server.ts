@@ -116,11 +116,12 @@ export interface BeaconProxyConfig {
   /** API key with the `write:events` scope. It vouches for the visitor IP the proxy forwards. */
   apiKey: string;
   /**
-   * The visitor's IP. Default: the last `x-forwarded-for` entry, right only behind a proxy that sets
-   * or appends to it (Vercel, Caddy); with nothing in front, visitors can write their own. Once set,
-   * even to `null` (no IP), the header is not read. E.g. Cloudflare's `cf-connecting-ip`.
+   * The visitor's IP, from a source your host guarantees: `forwardedFor(request)` behind a proxy that
+   * sets `x-forwarded-for` (Vercel, Caddy), Cloudflare's `cf-connecting-ip`, ... Without one, Beacon
+   * tells visitors apart only by user agent, with no country, and they share one rate limit.
    */
-  clientIp?: string | null;
+  // `| undefined`: lookups like `forwardedFor()` return it, which exactOptionalPropertyTypes refuses.
+  clientIp?: string | null | undefined;
   /** Give up on Beacon after this many milliseconds and answer 502. Default `5000`. */
   timeoutMs?: number;
 }
@@ -134,6 +135,20 @@ const PROXIED_HEADERS = [
   "dnt",
   "sec-gpc",
 ];
+
+/**
+ * The last `x-forwarded-for` entry: the visitor's IP behind a proxy that sets or appends to the header
+ * (Vercel, Caddy, Nginx with `$proxy_add_x_forwarded_for`). With nothing in front, visitors write
+ * their own, so don't use it there.
+ */
+export function forwardedFor(request: Request): string | undefined {
+  return (
+    request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ||
+    undefined
+  );
+}
+
+let warnedNoIp = false;
 
 /**
  * Forwards a browser event, posted by `@beacon/sdk` to a route on your own site, to Beacon. Ad
@@ -155,14 +170,22 @@ export async function proxyBeacon(
     }
   }
 
-  const ip =
-    config.clientIp === undefined
-      ? request.headers.get("x-forwarded-for")?.split(",").at(-1)
-      : config.clientIp;
+  const ip = config.clientIp?.trim();
+
+  if (!ip && !warnedNoIp) {
+    warnedNoIp = true;
+    console.warn(
+      "Beacon proxy: no visitor IP, so visitors are told apart only by user agent and share one rate limit. Pass clientIp.",
+    );
+  }
+
   const headers = new Headers({
     Authorization: `Bearer ${apiKey}`,
     // Ingest's ProxyHeader. "unknown" still marks the request as proxied, so browser rules apply.
-    "Beacon-Forwarded-For": ip?.trim() || "unknown",
+    "Beacon-Forwarded-For": ip || "unknown",
+    // Left out, the runtime sends its own ("node", "*"), which Beacon would take for the visitor's.
+    "User-Agent": "",
+    "Accept-Language": "",
   });
 
   for (const name of PROXIED_HEADERS) {
