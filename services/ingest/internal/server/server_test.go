@@ -1,6 +1,9 @@
 package server
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
 	"net/netip"
 	"testing"
 	"time"
@@ -50,5 +53,32 @@ func TestIPLimiterIPv6AndCap(t *testing.T) {
 
 	if len(l.entries) > 3 {
 		t.Fatalf("limiter holds %d entries, cap is 3", len(l.entries))
+	}
+}
+
+func TestKeyRateLimit(t *testing.T) {
+	visitor := byte(0)
+	srv := New(Deps{
+		Prefix: "/x",
+		Ingest: func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusAccepted) },
+		// Every request claims a new visitor IP through the same key.
+		Limits: func(*http.Request) (netip.Addr, string) {
+			visitor++
+
+			return netip.AddrFrom4([4]byte{198, 51, 100, visitor}), "key-1"
+		},
+		RateLimit: 20, RateBurst: 60, KeyRateLimit: 1,
+	})
+	codes := []int{}
+
+	for range 4 {
+		rec := httptest.NewRecorder()
+		srv.Handler.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/x/e", nil))
+		codes = append(codes, rec.Code)
+	}
+
+	// A burst of three times the per-second limit, then 429 however many visitors the key reports.
+	if codes[2] != http.StatusAccepted || codes[3] != http.StatusTooManyRequests {
+		t.Fatalf("got %v, want three 202s then 429", codes)
 	}
 }

@@ -22,7 +22,7 @@ func TestLoad(t *testing.T) {
 		t.Fatalf("unexpected config: %+v", cfg)
 	}
 
-	if len(cfg.TrustedProxies) != 6 || cfg.RateLimit != 20 || cfg.RateBurst != 60 {
+	if len(cfg.TrustedProxies) != 6 || cfg.RateLimit != 20 || cfg.RateBurst != 60 || cfg.KeyRateLimit != 1000 {
 		t.Fatalf("unexpected defaults: %+v", cfg)
 	}
 

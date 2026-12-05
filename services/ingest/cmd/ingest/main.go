@@ -116,12 +116,13 @@ func run(log *slog.Logger) error {
 	h := handler.New(cfg.Prefix, svc, store.Snapshot, clientIP)
 	started := time.Now()
 	srv := server.New(server.Deps{
-		Addr:      cfg.Addr,
-		Prefix:    cfg.Prefix,
-		Ingest:    h.Prefixed,
-		ClientIP:  clientIP,
-		RateLimit: cfg.RateLimit,
-		RateBurst: cfg.RateBurst,
+		Addr:         cfg.Addr,
+		Prefix:       cfg.Prefix,
+		Ingest:       h.Prefixed,
+		Limits:       h.Limits,
+		RateLimit:    cfg.RateLimit,
+		RateBurst:    cfg.RateBurst,
+		KeyRateLimit: cfg.KeyRateLimit,
 		Ready: func(ctx context.Context) bool {
 			return store.Snapshot() != nil && conn.Ping(ctx) == nil
 		},

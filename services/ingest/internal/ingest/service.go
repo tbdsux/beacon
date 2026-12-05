@@ -2,8 +2,6 @@ package ingest
 
 import (
 	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
 	"net/netip"
 	"net/url"
 	"path"
@@ -30,7 +28,12 @@ type Request struct {
 	Origin     string
 	DoNotTrack bool
 	APIKey     string
-	Now        time.Time
+	// Proxied marks a browser request forwarded by a first-party proxy (the SDK's proxyBeacon).
+	// With a valid API key its headers are the browser's, browser rules still apply, and ProxiedIP
+	// (the visitor's IP as the proxy saw it, zero when it could not tell) replaces the proxy's own.
+	Proxied   bool
+	ProxiedIP netip.Addr
+	Now       time.Time
 }
 
 type Service struct {
@@ -188,9 +191,11 @@ func (s *Service) resolve(req *Request) (*visitor, error) {
 		return nil, ErrInvalidPayload
 	}
 
-	authed := req.APIKey != ""
+	// Server events carry their own visitor details; browser rules apply to everything else,
+	// proxied browser requests included.
+	server := req.APIKey != "" && !req.Proxied
 
-	if !authed && (p.URL == "" || !site.AllowsHost(page.Hostname()) || !allowsOrigin(site, req.Origin)) {
+	if !server && (p.URL == "" || !site.AllowsHost(page.Hostname()) || !allowsOrigin(site, req.Origin)) {
 		return nil, ErrForbidden
 	}
 
@@ -201,9 +206,9 @@ func (s *Service) resolve(req *Request) (*visitor, error) {
 	device := enrich.ParseUA(userAgent)
 
 	switch {
-	case !authed && device.Bot:
+	case !server && device.Bot:
 		return nil, ErrIgnored
-	case !authed && site.RespectDNT && req.DoNotTrack:
+	case !server && site.RespectDNT && req.DoNotTrack:
 		return nil, ErrIgnored
 	case ip.IsValid() && site.ExcludesIP(ip):
 		return nil, ErrIgnored
@@ -218,7 +223,7 @@ func (s *Service) resolve(req *Request) (*visitor, error) {
 	}
 
 	// Server events without IP or user agent would all share one visitor; the distinct id tells them apart.
-	if authed && ipText == "" && userAgent == "" && p.ID != "" {
+	if server && ipText == "" && userAgent == "" && p.ID != "" {
 		ipText = "id:" + p.ID
 	}
 
@@ -245,8 +250,7 @@ func (s *Service) authenticate(req *Request, snap *cache.Snapshot, site *cache.W
 		return req.ClientIP, req.UserAgent, nil
 	}
 
-	digest := sha256.Sum256([]byte(req.APIKey))
-	key := snap.Keys[hex.EncodeToString(digest[:])]
+	key := snap.Key(req.APIKey)
 
 	switch {
 	case key == nil:
@@ -259,6 +263,11 @@ func (s *Service) authenticate(req *Request, snap *cache.Snapshot, site *cache.W
 
 	if s.TouchKey != nil {
 		s.TouchKey(key.ID)
+	}
+
+	// A proxy forwards the browser's own headers; the key vouches for the visitor IP it reports.
+	if req.Proxied {
+		return req.ProxiedIP, req.UserAgent, nil
 	}
 
 	// The request comes from the customer's server, so its own IP, user agent and Accept-Language

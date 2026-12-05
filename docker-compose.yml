@@ -111,6 +111,7 @@ services:
       TRUSTED_PROXY_CIDRS:
       RATE_LIMIT_PER_SECOND:
       RATE_LIMIT_BURST:
+      RATE_LIMIT_PER_KEY:
     stop_grace_period: 15s
     # Optional GeoIP: mount a .mmdb and set GEOIP_DB_PATH=/geoip/<file>.mmdb in .env.
     # volumes:
