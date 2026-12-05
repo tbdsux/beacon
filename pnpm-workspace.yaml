@@ -4,6 +4,16 @@ packages:
   - infra/*
   - examples/*
 
+# Patched versions for dev-only dependencies whose parents still pin vulnerable ones.
+# shortcut: forced past the parents' ranges, drop each once its parent allows the fix.
+overrides:
+  # node-pre-gyp asks for ^7; it only loads tar in its install/package commands, which nft never runs.
+  "@mapbox/node-pre-gyp>tar": ^8.0.2
+  # readdir-glob 3 only uses new Minimatch() and .match(), which minimatch 11 keeps.
+  "readdir-glob>minimatch": ^11.0.10
+  # @esbuild-kit/core-utils pins ~0.18.20; it only calls esbuild's transform API.
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0
+
 allowBuilds:
   esbuild: true
   msgpackr-extract: false
