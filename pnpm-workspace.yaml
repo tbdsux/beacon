@@ -17,8 +17,3 @@ overrides:
 allowBuilds:
   esbuild: true
   msgpackr-extract: false
-
-# Lets SvelteKit 3.5.0 in before it is a day old (pnpm's minimum release age).
-# Remove after 2026-12-05 13:06 UTC, when the default policy accepts it.
-minimumReleaseAgeExclude:
-  - "@sveltejs/kit@3.5.0"
