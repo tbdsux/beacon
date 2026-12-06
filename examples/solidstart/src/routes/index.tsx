@@ -1,5 +1,5 @@
-import { identify, track } from "@beacon/sdk";
 import { Title } from "@solidjs/meta";
+import { identify, track } from "@tbdhdev/beacon-sdk";
 
 export default function Home() {
   return (

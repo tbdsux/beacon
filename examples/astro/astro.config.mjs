@@ -1,4 +1,4 @@
-import beacon from "@beacon/sdk/astro";
+import beacon from "@tbdhdev/beacon-sdk/astro";
 import { defineConfig } from "astro/config";
 
 export default defineConfig({

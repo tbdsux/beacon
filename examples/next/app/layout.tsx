@@ -1,4 +1,4 @@
-import { Beacon } from "@beacon/sdk/react";
+import { Beacon } from "@tbdhdev/beacon-sdk/react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { type ReactNode, Suspense } from "react";

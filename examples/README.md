@@ -3,21 +3,21 @@
 Local sites for testing Beacon end to end. Each one reports to the local ingest service under a
 fixed `localhost` website.
 
-| App                                  | URL                   | What it exercises                                                         |
-| :----------------------------------- | :-------------------- | :------------------------------------------------------------------------ |
-| `next` (Next.js 16)                  | http://localhost:3001 | `@beacon/sdk/react` in the layout, `page()`, a `proxyBeacon()` route      |
-| `react-vite` (React 19)              | http://localhost:3002 | `@beacon/sdk` `init()` in a Vite SPA, automatic history pageviews         |
-| `astro` (Astro 7)                    | http://localhost:3003 | `@beacon/sdk/astro` integration, View Transitions (`<ClientRouter />`)    |
-| `tanstack-router` (React)            | http://localhost:3004 | `@beacon/sdk/tanstack-router` in a Vite SPA, `onRendered` pageviews       |
-| `tanstack-start` (React Start 1)     | http://localhost:3005 | The same adapter from `getRouter()`, SSR, a `proxyBeacon()` route         |
-| `svelte` (Svelte 5)                  | http://localhost:3006 | `init()` in a Vite SPA without a router of its own, history pageviews     |
-| `sveltekit` (SvelteKit 3)            | http://localhost:3007 | `@beacon/sdk/sveltekit` in the root layout, `afterNavigate` pageviews     |
-| `vue` (Vue 3, Vue Router 5)          | http://localhost:3008 | `@beacon/sdk/vue` plugin with the router, `useBeacon()`                   |
-| `nuxt` (Nuxt 4)                      | http://localhost:3009 | `@beacon/sdk/nuxt` module, `page:loading:end` pageviews, `useHead` titles |
-| `solid` (Solid 2, Solid Router 2)    | http://localhost:3010 | `<Beacon>` from `@beacon/sdk/solid`, `<Title>` from `@solidjs/meta`       |
-| `solidstart` (SolidStart 2, Solid 1) | http://localhost:3013 | The same `<Beacon>` in the router root on Solid 1, SSR and hydration      |
-| `html` (no framework)                | http://localhost:3011 | Zero-install `<script>` snippet, full page loads, pre-load queue          |
-| `server` (Node, `node:http`)         | http://localhost:3012 | `@beacon/sdk/server` with an API key, forwarded IP and user agent         |
+| App                                  | URL                   | What it exercises                                                                 |
+| :----------------------------------- | :-------------------- | :-------------------------------------------------------------------------------- |
+| `next` (Next.js 16)                  | http://localhost:3001 | `@tbdhdev/beacon-sdk/react` in the layout, `page()`, a `proxyBeacon()` route      |
+| `react-vite` (React 19)              | http://localhost:3002 | `@tbdhdev/beacon-sdk` `init()` in a Vite SPA, automatic history pageviews         |
+| `astro` (Astro 7)                    | http://localhost:3003 | `@tbdhdev/beacon-sdk/astro` integration, View Transitions (`<ClientRouter />`)    |
+| `tanstack-router` (React)            | http://localhost:3004 | `@tbdhdev/beacon-sdk/tanstack-router` in a Vite SPA, `onRendered` pageviews       |
+| `tanstack-start` (React Start 1)     | http://localhost:3005 | The same adapter from `getRouter()`, SSR, a `proxyBeacon()` route                 |
+| `svelte` (Svelte 5)                  | http://localhost:3006 | `init()` in a Vite SPA without a router of its own, history pageviews             |
+| `sveltekit` (SvelteKit 3)            | http://localhost:3007 | `@tbdhdev/beacon-sdk/sveltekit` in the root layout, `afterNavigate` pageviews     |
+| `vue` (Vue 3, Vue Router 5)          | http://localhost:3008 | `@tbdhdev/beacon-sdk/vue` plugin with the router, `useBeacon()`                   |
+| `nuxt` (Nuxt 4)                      | http://localhost:3009 | `@tbdhdev/beacon-sdk/nuxt` module, `page:loading:end` pageviews, `useHead` titles |
+| `solid` (Solid 2, Solid Router 2)    | http://localhost:3010 | `<Beacon>` from `@tbdhdev/beacon-sdk/solid`, `<Title>` from `@solidjs/meta`       |
+| `solidstart` (SolidStart 2, Solid 1) | http://localhost:3013 | The same `<Beacon>` in the router root on Solid 1, SSR and hydration              |
+| `html` (no framework)                | http://localhost:3011 | Zero-install `<script>` snippet, full page loads, pre-load queue                  |
+| `server` (Node, `node:http`)         | http://localhost:3012 | `@tbdhdev/beacon-sdk/server` with an API key, forwarded IP and user agent         |
 
 Each browser app's home page has the same event playground: `track()`, a `data-beacon-event`
 button, `identify()`, an outbound link and a file download. Every browser app also has `/pricing` and
@@ -26,10 +26,10 @@ the right path, query and title. Web vitals are sent when the tab is hidden (aga
 grow after you come back).
 
 `server` is different: its page loads no tracker. Its forms post to the server, which sends
-`identify` + `signup` or `purchase` from Node with `@beacon/sdk/server`.
+`identify` + `signup` or `purchase` from Node with `@tbdhdev/beacon-sdk/server`.
 
 `next` and `tanstack-start` send events through their own site: the browser posts to `/api/e`,
-and that route forwards them to ingest with `proxyBeacon()` from `@beacon/sdk/server`.
+and that route forwards them to ingest with `proxyBeacon()` from `@tbdhdev/beacon-sdk/server`.
 
 These three need an API key:
 
@@ -59,7 +59,7 @@ docker compose -f docker-compose.dev.yml exec -T clickhouse clickhouse-client -u
 
 ## Two ways to install
 
-**Frameworks: `@beacon/sdk`** (`packages/sdk`). Every app except `html` depends on it with
+**Frameworks: `@tbdhdev/beacon-sdk`** (`packages/sdk`). Every app except `html` depends on it with
 `workspace:*` and gets its built `dist/`, like an npm install would (Vite still bundles a linked
 workspace package for SSR, which an npm install only gets from export conditions such as `solid`
 and `svelte`). `pnpm dev:examples` keeps
@@ -67,7 +67,7 @@ and `svelte`). `pnpm dev:examples` keeps
 after changing `packages/sdk/src/nuxt.ts`.
 
 ```ts
-import { identify, init, page, track } from "@beacon/sdk";
+import { identify, init, page, track } from "@tbdhdev/beacon-sdk";
 
 init({
   websiteId: "00000000-0000-4000-8000-00000000beac",

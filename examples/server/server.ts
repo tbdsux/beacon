@@ -1,11 +1,11 @@
-// Server-side events with `@beacon/sdk/server` on plain `node:http`: no framework, no browser
+// Server-side events with `@tbdhdev/beacon-sdk/server` on plain `node:http`: no framework, no browser
 // JavaScript. Each form posts to the server, which sends the event with an API key.
 import {
   createServer,
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
-import { createBeaconServer } from "@beacon/sdk/server";
+import { createBeaconServer } from "@tbdhdev/beacon-sdk/server";
 
 const PORT = 3012;
 const PLANS = new Set(["free", "pro"]);

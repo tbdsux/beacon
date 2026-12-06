@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// useBeacon() is auto-imported by the @beacon/sdk/nuxt module.
+// useBeacon() is auto-imported by the @tbdhdev/beacon-sdk/nuxt module.
 const { identify, track } = useBeacon();
 
 useHead({ title: "Beacon × Nuxt" });

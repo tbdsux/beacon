@@ -1,5 +1,5 @@
 "use client";
-import { identify, track } from "@beacon/sdk";
+import { identify, track } from "@tbdhdev/beacon-sdk";
 
 export function Playground() {
   return (

@@ -352,7 +352,7 @@ describe("astro", () => {
     setup({ injectScript });
     expect(injectScript).toHaveBeenCalledWith(
       "page",
-      'import { start } from "@beacon/sdk/astro"; start({"websiteId":"site-1"});',
+      'import { start } from "@tbdhdev/beacon-sdk/astro"; start({"websiteId":"site-1"});',
     );
 
     start(config);

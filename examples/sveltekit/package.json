@@ -7,7 +7,7 @@
     "prepare": "svelte-kit sync"
   },
   "dependencies": {
-    "@beacon/sdk": "workspace:*"
+    "@tbdhdev/beacon-sdk": "workspace:*"
   },
   "devDependencies": {
     "@sveltejs/kit": "^3",

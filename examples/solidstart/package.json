@@ -7,7 +7,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@beacon/sdk": "workspace:*",
+    "@tbdhdev/beacon-sdk": "workspace:*",
     "@solidjs/meta": "^0.29.4",
     "@solidjs/router": "^0.16.3",
     "@solidjs/start": "^2.2.4",

@@ -22,7 +22,7 @@ browser / server ──► nginx ──► /x/*  ingest (Go) ──► ClickHous
 | [`apps/worker`](apps/worker/README.md)                       | Background jobs: exports, digests, anomaly alerts, webhooks, session cleanup, retention.                                |
 | [`apps/docs`](apps/docs/README.md)                           | The user documentation site (Astro Starlight), with screenshots of the dashboard.                                       |
 | [`services/ingest`](services/ingest/README.md)               | Go service that receives events, enriches them, and batch-writes them to ClickHouse. It also serves the tracker script. |
-| [`packages/sdk`](packages/sdk/README.md)                     | `@beacon/sdk`: framework integrations and a server client.                                                              |
+| [`packages/sdk`](packages/sdk/README.md)                     | `@tbdhdev/beacon-sdk`: framework integrations and a server client.                                                      |
 | [`packages/tracker`](packages/tracker/README.md)             | The zero-install `<script>` tracker, built into the ingest service.                                                     |
 | [`packages/db-postgres`](packages/db-postgres/README.md)     | Drizzle schema, client and migrations.                                                                                  |
 | [`packages/db-clickhouse`](packages/db-clickhouse/README.md) | ClickHouse client, analytics queries and migration runner.                                                              |
@@ -50,7 +50,7 @@ You need Docker with Compose.
    ```
 
 3. Open `APP_URL` and finish setup to create the first admin. Then add a website and paste
-   its tracking code, or install [`@beacon/sdk`](packages/sdk/README.md).
+   its tracking code, or install [`@tbdhdev/beacon-sdk`](packages/sdk/README.md).
 
 **HTTPS:** follow the steps at the top of
 [`infra/nginx/tls.conf.template`](infra/nginx/tls.conf.template).

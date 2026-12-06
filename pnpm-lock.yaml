@@ -378,7 +378,7 @@ importers:
 
   examples/astro:
     dependencies:
-      '@beacon/sdk':
+      '@tbdhdev/beacon-sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       astro:
@@ -393,7 +393,7 @@ importers:
 
   examples/next:
     dependencies:
-      '@beacon/sdk':
+      '@tbdhdev/beacon-sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       next:
@@ -415,7 +415,7 @@ importers:
 
   examples/nuxt:
     dependencies:
-      '@beacon/sdk':
+      '@tbdhdev/beacon-sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       nuxt:
@@ -430,7 +430,7 @@ importers:
 
   examples/react-vite:
     dependencies:
-      '@beacon/sdk':
+      '@tbdhdev/beacon-sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       react:
@@ -458,13 +458,13 @@ importers:
 
   examples/server:
     dependencies:
-      '@beacon/sdk':
+      '@tbdhdev/beacon-sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
 
   examples/solid:
     dependencies:
-      '@beacon/sdk':
+      '@tbdhdev/beacon-sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       '@solidjs/meta':
@@ -489,7 +489,7 @@ importers:
 
   examples/solidstart:
     dependencies:
-      '@beacon/sdk':
+      '@tbdhdev/beacon-sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       '@solidjs/meta':
@@ -511,7 +511,7 @@ importers:
 
   examples/svelte:
     dependencies:
-      '@beacon/sdk':
+      '@tbdhdev/beacon-sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       svelte:
@@ -527,7 +527,7 @@ importers:
 
   examples/sveltekit:
     dependencies:
-      '@beacon/sdk':
+      '@tbdhdev/beacon-sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
     devDependencies:
@@ -546,7 +546,7 @@ importers:
 
   examples/tanstack-router:
     dependencies:
-      '@beacon/sdk':
+      '@tbdhdev/beacon-sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       '@tanstack/react-router':
@@ -574,7 +574,7 @@ importers:
 
   examples/tanstack-start:
     dependencies:
-      '@beacon/sdk':
+      '@tbdhdev/beacon-sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       '@tanstack/react-router':
@@ -605,7 +605,7 @@ importers:
 
   examples/vue:
     dependencies:
-      '@beacon/sdk':
+      '@tbdhdev/beacon-sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       vue:
@@ -763,7 +763,7 @@ importers:
 
   packages/tracker:
     devDependencies:
-      '@beacon/sdk':
+      '@tbdhdev/beacon-sdk':
         specifier: workspace:*
         version: link:../sdk
       esbuild:

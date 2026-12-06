@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { identify, track } from "@beacon/sdk";
+  import { identify, track } from "@tbdhdev/beacon-sdk";
 
   // A tiny History API router: Svelte has none built in.
   let path = $state(location.pathname);

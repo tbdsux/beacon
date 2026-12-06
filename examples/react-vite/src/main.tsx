@@ -1,4 +1,4 @@
-import { identify, init, track } from "@beacon/sdk";
+import { identify, init, track } from "@tbdhdev/beacon-sdk";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Route, Routes } from "react-router";

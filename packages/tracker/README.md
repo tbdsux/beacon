@@ -1,7 +1,7 @@
 # @beacon/tracker
 
 The zero-install `<script>` tracker for sites without a build step. It is the
-[`@beacon/sdk`](../sdk/README.md) core bundled into one minified file, configured from the
+[`@tbdhdev/beacon-sdk`](../sdk/README.md) core bundled into one minified file, configured from the
 script tag's `data-*` attributes and exposed as `window.beacon`.
 
 The [ingest service](../../services/ingest/README.md) embeds the bundle and serves it at

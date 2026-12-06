@@ -1,4 +1,4 @@
-// Beacon browser core, shared by `@beacon/sdk` and the zero-install script. Cookieless: never
+// Beacon browser core, shared by `@tbdhdev/beacon-sdk` and the zero-install script. Cookieless: never
 // writes storage except the operator's own opt-out flag, set with `#beacon-ignore=true`.
 export type BeaconProps = Record<string, string | number | boolean>;
 

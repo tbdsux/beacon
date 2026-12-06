@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useBeacon } from "@beacon/sdk/vue";
+import { useBeacon } from "@tbdhdev/beacon-sdk/vue";
 
 const { identify, track } = useBeacon();
 </script>

@@ -1,5 +1,3 @@
-import { identify, track } from "@beacon/sdk";
-import { initBeacon } from "@beacon/sdk/tanstack-router";
 import {
   createRootRoute,
   createRoute,
@@ -9,6 +7,8 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
+import { identify, track } from "@tbdhdev/beacon-sdk";
+import { initBeacon } from "@tbdhdev/beacon-sdk/tanstack-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 

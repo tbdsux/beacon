@@ -1,4 +1,4 @@
-# @beacon/sdk
+# @tbdhdev/beacon-sdk
 
 Privacy-friendly Beacon analytics for apps built with a framework: React, Next.js, TanStack Router
 and Start, Vue, Nuxt, Svelte, SvelteKit, Solid, SolidStart and Astro. Pageviews, custom events, outbound
@@ -11,7 +11,7 @@ It runs the same tracker without a build step.
 ## Install
 
 ```bash
-npm install @beacon/sdk
+npm install @tbdhdev/beacon-sdk
 ```
 
 The integrations support the current major version of each framework: React 19 (Next.js 16),
@@ -24,7 +24,7 @@ are not supported.
 Call `init()` once in code that runs in the browser:
 
 ```ts
-import { init } from "@beacon/sdk";
+import { init } from "@tbdhdev/beacon-sdk";
 
 init({
   websiteId: "your-website-uuid",
@@ -51,7 +51,7 @@ the website's **Settings** tab under **Tracking code**.
 ## API
 
 ```ts
-import { identify, page, track } from "@beacon/sdk";
+import { identify, page, track } from "@tbdhdev/beacon-sdk";
 
 track("signup_clicked", { plan: "pro" }); // custom event; prop values: string | number | boolean
 identify("user_123", { plan: "pro" }); // opt-in, for your own logged-in users; kept in memory only
@@ -97,7 +97,7 @@ navigations.
 
 ```tsx
 // main.tsx
-import { init } from "@beacon/sdk";
+import { init } from "@tbdhdev/beacon-sdk";
 
 init({
   websiteId: "your-website-uuid",
@@ -107,13 +107,13 @@ init({
 
 ### Next.js (App Router)
 
-Render `<Beacon>` from `@beacon/sdk/react` in the root layout. It is a client component, so
+Render `<Beacon>` from `@tbdhdev/beacon-sdk/react` in the root layout. It is a client component, so
 the layout can stay a server component. For exact pageviews, turn `autoPageviews` off and
 record them from the router:
 
 ```tsx
 // app/layout.tsx
-import { Beacon } from "@beacon/sdk/react";
+import { Beacon } from "@tbdhdev/beacon-sdk/react";
 import { Suspense, type ReactNode } from "react";
 import { Pageviews } from "./pageviews";
 
@@ -140,7 +140,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 ```tsx
 // app/pageviews.tsx
 "use client";
-import { page } from "@beacon/sdk";
+import { page } from "@tbdhdev/beacon-sdk";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
@@ -165,16 +165,16 @@ correct.
 Each integration below starts Beacon once, only in the browser, and records pageviews from the
 framework's own navigation event instead of watching the History API, after the new page's
 `<title>` is set. They take the same options as `init()` except `autoPageviews`. Import
-`track`, `identify` and `page` from `@beacon/sdk` anywhere, unless noted.
+`track`, `identify` and `page` from `@tbdhdev/beacon-sdk` anywhere, unless noted.
 
-| Framework                        | Import                        | Pageviews from                       |
-| :------------------------------- | :---------------------------- | :----------------------------------- |
-| TanStack Router, TanStack Start  | `@beacon/sdk/tanstack-router` | `router.subscribe("onRendered")`     |
-| Vue 3 (Vue Router)               | `@beacon/sdk/vue`             | `router.afterEach`, after the render |
-| Nuxt 4                           | `@beacon/sdk/nuxt`            | the `page:loading:end` hook          |
-| SvelteKit                        | `@beacon/sdk/sveltekit`       | `afterNavigate`                      |
-| Solid, SolidStart (Solid Router) | `@beacon/sdk/solid`           | `useLocation()` changes              |
-| Astro                            | `@beacon/sdk/astro`           | page load and `astro:page-load`      |
+| Framework                        | Import                                | Pageviews from                       |
+| :------------------------------- | :------------------------------------ | :----------------------------------- |
+| TanStack Router, TanStack Start  | `@tbdhdev/beacon-sdk/tanstack-router` | `router.subscribe("onRendered")`     |
+| Vue 3 (Vue Router)               | `@tbdhdev/beacon-sdk/vue`             | `router.afterEach`, after the render |
+| Nuxt 4                           | `@tbdhdev/beacon-sdk/nuxt`            | the `page:loading:end` hook          |
+| SvelteKit                        | `@tbdhdev/beacon-sdk/sveltekit`       | `afterNavigate`                      |
+| Solid, SolidStart (Solid Router) | `@tbdhdev/beacon-sdk/solid`           | `useLocation()` changes              |
+| Astro                            | `@tbdhdev/beacon-sdk/astro`           | page load and `astro:page-load`      |
 
 #### TanStack Router and TanStack Start
 
@@ -183,9 +183,9 @@ flavors of TanStack Router. In TanStack Start, `getRouter()` also runs on the se
 only starts in the browser, and the first pageview is recorded after hydration.
 
 ```tsx
-// src/router.tsx
-import { initBeacon } from "@beacon/sdk/tanstack-router";
 import { createRouter } from "@tanstack/react-router";
+// src/router.tsx
+import { initBeacon } from "@tbdhdev/beacon-sdk/tanstack-router";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
@@ -210,7 +210,7 @@ History API.
 
 ```ts
 // main.ts
-import { beacon } from "@beacon/sdk/vue";
+import { beacon } from "@tbdhdev/beacon-sdk/vue";
 
 createApp(App)
   .use(router)
@@ -224,7 +224,7 @@ createApp(App)
 
 ```vue
 <script setup lang="ts">
-import { useBeacon } from "@beacon/sdk/vue";
+import { useBeacon } from "@tbdhdev/beacon-sdk/vue";
 
 const { track } = useBeacon();
 </script>
@@ -244,7 +244,7 @@ Add the module and configure it under `beacon`. `useBeacon()` is auto-imported.
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
-  modules: ["@beacon/sdk/nuxt"],
+  modules: ["@tbdhdev/beacon-sdk/nuxt"],
   beacon: {
     websiteId: "your-website-uuid",
     endpoint: "https://beacon.example.com/x/e",
@@ -270,7 +270,7 @@ any router that uses the History API, and back/forward pageviews wait for the ap
 
 ```ts
 // main.ts
-import { init } from "@beacon/sdk";
+import { init } from "@tbdhdev/beacon-sdk";
 import { mount } from "svelte";
 import App from "./app.svelte";
 
@@ -289,7 +289,7 @@ component initialization. During SSR it does nothing.
 ```svelte
 <!-- src/routes/+layout.svelte -->
 <script lang="ts">
-  import { initBeacon } from "@beacon/sdk/sveltekit";
+  import { initBeacon } from "@tbdhdev/beacon-sdk/sveltekit";
 
   let { children } = $props();
 
@@ -309,8 +309,8 @@ with Solid Router 2, and on Solid 1.9 with Solid Router 0.16, which SolidStart 2
 Solid 2 and Solid Router 2:
 
 ```tsx
-import { Beacon } from "@beacon/sdk/solid";
 import { createRouter } from "@solidjs/router";
+import { Beacon } from "@tbdhdev/beacon-sdk/solid";
 import { Loading } from "solid-js";
 
 const Router = createRouter({ routes });
@@ -341,10 +341,10 @@ With Solid 1.9 and Solid Router 0.16, render it in `<Router root={...}>`. In Sol
 `src/app.tsx`:
 
 ```tsx
-import { Beacon } from "@beacon/sdk/solid";
 import { MetaProvider } from "@solidjs/meta";
 import { Router } from "@solidjs/router";
 import { FileRoutes } from "@solidjs/start/router";
+import { Beacon } from "@tbdhdev/beacon-sdk/solid";
 import { Suspense } from "solid-js";
 
 export default function App() {
@@ -381,7 +381,7 @@ and, with `<ClientRouter />` (View Transitions), every `astro:page-load`.
 
 ```js
 // astro.config.mjs
-import beacon from "@beacon/sdk/astro";
+import beacon from "@tbdhdev/beacon-sdk/astro";
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
@@ -410,7 +410,7 @@ Beacon from your server:
 
 1. In **Settings → API keys**, create a key with the `write:events` scope for this website. Keep
    it in a server-only env var such as `BEACON_API_KEY`.
-2. Add a route that passes the request to `proxyBeacon()` from `@beacon/sdk/server`. Any path
+2. Add a route that passes the request to `proxyBeacon()` from `@tbdhdev/beacon-sdk/server`. Any path
    works; avoid words blockers look for, such as `analytics`, `track`, `collect` or `beacon`.
 3. Set the browser SDK's `endpoint` to that path.
 
@@ -418,7 +418,7 @@ Next.js (App Router):
 
 ```ts
 // app/api/e/route.ts
-import { forwardedFor, proxyBeacon } from "@beacon/sdk/server";
+import { forwardedFor, proxyBeacon } from "@tbdhdev/beacon-sdk/server";
 
 export function POST(request: Request) {
   return proxyBeacon(request, {
@@ -437,9 +437,9 @@ export function POST(request: Request) {
 TanStack Start:
 
 ```ts
-// src/routes/api/e.ts
-import { forwardedFor, proxyBeacon } from "@beacon/sdk/server";
 import { createFileRoute } from "@tanstack/react-router";
+// src/routes/api/e.ts
+import { forwardedFor, proxyBeacon } from "@tbdhdev/beacon-sdk/server";
 
 export const Route = createFileRoute("/api/e")({
   server: {
@@ -511,13 +511,13 @@ ever writes to storage.
 
 ## Server-side events
 
-`@beacon/sdk/server` sends events from anything with `fetch`: Node, Bun, Deno, edge
+`@tbdhdev/beacon-sdk/server` sends events from anything with `fetch`: Node, Bun, Deno, edge
 functions, route handlers, server actions, workers and CI. It authenticates with an API key,
 so create one in **Settings → API keys** with the `write:events` scope and keep it in a
 server-only env var. Never import this entry into browser code.
 
 ```ts
-import { createBeaconServer } from "@beacon/sdk/server";
+import { createBeaconServer } from "@tbdhdev/beacon-sdk/server";
 
 const beacon = createBeaconServer({
   websiteId: "your-website-uuid",

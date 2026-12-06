@@ -1,14 +1,14 @@
 ---
 title: JavaScript SDK
-description: Install @beacon/sdk in an app with a build step.
+description: Install @tbdhdev/beacon-sdk in an app with a build step.
 ---
 
-`@beacon/sdk` is the same tracker as the [script tag](/tracking/script/), as a package. Use it
+`@tbdhdev/beacon-sdk` is the same tracker as the [script tag](/tracking/script/), as a package. Use it
 in apps with a build step; it has [integrations](/tracking/frameworks/) for the common
 frameworks.
 
 ```bash
-npm install @beacon/sdk
+npm install @tbdhdev/beacon-sdk
 ```
 
 ## Quick start
@@ -16,7 +16,7 @@ npm install @beacon/sdk
 Call `init()` once in code that runs in the browser:
 
 ```ts
-import { init } from "@beacon/sdk";
+import { init } from "@tbdhdev/beacon-sdk";
 
 init({
   websiteId: "your-website-uuid",
@@ -43,7 +43,7 @@ forward, and `replaceState` to another path). The website id and event URL are o
 ## API
 
 ```ts
-import { identify, page, track } from "@beacon/sdk";
+import { identify, page, track } from "@tbdhdev/beacon-sdk";
 
 track("signup_clicked", { plan: "pro" }); // prop values: string, number or boolean
 identify("user_123", { plan: "pro" }); // opt-in, for your own signed-in users; kept in memory only

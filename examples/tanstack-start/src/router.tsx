@@ -1,5 +1,5 @@
-import { initBeacon } from "@beacon/sdk/tanstack-router";
 import { createRouter } from "@tanstack/react-router";
+import { initBeacon } from "@tbdhdev/beacon-sdk/tanstack-router";
 import { routeTree } from "./routeTree.gen";
 
 // Runs on the server for every request and once in the browser; Beacon only starts in the browser.

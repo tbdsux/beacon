@@ -6,12 +6,12 @@ export type BeaconAstroOptions = Omit<BeaconConfig, "autoPageviews">;
 /** Astro integration: `integrations: [beacon({ websiteId, endpoint })]` in `astro.config.mjs`. */
 export default function beacon(config: BeaconAstroOptions): AstroIntegration {
   return {
-    name: "@beacon/sdk",
+    name: "@tbdhdev/beacon-sdk",
     hooks: {
       "astro:config:setup": ({ injectScript }) => {
         injectScript(
           "page",
-          `import { start } from "@beacon/sdk/astro"; start(${JSON.stringify(config)});`,
+          `import { start } from "@tbdhdev/beacon-sdk/astro"; start(${JSON.stringify(config)});`,
         );
       },
     },

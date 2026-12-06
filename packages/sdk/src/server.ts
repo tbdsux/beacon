@@ -151,7 +151,7 @@ export function forwardedFor(request: Request): string | undefined {
 let warnedNoIp = false;
 
 /**
- * Forwards a browser event, posted by `@beacon/sdk` to a route on your own site, to Beacon. Ad
+ * Forwards a browser event, posted by `@tbdhdev/beacon-sdk` to a route on your own site, to Beacon. Ad
  * blockers that refuse requests to analytics hosts let a same-site request through. Answers with
  * Beacon's status and no body. Point the browser SDK's `endpoint` at the route, e.g. `/api/e`.
  */

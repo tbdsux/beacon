@@ -6,7 +6,7 @@
     "dev": "nuxt dev --port 3009"
   },
   "dependencies": {
-    "@beacon/sdk": "workspace:*",
+    "@tbdhdev/beacon-sdk": "workspace:*",
     "nuxt": "^4.7.1",
     "vue": "^3.5.47",
     "vue-router": "^5.6.1"

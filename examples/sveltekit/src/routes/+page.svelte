@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { identify, track } from "@beacon/sdk";
+  import { identify, track } from "@tbdhdev/beacon-sdk";
 </script>
 
 <svelte:head><title>Beacon × SvelteKit</title></svelte:head>

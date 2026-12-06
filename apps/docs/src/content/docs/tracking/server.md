@@ -5,7 +5,7 @@ description: Send events from your backend, and route browser events through you
 
 Both features on this page authenticate with an [API key](/admin/api-keys/) that has the
 `write:events` scope. Keep it in a server-only environment variable such as `BEACON_API_KEY`,
-and never import `@beacon/sdk/server` into browser code.
+and never import `@tbdhdev/beacon-sdk/server` into browser code.
 
 ## Sending events from your server
 
@@ -13,7 +13,7 @@ and never import `@beacon/sdk/server` into browser code.
 functions, route handlers, server actions, workers and CI.
 
 ```ts
-import { createBeaconServer } from "@beacon/sdk/server";
+import { createBeaconServer } from "@tbdhdev/beacon-sdk/server";
 
 const beacon = createBeaconServer({
   websiteId: "your-website-uuid",
@@ -79,7 +79,7 @@ send browser events to one of its own routes, which forwards them to Beacon from
 
 ```ts
 // Next.js: app/api/e/route.ts
-import { forwardedFor, proxyBeacon } from "@beacon/sdk/server";
+import { forwardedFor, proxyBeacon } from "@tbdhdev/beacon-sdk/server";
 
 export function POST(request: Request) {
   return proxyBeacon(request, {

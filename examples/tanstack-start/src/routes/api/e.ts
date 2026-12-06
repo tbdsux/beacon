@@ -1,6 +1,6 @@
-import { proxyBeacon } from "@beacon/sdk/server";
 import { createFileRoute } from "@tanstack/react-router";
 import { getRequestIP } from "@tanstack/react-start/server";
+import { proxyBeacon } from "@tbdhdev/beacon-sdk/server";
 
 // The browser posts events here, on the site's own origin; this forwards them to ingest.
 export const Route = createFileRoute("/api/e")({

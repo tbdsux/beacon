@@ -1,7 +1,7 @@
-import { Beacon } from "@beacon/sdk/solid";
 import { MetaProvider } from "@solidjs/meta";
 import { Router } from "@solidjs/router";
 import { FileRoutes } from "@solidjs/start/router";
+import { Beacon } from "@tbdhdev/beacon-sdk/solid";
 import { Suspense } from "solid-js";
 
 export default function App() {

@@ -1,4 +1,4 @@
-import { beacon } from "@beacon/sdk/vue";
+import { beacon } from "@tbdhdev/beacon-sdk/vue";
 import { createApp } from "vue";
 import { createRouter, createWebHistory } from "vue-router";
 import App from "./app.vue";

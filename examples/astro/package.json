@@ -6,7 +6,7 @@
     "dev": "astro dev --port 3003"
   },
   "dependencies": {
-    "@beacon/sdk": "workspace:*",
+    "@tbdhdev/beacon-sdk": "workspace:*",
     "astro": "^7.4.14"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@beacon/sdk",
+  "name": "@tbdhdev/beacon-sdk",
   "version": "0.1.0",
   "description": "Privacy-friendly Beacon analytics for frameworks: React, Next.js, Vue, Nuxt, SvelteKit, Solid, SolidStart, Astro and TanStack Router/Start.",
   "license": "MIT",

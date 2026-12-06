@@ -1,5 +1,5 @@
-import { identify, track } from "@beacon/sdk";
 import { createFileRoute } from "@tanstack/react-router";
+import { identify, track } from "@tbdhdev/beacon-sdk";
 
 export const Route = createFileRoute("/")({ component: Home });
 

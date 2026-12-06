@@ -7,6 +7,6 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@beacon/sdk": "workspace:*"
+    "@tbdhdev/beacon-sdk": "workspace:*"
   }
 }

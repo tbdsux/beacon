@@ -5,13 +5,13 @@ import type { BeaconConfig } from "./index.js";
 export type BeaconNuxtOptions = Omit<BeaconConfig, "autoPageviews">;
 
 /**
- * Nuxt module: add `"@beacon/sdk/nuxt"` to `modules` and set options under `beacon`. Starts
+ * Nuxt module: add `"@tbdhdev/beacon-sdk/nuxt"` to `modules` and set options under `beacon`. Starts
  * Beacon in the browser, records a pageview once each page has rendered and auto-imports
  * `useBeacon()`.
  */
 const beaconModule: NuxtModule<BeaconNuxtOptions> =
   defineNuxtModule<BeaconNuxtOptions>({
-    meta: { name: "@beacon/sdk", configKey: "beacon" },
+    meta: { name: "@tbdhdev/beacon-sdk", configKey: "beacon" },
     setup(options, nuxt) {
       const { public: runtime } = nuxt.options.runtimeConfig;
 
@@ -32,7 +32,7 @@ const beaconModule: NuxtModule<BeaconNuxtOptions> =
         mode: "client",
         getContents:
           () => `import { defineNuxtPlugin, useRuntimeConfig } from "#app";
-import { init, page } from "@beacon/sdk";
+import { init, page } from "@tbdhdev/beacon-sdk";
 
 export default defineNuxtPlugin((nuxtApp) => {
   const record = () => setTimeout(() => page(), 0);
@@ -43,7 +43,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 });
 `,
       });
-      addImports({ name: "useBeacon", from: "@beacon/sdk/vue" });
+      addImports({ name: "useBeacon", from: "@tbdhdev/beacon-sdk/vue" });
     },
   });
 

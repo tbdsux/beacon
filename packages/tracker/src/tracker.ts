@@ -1,6 +1,12 @@
-// Beacon zero-install tracker: the `@beacon/sdk` core, configured from its own `<script data-*>`
+// Beacon zero-install tracker: the `@tbdhdev/beacon-sdk` core, configured from its own `<script data-*>`
 // attributes and exposed as `window.beacon`.
-import { type BeaconApi, identify, init, page, track } from "@beacon/sdk";
+import {
+  type BeaconApi,
+  identify,
+  init,
+  page,
+  track,
+} from "@tbdhdev/beacon-sdk";
 
 type QueuedCall = [keyof BeaconApi, ...unknown[]];
 

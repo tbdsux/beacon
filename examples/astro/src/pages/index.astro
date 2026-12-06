@@ -6,7 +6,7 @@ import Layout from "../layouts/layout.astro";
   <main>
     <h1>Astro (View Transitions)</h1>
     <p>
-      The <code>@beacon/sdk/astro</code> integration records the first load and
+      The <code>@tbdhdev/beacon-sdk/astro</code> integration records the first load and
       every <code>astro:page-load</code>.
     </p>
     <h2>Event playground</h2>
@@ -27,7 +27,7 @@ import Layout from "../layouts/layout.astro";
 </Layout>
 
 <script>
-  import { identify, track } from "@beacon/sdk";
+  import { identify, track } from "@tbdhdev/beacon-sdk";
 
   // Scripts run once with <ClientRouter />; rebind after each page swap.
   document.addEventListener("astro:page-load", () => {

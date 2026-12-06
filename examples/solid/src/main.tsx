@@ -1,8 +1,8 @@
-import { identify, track } from "@beacon/sdk";
-import { Beacon } from "@beacon/sdk/solid";
 import { Title } from "@solidjs/meta";
 import { createRouter } from "@solidjs/router";
 import { render } from "@solidjs/web";
+import { identify, track } from "@tbdhdev/beacon-sdk";
+import { Beacon } from "@tbdhdev/beacon-sdk/solid";
 import { Loading } from "solid-js";
 
 function Home() {

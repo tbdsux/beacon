@@ -7,7 +7,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@beacon/sdk": "workspace:*",
+    "@tbdhdev/beacon-sdk": "workspace:*",
     "next": "^16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

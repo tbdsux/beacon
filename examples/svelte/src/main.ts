@@ -1,4 +1,4 @@
-import { init } from "@beacon/sdk";
+import { init } from "@tbdhdev/beacon-sdk";
 import { mount } from "svelte";
 import App from "./app.svelte";
 

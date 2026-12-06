@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { initBeacon } from "@beacon/sdk/sveltekit";
+  import { initBeacon } from "@tbdhdev/beacon-sdk/sveltekit";
 
   let { children } = $props();
 

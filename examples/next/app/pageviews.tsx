@@ -1,5 +1,5 @@
 "use client";
-import { page } from "@beacon/sdk";
+import { page } from "@tbdhdev/beacon-sdk";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 

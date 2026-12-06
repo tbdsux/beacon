@@ -1,4 +1,4 @@
-import { forwardedFor, proxyBeacon } from "@beacon/sdk/server";
+import { forwardedFor, proxyBeacon } from "@tbdhdev/beacon-sdk/server";
 
 // The browser posts events here, on the site's own origin; this forwards them to ingest.
 export function POST(request: Request) {
