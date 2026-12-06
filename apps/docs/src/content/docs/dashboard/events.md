@@ -1,0 +1,26 @@
+---
+title: Events
+description: See your custom events and the values of their properties.
+---
+
+The **Events** tab lists the custom events your site sent in the date range, with how many
+visitors sent each one and how many times it was sent.
+
+![The Events tab with signup_clicked in the custom events table and its plan property values on the right.](../../../assets/screenshots/events.png)
+
+Select an event to see its properties on the right: each property value and how often it
+appeared. In the screenshot, `signup_clicked` was sent with a `plan` property of `team`, `free`
+or `pro`.
+
+Send custom events with `track()`:
+
+```js
+beacon.track("signup_clicked", { plan: "pro" });
+```
+
+Or without JavaScript, with `data-beacon-event`. See [Script tag](/tracking/script/#custom-events)
+and [JavaScript SDK](/tracking/sdk/#api).
+
+Outbound link clicks and file downloads are tracked as their own event types when turned on for
+the website. They appear in the **Outbound links** and **Downloads** breakdowns on the
+[Overview](/dashboard/overview/#breakdowns).

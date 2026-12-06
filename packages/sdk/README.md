@@ -1,6 +1,6 @@
 # @beacon/sdk
 
-Cookieless Beacon analytics for apps built with a framework: React, Next.js, TanStack Router
+Privacy-friendly Beacon analytics for apps built with a framework: React, Next.js, TanStack Router
 and Start, Vue, Nuxt, Svelte, SvelteKit, Solid, SolidStart and Astro. Pageviews, custom events, outbound
 links, downloads and Core Web Vitals, sent straight to your self-hosted Beacon instance.
 Nothing is stored in cookies or localStorage.
@@ -531,7 +531,7 @@ await beacon.identify("user_123", { plan: "pro" });
 
 Every call takes an optional last argument with request details. Forward the end user's IP
 and user agent so the event counts toward their visit, with the same browser, OS and country
-as their pageviews. The IP is only used for the cookieless visitor hash and the country, and
+as their pageviews. The IP is only used for the visitor hash and the country, and
 is never stored. Your server's own IP, user agent and language are never used: events sent
 without these details (from a cron job or a webhook) are grouped under one anonymous visitor
 with no browser, country or language.

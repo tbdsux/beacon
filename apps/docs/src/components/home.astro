@@ -1,0 +1,324 @@
+---
+import { Code } from "@astrojs/starlight/components";
+import { Image } from "astro:assets";
+import { getEntry } from "astro:content";
+import overview from "../assets/screenshots/overview.png";
+
+const install = `cp .env.example .env
+docker compose up -d`;
+
+const snippet = `<script
+  defer
+  src="https://beacon.example.com/x/s.js"
+  data-website-id="your-website-uuid"
+></script>`;
+
+const event = `{
+  "website": "your-website-uuid",
+  "type": "pageview",
+  "url": "https://acme.example/pricing",
+  "title": "Pricing",
+  "referrer": "https://news.ycombinator.com/",
+  "screen": "1440x900",
+  "language": "en-US"
+}`;
+
+// Built from the sidebar in astro.config.mjs, so this index always matches it.
+const groups = await Promise.all(
+  Astro.locals.starlightRoute.sidebar.flatMap((group) =>
+    group.type === "group"
+      ? [
+          Promise.all(
+            group.entries.flatMap((link) =>
+              link.type === "link"
+                ? [
+                    getEntry("docs", link.href.replace(/^\/|\/$/g, "")).then(
+                      (page) => ({
+                        ...link,
+                        description: page?.data.description,
+                      }),
+                    ),
+                  ]
+                : [],
+            ),
+          ).then((links) => ({ label: group.label, links })),
+        ]
+      : [],
+  ),
+);
+---
+
+<div class="home not-content">
+  <section aria-labelledby="first-pageview">
+    <h2 id="first-pageview">From nothing to your first pageview</h2>
+    <ol class="steps">
+      <li>
+        <div class="step-text">
+          <h3>Run the stack</h3>
+          <p>
+            On a server with Docker, set the secrets in <code>.env</code> and start
+            everything. The database migrations run on start.
+          </p>
+          <p><a href="/getting-started/self-hosting/">Self-hosting guide</a></p>
+        </div>
+        <div class="step-code">
+          <Code code={install} lang="bash" frame="terminal" />
+        </div>
+      </li>
+      <li>
+        <div class="step-text">
+          <h3>Add the snippet</h3>
+          <p>
+            Add a website in the dashboard and paste its script tag into the
+            <code>&lt;head&gt;</code> of every page. Building with a framework? Use
+            the <a href="/tracking/frameworks/">SDK</a> instead.
+          </p>
+          <p><a href="/tracking/script/">Script tag options</a></p>
+        </div>
+        <div class="step-code">
+          <Code code={snippet} lang="html" title="index.html" />
+        </div>
+      </li>
+      <li>
+        <div class="step-text">
+          <h3>Watch it arrive</h3>
+          <p>
+            Open your site, then the website's <b>Live</b> tab: your visit shows up
+            within seconds. The tracker sent just this event, with no cookie.
+            Ingest turns your IP and user agent into a visitor ID that changes
+            every month, and stores neither.
+          </p>
+          <p><a href="/tracking/privacy/">How visitors are counted</a></p>
+        </div>
+        <div class="step-code">
+          <Code code={event} lang="json" title="POST /x/e" />
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="dashboard">
+    <div class="intro">
+      <h2 id="dashboard">Then read it in the dashboard</h2>
+      <p>
+        Every website gets an overview, events, funnels, a live view and Web
+        Vitals. Click any row in a breakdown to filter the whole dashboard by it.
+      </p>
+      <p><a href="/dashboard/overview/">Tour the dashboard</a></p>
+    </div>
+    <Image
+      src={overview}
+      alt="A website's Overview in Beacon: unique visitors, visits, pageviews, bounce rate and visit duration above a 30-day traffic chart with a deploy annotation."
+      widths={[720, 1080, 1440, 2160]}
+      sizes="(min-width: 72rem) 67.5rem, 100vw"
+    />
+  </section>
+
+  <section aria-labelledby="browse">
+    <h2 id="browse">Browse the docs</h2>
+    <div class="groups">
+      {
+        groups.map((group) => (
+          <section class="group">
+            <h3>{group.label}</h3>
+            <ul>
+              {group.links.map((link) => (
+                <li>
+                  <a href={link.href}>{link.label}</a>
+                  {link.description && <p>{link.description}</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+  </section>
+</div>
+
+<style>
+  .home {
+    display: grid;
+    gap: clamp(4.5rem, 3rem + 4vw, 7.5rem);
+    margin-block: 3rem 2rem;
+  }
+
+  h2 {
+    font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    color: var(--sl-color-white);
+    text-wrap: balance;
+  }
+
+  h3 {
+    font-size: 1.1875rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--sl-color-white);
+  }
+
+  p {
+    line-height: 1.6;
+    color: var(--sl-color-gray-2);
+    text-wrap: pretty;
+  }
+
+  p + p {
+    margin-top: 0.75rem;
+  }
+
+  p code {
+    padding: 0.1em 0.35em;
+    border-radius: 0.25rem;
+    font-family: var(--__sl-font-mono);
+    font-size: 0.875em;
+    background: var(--sl-color-gray-6);
+  }
+
+  b {
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+
+  a {
+    font-weight: 500;
+    color: var(--sl-color-text-accent);
+    text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    color: var(--sl-color-white);
+  }
+
+  a:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* The steps: a numbered sequence joined by a line, like the signal it traces. */
+  .steps {
+    display: grid;
+    gap: 3rem;
+    margin-top: 2.5rem;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  .steps li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 1.25rem 1.5rem;
+    counter-increment: step;
+  }
+
+  .steps li::before {
+    content: counter(step);
+    grid-row: 1 / span 2;
+    font-size: 2.25rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--sl-color-accent);
+  }
+
+  .steps li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    inset-block: 3.25rem -2.25rem;
+    inset-inline-start: calc(1.25rem - 1px);
+    width: 2px;
+    border-radius: 1px;
+    background: color-mix(in srgb, var(--sl-color-accent) 35%, transparent);
+  }
+
+  .step-text,
+  .step-code {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .step-text p {
+    margin-top: 0.5rem;
+  }
+
+  .intro {
+    max-width: 40rem;
+  }
+
+  .intro p {
+    margin-top: 1rem;
+  }
+
+  .home img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 2.5rem;
+    border: 1px solid var(--sl-color-hairline-light);
+    border-radius: 0.75rem;
+  }
+
+  .groups {
+    margin-top: 2rem;
+    columns: 3 15rem;
+    column-gap: 3rem;
+  }
+
+  .group {
+    break-inside: avoid;
+    margin-bottom: 2.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--sl-color-hairline);
+  }
+
+  .group h3 {
+    font-size: 1rem;
+  }
+
+  .group ul {
+    display: grid;
+    gap: 0.875rem;
+    margin-top: 0.875rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .group a {
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+
+  .group a:hover {
+    color: var(--sl-color-text-accent);
+    text-decoration: underline;
+  }
+
+  .group li p {
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--sl-color-gray-3);
+  }
+
+  @media (min-width: 60rem) {
+    .steps li {
+      grid-template-columns: 2.5rem minmax(0, 19rem) minmax(0, 1fr);
+      gap: 0 2.5rem;
+    }
+
+    .steps li::before {
+      grid-row: 1;
+    }
+
+    .step-code {
+      grid-column: 3;
+      grid-row: 1;
+    }
+  }
+</style>

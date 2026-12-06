@@ -64,7 +64,7 @@ function SharePage() {
         </div>
       </AnalyticsFilterProvider>
       <p className="text-muted-foreground mt-8 text-center text-xs">
-        Powered by Beacon · cookieless analytics
+        Powered by Beacon · privacy-friendly analytics
       </p>
     </main>
   );

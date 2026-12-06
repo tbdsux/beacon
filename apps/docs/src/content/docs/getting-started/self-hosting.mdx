@@ -1,0 +1,88 @@
+---
+title: Self-hosting
+description: Run Beacon on your own server with Docker Compose.
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Beacon runs as one Docker Compose stack: Nginx, the dashboard, the ingest service, the worker,
+Postgres, ClickHouse and Redis. You need a server with Docker and Compose.
+
+## Install
+
+<Steps>
+
+1. Get the code and copy the env file.
+
+   ```bash
+   git clone https://github.com/tbdsux/beacon.git
+   cd beacon
+   cp .env.example .env
+   ```
+
+2. Set the secrets in `.env`: `POSTGRES_PASSWORD`, `CLICKHOUSE_PASSWORD`, `REDIS_PASSWORD`,
+   `AUTH_SECRET`, `INGEST_SECRET` and `APP_URL`. Use long random values, for example:
+
+   ```bash
+   openssl rand -hex 24
+   ```
+
+   Every variable is described in [Environment variables](/reference/environment/).
+
+3. Start the stack. Every `up` runs the database migrations before the apps start.
+
+   ```bash
+   docker compose up -d
+   ```
+
+4. Open `APP_URL` and [finish setup](/getting-started/first-run/).
+
+</Steps>
+
+## HTTPS
+
+Nginx serves plain HTTP on `HTTP_PORT` (default `80`). To serve HTTPS from the same container,
+follow the steps at the top of `infra/nginx/tls.conf.template`.
+
+If a proxy or tunnel in front of Beacon already terminates TLS (Cloudflare Tunnel, Caddy, a
+load balancer), enable the trusted-proxy block in
+`infra/nginx/templates/00-beacon-http.conf.template` so visitor IPs come from the right header.
+
+## Upgrading
+
+Pull the new code and rebuild. Migrations run on start.
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+## GeoIP
+
+Countries, regions and cities need a MaxMind GeoLite2 or DB-IP Lite `.mmdb` file. Mount it into
+the ingest container and set `GEOIP_DB_PATH` to its path; the ingest service in
+`docker-compose.yml` shows how. Without it, locations show as **Unknown**.
+
+## Email
+
+Digests and email alerts need SMTP. A superadmin sets it up in the dashboard under
+[Settings → Email](/admin/instance-settings/#email). Webhook alerts work without it.
+
+## Backups
+
+Back up Postgres, the ClickHouse analytics tables and Redis to `backups/<UTC timestamp>`:
+
+```bash
+infra/scripts/backup.sh
+```
+
+Restore one:
+
+```bash
+infra/scripts/restore.sh backups/<timestamp>
+```
+
+<Aside type="caution">
+  `restore.sh` replaces **all** data in the stack with the backup. Backup files
+  are owner-only because they hold password hashes and encrypted secrets.
+</Aside>

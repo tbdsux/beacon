@@ -1,0 +1,46 @@
+---
+title: First run
+description: Create the superadmin account, add a website and check that events arrive.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+<Steps>
+
+1. **Create the superadmin.** The first time you open Beacon it asks for an instance name and
+   the first account. This page works only once: setup locks as soon as an account exists.
+
+   ![The setup form with fields for instance name, your name, email and password.](../../../assets/screenshots/setup.png)
+
+   Later visits go to the sign-in page. Users with
+   [two-factor authentication](/admin/profile/#two-factor-authentication) are asked for a code
+   after their password.
+
+   ![The sign-in form with email and password.](../../../assets/screenshots/login.png)
+
+2. **Add a website.** On **Websites**, click **Add website** and give it a name, its domain and
+   the timezone its reports use. You can also choose which extras to track now, or change them
+   later in the website's [settings](/dashboard/website-settings/).
+
+   ![The Add website dialog with name, domain, reporting timezone and switches for outbound link clicks, file downloads and Core Web Vitals.](../../../assets/screenshots/create-website.png)
+
+3. **Install the tracking code.** Beacon opens the website's **Settings** tab with the snippet
+   ready to copy. Paste it into the `<head>` of every page, or use the
+   [JavaScript SDK](/tracking/sdk/) in an app with a build step.
+
+   ![The website's Settings tab with the tracking code script tag and the public dashboard card.](../../../assets/screenshots/website-settings.png)
+
+4. **Check that it works.** Open your site, then the **Live** tab. Your visit appears within a
+   few seconds.
+
+   ![The Live tab listing incoming pageviews with time, page, referrer and visitor, next to a count of visitors in the last 5 minutes.](../../../assets/screenshots/live.png)
+
+</Steps>
+
+Every website you add appears on the **Websites** page with its visitors and pageviews over the
+last 24 hours.
+
+![The Websites page with a card for Acme Store showing its visitors and pageviews.](../../../assets/screenshots/websites.png)
+
+To keep your own visits out of the numbers, see
+[Excluding your own visits](/tracking/privacy/#excluding-your-own-visits).
