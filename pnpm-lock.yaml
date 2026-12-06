@@ -464,9 +464,6 @@ importers:
 
   examples/solid:
     dependencies:
-      '@tbdhdev/beacon-sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
       '@solidjs/meta':
         specifier: ^2.0.0
         version: 2.0.0(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
@@ -476,6 +473,9 @@ importers:
       '@solidjs/web':
         specifier: ^2.0.4
         version: 2.0.4(solid-js@2.0.4)
+      '@tbdhdev/beacon-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       solid-js:
         specifier: ^2.0.4
         version: 2.0.4
@@ -489,9 +489,6 @@ importers:
 
   examples/solidstart:
     dependencies:
-      '@tbdhdev/beacon-sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
       '@solidjs/meta':
         specifier: ^0.29.4
         version: 0.29.8(solid-js@1.9.20)
@@ -501,6 +498,9 @@ importers:
       '@solidjs/start':
         specifier: ^2.2.4
         version: 2.2.4(@solidjs/router@0.16.3(solid-js@1.9.20))(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)(solid-js@1.9.20)(supports-color@10.2.2)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+      '@tbdhdev/beacon-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       solid-js:
         specifier: ^1.9.20
         version: 1.9.20
@@ -546,12 +546,12 @@ importers:
 
   examples/tanstack-router:
     dependencies:
-      '@tbdhdev/beacon-sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
       '@tanstack/react-router':
         specifier: ^1.170.46
         version: 1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@tbdhdev/beacon-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -574,15 +574,15 @@ importers:
 
   examples/tanstack-start:
     dependencies:
-      '@tbdhdev/beacon-sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
       '@tanstack/react-router':
         specifier: ^1.170.46
         version: 1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-start':
         specifier: ^1.170.0
         version: 1.170.0(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(rollup@4.69.3)(supports-color@10.2.2)(vite-plugin-solid@2.11.17(solid-js@1.9.20)(supports-color@10.2.2)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+      '@tbdhdev/beacon-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -741,6 +741,9 @@ importers:
       svelte:
         specifier: ^5.60.2
         version: 5.60.2(@typescript-eslint/types@8.74.0)
+      tsdown:
+        specifier: ^0.23.8
+        version: 0.23.8(tsx@4.23.15)(typescript@6.0.3)
       vue:
         specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
@@ -2988,6 +2991,9 @@ packages:
   '@poppinss/exception@1.2.3':
     resolution: {integrity: sha512-dCED+QRChTVatE9ibtoaxc+WkdzOSjYTKi/+uacHWIsfodVfpsueo3+DKpgU5Px8qXjgmXkSvhXvSCz3fnP9lw==}
 
+  '@quansync/fs@1.1.0':
+    resolution: {integrity: sha512-qAPG/t3HqML1TlN7sY/pTbEjzFVAKsMjNNMGheyDosro+kT4iw2KCUoHcVdmliwWjorm4elZbgNQyU2eD97eDg==}
+
   '@radix-ui/number@1.1.3':
     resolution: {integrity: sha512-Road2bidD0uu/1BGDOWNdPI06g0lIRy6IF9GZcIrDK2KGItfor8IQwQa+yM2ERgHM1MmHxaxpTzk0/Jp42lNfA==}
 
@@ -4839,6 +4845,36 @@ packages:
   '@vue/shared@3.5.47':
     resolution: {integrity: sha512-MrIBiAoWPEs9NBg2ZElTghaUMDfpVL+Zbogw31saY9vmHXShBncOAUzuYkAVASRWB3AsDhgCcn8L9LDG7Lez2Q==}
 
+  '@yuku-toolchain/darwin-arm64@0.30.0':
+    resolution: {integrity: sha512-JTS4zLO21uiVRmGIsCyZsD/w63CvCtnVTCvgdThnN/ZZzO0JjLGbpUMkx7yyJY0W2tJi9n/wl0ZPkP26qcoyZg==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@yuku-toolchain/darwin-x64@0.30.0':
+    resolution: {integrity: sha512-0Uz0y/5mylULTp7bGUv0nerFwjcZ1vMkysxe25+CfBIjURCdApZN7Df5lZRDCu1NDVGW41eroOWBvIp0uOapdw==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@yuku-toolchain/linux-arm64@0.30.0':
+    resolution: {integrity: sha512-pbkuJ4EJGvkJlN7hqNVgl1f8k339/9DaZ3yNHQYpikUmRIz3Op9dkvQr3vAW6o4KrZdVuIb7boKxkKNgPh8PIw==}
+    cpu: [arm64]
+    os: [linux]
+
+  '@yuku-toolchain/linux-x64@0.30.0':
+    resolution: {integrity: sha512-RqjURUyCVOBQpz1TGCrzc6jTQAkKW8ZvF9pMA1X6Nv2IzAw3ROvDjEg8q8UVNYYvmsXBRjYpE/i4PPAuPbytsQ==}
+    cpu: [x64]
+    os: [linux]
+
+  '@yuku-toolchain/win32-arm64@0.30.0':
+    resolution: {integrity: sha512-VO3Cmfzisj0yoKohszmVTg5sDlD+1wDNfxk/wifWpsNAE38vbpW6hioF8bMBAEI/I3rha0gdO5cbgkm1yokElg==}
+    cpu: [arm64]
+    os: [win32]
+
+  '@yuku-toolchain/win32-x64@0.30.0':
+    resolution: {integrity: sha512-ANT/PI4HfRYk6P9fJRTkfdBJwuW4xi2QCuSN+gwGpKJQuVMdgGfgN7A1kpB8HbYDUlPhHBUojjTUep1Japu3KA==}
+    cpu: [x64]
+    os: [win32]
+
   abbrev@3.0.1:
     resolution: {integrity: sha512-AO2ac6pjRB3SJmGJo+v5/aK6Omggp6fsLrs6wN9bd35ulu4cCwaAU9+7ZhXjeqHVkaHThLuzH0nZr0YpCDhygg==}
     engines: {node: ^18.17.0 || >=20.5.0}
@@ -5633,6 +5669,15 @@ packages:
     resolution: {integrity: sha512-2QF/g9/zTaPDc3BjNcVTGoBbXBgYfMTTceLaYcFJ/W9kggFUkhxD/hMEeuLKbugyef9SqAx8cpgwlIP/jinUTA==}
     engines: {node: '>=4'}
 
+  dts-resolver@3.0.0:
+    resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
+    engines: {node: ^22.18.0 || >=24.0.0}
+    peerDependencies:
+      oxc-resolver: '>=11.0.0'
+    peerDependenciesMeta:
+      oxc-resolver:
+        optional: true
+
   dunder-proto@1.0.1:
     resolution: {integrity: sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==}
     engines: {node: '>= 0.4'}
@@ -5651,6 +5696,10 @@ packages:
 
   emoji-regex@8.0.0:
     resolution: {integrity: sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==}
+
+  empathic@2.1.0:
+    resolution: {integrity: sha512-AnfC1ATldl49/cvZdLPDjBfrRNwbDO05aibiOtzQu3qtlbJtomNLhF30HEtn/7iBz50dlMECqATo3fG0LrdEgw==}
+    engines: {node: '>=14'}
 
   encodeurl@2.0.3:
     resolution: {integrity: sha512-mIteYONiEfc4xWf2F1WXovh1c8npzS00vNeiUPdwFF+QlVJni+gNvpQltLMQhob8rew/bWWc/bGTuUr0EUGt0w==}
@@ -6155,6 +6204,10 @@ packages:
 
   immer@11.2.14:
     resolution: {integrity: sha512-Xujh/D+NWN1mM/eJb30ASOOTrI74DA6BV+SdkvfeIvHt8Pk70h0lP5l4LRIvBcEujxbw7LbVTFvcxgGg6pgvKA==}
+
+  import-without-cache@0.4.1:
+    resolution: {integrity: sha512-vXoV9PjKHEednCUu01e98TkImxy67e3BJXbTIOmIq4Hyzw3IAwYRcuPkfeTzJzwyyts4kjuA73x+pWJLc4f86A==}
+    engines: {node: ^22.18.0 || >=24.0.0}
 
   impound@1.2.1:
     resolution: {integrity: sha512-ja2MtFXrMxTlF6xvQMLMLb+Nt0JkD8xW9E1O7KxjFg5xUu1kgG3EUintwpW1zveoysYpMcnW+/nBpzkiO4mJ3w==}
@@ -7289,6 +7342,28 @@ packages:
     resolution: {integrity: sha512-g6QUff04oZpHs0eG5p83rFLhHeV00ug/Yf9nZM6fLeUrPguBTkTQOdpAWWspMh55TZfVQDPaN3NQJfbVRAxdIw==}
     engines: {iojs: '>=1.0.0', node: '>=0.10.0'}
 
+  rolldown-plugin-dts@0.30.4:
+    resolution: {integrity: sha512-JCZj34O8DiDeudF/S+XQsXYW0/02CFR7FpEu12i6tezDZY/6/Nog6XiZp8zKWl+Ux7Z6CtR0Aw6bBAUoTRYURw==}
+    engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
+    peerDependencies:
+      '@volar/typescript': ~2.4.0
+      '@vue/language-core': ~3.2.0 || ~3.3.0
+      rolldown: ^1.2.0
+      tsrs: '*'
+      typescript: ^5.0.0 || ^6.0.0 || ~7.0.0 || ~7.1.0-0
+      vue-tsc: ~3.2.0 || ~3.3.0
+    peerDependenciesMeta:
+      '@volar/typescript':
+        optional: true
+      '@vue/language-core':
+        optional: true
+      tsrs:
+        optional: true
+      typescript:
+        optional: true
+      vue-tsc:
+        optional: true
+
   rolldown-string@0.3.1:
     resolution: {integrity: sha512-dv8GOXkYqUQdI0rsXB8hmzO95pKWSuX2eg5/JSJa9czfEVIFuKNR7ZJDfat8LlmD35RAhWY+evS7/wXXqFDfSg==}
     engines: {node: '>=20.19.0'}
@@ -7693,6 +7768,40 @@ packages:
   trough@2.2.0:
     resolution: {integrity: sha512-tmMpK00BjZiUyVyvrBK7knerNgmgvcV/KLVyuma/SC+TQN167GrMRciANTz09+k3zW8L8t60jWO1GpfkZdjTaw==}
 
+  tsdown@0.23.8:
+    resolution: {integrity: sha512-f8KCYyJhd1fV2tPVGbPCbWGOLtnOiAntgfQoK1e7nWnuY4MpudJB4JTPzQ4mA7ANcDs/vTCQfQXJWieZ5MVxeQ==}
+    engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
+    hasBin: true
+    peerDependencies:
+      '@arethetypeswrong/core': ^0.18.1
+      '@tsdown/css': 0.23.8
+      '@tsdown/exe': 0.23.8
+      '@vitejs/devtools': '*'
+      publint: ^0.3.8
+      tsx: '*'
+      typescript: ^5.0.0 || ^6.0.0 || ^7.0.0
+      unplugin-unused: '>=0.5.0'
+      unrun: '*'
+    peerDependenciesMeta:
+      '@arethetypeswrong/core':
+        optional: true
+      '@tsdown/css':
+        optional: true
+      '@tsdown/exe':
+        optional: true
+      '@vitejs/devtools':
+        optional: true
+      publint:
+        optional: true
+      tsx:
+        optional: true
+      typescript:
+        optional: true
+      unplugin-unused:
+        optional: true
+      unrun:
+        optional: true
+
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
@@ -7727,6 +7836,9 @@ packages:
 
   ultrahtml@1.7.0:
     resolution: {integrity: sha512-2xRd0VHoAQE4M+vF/DvFFB7pUV0ZxTW1TLi7lHQWnF/Sb5TPeEUV/l+hxcNnGO00ZXGnR0voCMmYRKQf+rvJ2g==}
+
+  unconfig-core@7.5.0:
+    resolution: {integrity: sha512-Su3FauozOGP44ZmKdHy2oE6LPjk51M/TRRjHv2HNCWiDvfvCoxC2lno6jevMA91MYAdCdwP05QnWdWpSbncX/w==}
 
   uncrypto@0.1.3:
     resolution: {integrity: sha512-Ql87qFHB3s/De2ClA9e0gsnS6zXG27SkTiSJwjCc9MebbfapQfuPzumMIUMi38ezPZVNFcHI9sUIepeQfw8J8Q==}
@@ -8312,6 +8424,15 @@ packages:
 
   youch@4.1.1:
     resolution: {integrity: sha512-mxW3qiSnl+GRxXsaUMzv2Mbada1Y8CDltET9UxejDQe6DBYlSekghl5U5K0ReAikcHDi0G1vKZEmmo/NWAGKLA==}
+
+  yuku@0.30.0:
+    resolution: {integrity: sha512-Ju0YO76JwjXPLh2/EQVjnavs3cAzJk2MkB71D+KPw51yRuqLJioczIAW9cnrjjq8Th7BEGgNeF4hATI5j0m4+w==}
+    engines: {node: '>=16.4.0'}
+    peerDependencies:
+      '@yuku-toolchain/wasm': 0.30.0
+    peerDependenciesMeta:
+      '@yuku-toolchain/wasm':
+        optional: true
 
   zimmerframe@1.1.5:
     resolution: {integrity: sha512-msJxIvYDYcoNL+PJsu+7qmpDWsYmAxTY+2TNYXXF0hzBzBk0BMecOqDOG/EckUoKCuKwObfbugIl8QpqHDXeFA==}
@@ -10314,6 +10435,10 @@ snapshots:
 
   '@poppinss/exception@1.2.3': {}
 
+  '@quansync/fs@1.1.0':
+    dependencies:
+      quansync: 1.0.0
+
   '@radix-ui/number@1.1.3': {}
 
   '@radix-ui/primitive@1.2.0': {}
@@ -12220,6 +12345,24 @@ snapshots:
 
   '@vue/shared@3.5.47': {}
 
+  '@yuku-toolchain/darwin-arm64@0.30.0':
+    optional: true
+
+  '@yuku-toolchain/darwin-x64@0.30.0':
+    optional: true
+
+  '@yuku-toolchain/linux-arm64@0.30.0':
+    optional: true
+
+  '@yuku-toolchain/linux-x64@0.30.0':
+    optional: true
+
+  '@yuku-toolchain/win32-arm64@0.30.0':
+    optional: true
+
+  '@yuku-toolchain/win32-x64@0.30.0':
+    optional: true
+
   abbrev@3.0.1: {}
 
   abort-controller@3.0.0:
@@ -12921,6 +13064,8 @@ snapshots:
 
   dset@3.1.4: {}
 
+  dts-resolver@3.0.0: {}
+
   dunder-proto@1.0.1:
     dependencies:
       call-bind-apply-helpers: 1.0.2
@@ -12936,6 +13081,8 @@ snapshots:
   emoji-regex@10.6.0: {}
 
   emoji-regex@8.0.0: {}
+
+  empathic@2.1.0: {}
 
   encodeurl@2.0.3: {}
 
@@ -13535,6 +13682,8 @@ snapshots:
   ignore@7.0.17: {}
 
   immer@11.2.14: {}
+
+  import-without-cache@0.4.1: {}
 
   impound@1.2.1(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.3)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)):
     dependencies:
@@ -15041,6 +15190,19 @@ snapshots:
 
   reusify@1.1.0: {}
 
+  rolldown-plugin-dts@0.30.4(rolldown@1.3.4)(typescript@6.0.3):
+    dependencies:
+      dts-resolver: 3.0.0
+      get-tsconfig: 5.0.0-beta.6
+      obug: 3.0.0
+      rolldown: 1.3.4
+      yuku: 0.30.0
+    optionalDependencies:
+      typescript: 6.0.3
+    transitivePeerDependencies:
+      - '@yuku-toolchain/wasm'
+      - oxc-resolver
+
   rolldown-string@0.3.1(rolldown@1.3.4):
     dependencies:
       magic-string: 1.4.5
@@ -15554,6 +15716,33 @@ snapshots:
 
   trough@2.2.0: {}
 
+  tsdown@0.23.8(tsx@4.23.15)(typescript@6.0.3):
+    dependencies:
+      cac: 7.1.1
+      defu: 6.1.7
+      empathic: 2.1.0
+      hookable: 6.1.2
+      import-without-cache: 0.4.1
+      obug: 3.0.0
+      picomatch: 4.0.7
+      rolldown: 1.3.4
+      rolldown-plugin-dts: 0.30.4(rolldown@1.3.4)(typescript@6.0.3)
+      tinyexec: 1.4.0
+      tinyglobby: 0.2.17
+      tinyps: 0.5.2
+      unconfig-core: 7.5.0
+      verkit: 0.5.0
+    optionalDependencies:
+      tsx: 4.23.15
+      typescript: 6.0.3
+    transitivePeerDependencies:
+      - '@volar/typescript'
+      - '@vue/language-core'
+      - '@yuku-toolchain/wasm'
+      - oxc-resolver
+      - tsrs
+      - vue-tsc
+
   tslib@2.9.1: {}
 
   tsx@4.23.15:
@@ -15586,6 +15775,11 @@ snapshots:
   uint8array-extras@1.6.0: {}
 
   ultrahtml@1.7.0: {}
+
+  unconfig-core@7.5.0:
+    dependencies:
+      '@quansync/fs': 1.1.0
+      quansync: 1.0.0
 
   uncrypto@0.1.3: {}
 
@@ -16125,6 +16319,15 @@ snapshots:
       '@speed-highlight/core': 1.2.24
       cookie-es: 3.1.1
       youch-core: 0.3.3
+
+  yuku@0.30.0:
+    optionalDependencies:
+      '@yuku-toolchain/darwin-arm64': 0.30.0
+      '@yuku-toolchain/darwin-x64': 0.30.0
+      '@yuku-toolchain/linux-arm64': 0.30.0
+      '@yuku-toolchain/linux-x64': 0.30.0
+      '@yuku-toolchain/win32-arm64': 0.30.0
+      '@yuku-toolchain/win32-x64': 0.30.0
 
   zimmerframe@1.1.5: {}
 

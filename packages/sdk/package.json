@@ -60,9 +60,9 @@
     "!src/**/*.test.ts"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsdown",
     "prepack": "pnpm run build",
-    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "dev": "tsdown --watch",
     "typecheck": "tsc -p .",
     "test": "vitest run"
   },
@@ -110,6 +110,7 @@
     "solid-js": "^2.0.4",
     "solid-js-1": "npm:solid-js@^1.9.20",
     "svelte": "^5.60.2",
+    "tsdown": "^0.23.8",
     "vue": "^3.5.47",
     "vue-router": "^5.6.1"
   }
