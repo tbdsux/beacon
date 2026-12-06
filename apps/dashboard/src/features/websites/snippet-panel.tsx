@@ -141,7 +141,14 @@ const beacon = createBeaconServer({
 });
 
 await beacon.track("purchase", { amount: 49 });`;
-  const queue = `<script>window.beacon=window.beacon||{q:[],track(...a){this.q.push(["track",...a])},identify(...a){this.q.push(["identify",...a])},page(...a){this.q.push(["page",...a])}}</script>`;
+  const queue = `<script>
+  window.beacon = window.beacon || {
+    q: [],
+    track(...a) { this.q.push(["track", ...a]); },
+    identify(...a) { this.q.push(["identify", ...a]); },
+    page(...a) { this.q.push(["page", ...a]); },
+  };
+</script>`;
   const serverEvent = `await fetch("${endpoint}", {
   method: "POST",
   headers: {
