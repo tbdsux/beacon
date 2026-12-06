@@ -112,13 +112,14 @@ services:
       - -c
       - |
         for d in apps/* packages/* infra/*; do
+          [ "$$d" = apps/docs ] && continue
           if [ -f "$$d/package.json" ] && ! mountpoint -q "$$d/node_modules"; then
             echo "Add a $$d/node_modules volume to x-node-volumes in docker-compose.dev.yml" >&2
             exit 1
           fi
         done
-        # examples/* run on the host against the published ingest port, so they get no volumes.
-        pnpm install --frozen-lockfile --filter '!./examples/*'
+        # examples/* and apps/docs run on the host, so they get no volumes.
+        pnpm install --frozen-lockfile --filter '!./examples/*' --filter '!./apps/docs'
 
   migrate:
     <<: *node-app

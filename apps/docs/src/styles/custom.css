@@ -1,0 +1,20 @@
+/* Beacon's brand green, from the dashboard's logo. */
+:root {
+  --sl-font: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --sl-font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --sl-color-accent-low: #1a2e19;
+  --sl-color-accent: #569d51;
+  --sl-color-accent-high: #c6e3c3;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #d6ead4;
+  --sl-color-accent: #3f7a3b;
+  --sl-color-accent-high: #1f3d1d;
+}
+
+/* Screenshots get a frame so their light background doesn't blend into the page. */
+.sl-markdown-content img {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+}

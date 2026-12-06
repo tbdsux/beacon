@@ -1,0 +1,175 @@
+---
+// Replaces Starlight's hero, which only the home page uses.
+import { LinkButton } from "@astrojs/starlight/components";
+
+const { data } = Astro.locals.starlightRoute.entry;
+const { title = data.title, tagline, actions = [] } = data.hero ?? {};
+---
+
+<div class="hero">
+  <svg class="signal" viewBox="-300 -300 600 600" aria-hidden="true">
+    <circle r="78"></circle>
+    <circle r="138"></circle>
+    <circle r="206"></circle>
+    <circle r="284"></circle>
+    <circle class="pulse" r="78"></circle>
+    <!-- Visitors on the rings, like events arriving. -->
+    <g class="blips">
+      <circle cx="105.7" cy="-88.7" r="5" opacity="0.9"></circle>
+      <circle cx="-193.6" cy="-70.5" r="5" opacity="0.6"></circle>
+      <circle cx="118.2" cy="168.7" r="5" opacity="0.7"></circle>
+      <circle cx="73.5" cy="-274.3" r="4" opacity="0.35"></circle>
+      <circle cx="-245.9" cy="142" r="4" opacity="0.45"></circle>
+    </g>
+    <!-- The Beacon mark, from public/favicon.svg. -->
+    <g transform="scale(2.6) translate(-12 -12)">
+      <rect class="mark-bg" width="24" height="24" rx="6"></rect>
+      <g
+        transform="translate(12 12) scale(.78) translate(-12 -12)"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2"
+        stroke-linecap="round"
+      >
+        <circle cx="12" cy="12" r="2.25" fill="#fff" stroke="none"></circle>
+        <path
+          d="M16.96 9c.66.87 1.04 1.9 1.04 3s-.38 2.13-1.04 3M7.04 9C6.38 9.87 6 10.9 6 12s.38 2.13 1.04 3"
+        ></path>
+        <path
+          d="M20.32 7C21.38 8.43 22 10.15 22 12s-.62 3.57-1.68 5M3.68 7C2.62 8.43 2 10.15 2 12s.62 3.57 1.68 5"
+        ></path>
+      </g>
+    </g>
+  </svg>
+  <div class="copy">
+    <h1 id="_top" data-page-title set:html={title} />
+    {tagline && <p class="tagline" set:html={tagline} />}
+    {
+      actions.length > 0 && (
+        <div class="actions">
+          {actions.map(({ link, text, variant }) => (
+            <LinkButton href={link} variant={variant}>
+              {text}
+            </LinkButton>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</div>
+
+<style>
+  .hero {
+    position: relative;
+    display: grid;
+    align-items: center;
+    padding-block: 2rem 1rem;
+  }
+
+  .copy {
+    position: relative;
+    max-width: 38rem;
+  }
+
+  h1 {
+    font-size: clamp(2.5rem, 1.6rem + 4vw, 4.5rem);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+    color: var(--sl-color-white);
+    text-wrap: balance;
+  }
+
+  .tagline {
+    margin-top: 1.5rem;
+    max-width: 34rem;
+    font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+    line-height: 1.55;
+    color: var(--sl-color-gray-2);
+    text-wrap: pretty;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    align-items: center;
+    margin-top: 2.25rem;
+  }
+
+  .signal {
+    width: 14rem;
+    margin-bottom: 1rem;
+    overflow: visible;
+  }
+
+  .signal > circle {
+    fill: none;
+    stroke: var(--sl-color-accent);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* Rings fade with distance, like a signal. */
+  .signal > circle:nth-of-type(1) {
+    stroke-opacity: 0.5;
+  }
+  .signal > circle:nth-of-type(2) {
+    stroke-opacity: 0.32;
+  }
+  .signal > circle:nth-of-type(3) {
+    stroke-opacity: 0.2;
+  }
+  .signal > circle:nth-of-type(4) {
+    stroke-opacity: 0.1;
+  }
+
+  .signal .mark-bg,
+  .signal .blips {
+    fill: var(--sl-color-accent);
+  }
+
+  .signal .pulse {
+    stroke-width: 2;
+    transform-box: fill-box;
+    transform-origin: center;
+    /* Three pulses on load, then still. */
+    animation: pulse 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) 0.4s 3 both;
+  }
+
+  @keyframes pulse {
+    from {
+      transform: scale(1);
+      stroke-opacity: 0.7;
+    }
+    to {
+      transform: scale(3.6);
+      stroke-opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .signal .pulse {
+      animation: none;
+      stroke-opacity: 0;
+    }
+  }
+
+  @media (min-width: 50rem) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 28rem;
+      padding-block: 4rem 3rem;
+    }
+
+    /* On wide screens the rings sit behind the headline's right side and run off past it. */
+    .signal {
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-end: -4rem;
+      width: 34rem;
+      margin: 0;
+      translate: 0 -50%;
+    }
+  }
+</style>

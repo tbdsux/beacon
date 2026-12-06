@@ -6,6 +6,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["-C", "apps/dashboard", "exec", "vite", "dev", "--port", "3100"],
       "port": 3100
+    },
+    {
+      "name": "docs",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["-C", "apps/docs", "exec", "astro", "dev", "--port", "4321"],
+      "port": 4321
     }
   ]
 }

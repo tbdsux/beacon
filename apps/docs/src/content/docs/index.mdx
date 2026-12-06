@@ -1,0 +1,22 @@
+---
+title: Beacon documentation
+description: Self-hosted, privacy-friendly web analytics. Run Beacon, add it to your sites, and read the dashboard.
+# Replaces Starlight's "<title> | <site title>", which would repeat "Beacon".
+head:
+  - tag: title
+    content: Beacon documentation
+template: splash
+hero:
+  title: Self-hosted, privacy-friendly web analytics
+  tagline: Beacon counts visitors without setting cookies or storing IP addresses, and keeps every event in your own Postgres and ClickHouse. These docs cover running it, adding it to your sites, and reading the dashboard.
+  actions:
+    - text: Install Beacon
+      link: /getting-started/self-hosting/
+    - text: Add tracking to a site
+      link: /tracking/script/
+      variant: minimal
+---
+
+import Home from "../../components/home.astro";
+
+<Home />
