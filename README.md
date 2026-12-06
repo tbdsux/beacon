@@ -126,10 +126,10 @@ pnpm --filter @beacon/db-postgres db:generate
 - **App:** push a `vX.Y.Z` tag. [`release.yml`](.github/workflows/release.yml) builds the four
   images and pushes them to GHCR. The apps share one version because they share the schema.
 - **SDK:** bump `version` in [`packages/sdk/package.json`](packages/sdk/package.json), tag
-  `sdk-vX.Y.Z`, then publish:
+  `sdk-vX.Y.Z`, then publish (`prepack` builds `dist` first):
 
   ```bash
-  pnpm --filter @tbdhdev/beacon-sdk build && pnpm --filter @tbdhdev/beacon-sdk publish --access public
+  pnpm --filter @tbdhdev/beacon-sdk publish --access public
   ```
 
 ## License
