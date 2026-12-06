@@ -35,11 +35,12 @@ browser / server ──► nginx ──► /x/*  ingest (Go) ──► ClickHous
 
 You need Docker with Compose.
 
-1. Copy the env file and set the secrets: `POSTGRES_PASSWORD`, `CLICKHOUSE_PASSWORD`,
-   `REDIS_PASSWORD`, `AUTH_SECRET`, `INGEST_SECRET` and `APP_URL`. Each one is documented in
-   [`.env.example`](.env.example).
+1. Check out the latest release (tags are `vX.Y.Z`), copy the env file and set the secrets:
+   `POSTGRES_PASSWORD`, `CLICKHOUSE_PASSWORD`, `REDIS_PASSWORD`, `AUTH_SECRET`, `INGEST_SECRET`
+   and `APP_URL`. Each one is documented in [`.env.example`](.env.example).
 
    ```bash
+   git checkout v0.1.0
    cp .env.example .env
    ```
 
@@ -71,6 +72,12 @@ infra/scripts/restore.sh backups/<timestamp>
 ```
 
 `restore.sh` replaces all data in the stack.
+
+**Upgrading:** back up, `git checkout` the new tag, then `docker compose up -d --build`.
+
+**Prebuilt images:** each release also publishes the dashboard, ingest, worker and migrate
+images as `ghcr.io/tbdsux/beacon-<app>` (amd64), tagged `X.Y.Z`, `X.Y` and `latest`. The
+Compose file still builds from source.
 
 ## Development
 
@@ -113,6 +120,17 @@ Postgres migrations are generated from the Drizzle schema. Don't edit them by ha
 ```bash
 pnpm --filter @beacon/db-postgres db:generate
 ```
+
+### Releasing
+
+- **App:** push a `vX.Y.Z` tag. [`release.yml`](.github/workflows/release.yml) builds the four
+  images and pushes them to GHCR. The apps share one version because they share the schema.
+- **SDK:** bump `version` in [`packages/sdk/package.json`](packages/sdk/package.json), tag
+  `sdk-vX.Y.Z`, then publish:
+
+  ```bash
+  pnpm --filter @tbdhdev/beacon-sdk build && pnpm --filter @tbdhdev/beacon-sdk publish --access public
+  ```
 
 ## License
 

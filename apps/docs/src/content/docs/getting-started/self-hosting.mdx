@@ -12,11 +12,13 @@ Postgres, ClickHouse and Redis. You need a server with Docker and Compose.
 
 <Steps>
 
-1. Get the code and copy the env file.
+1. Get the code at the latest release and copy the env file. Releases are tagged `vX.Y.Z`
+   and listed on the [tags page](https://github.com/tbdsux/beacon/tags).
 
    ```bash
    git clone https://github.com/tbdsux/beacon.git
    cd beacon
+   git checkout v0.1.0
    cp .env.example .env
    ```
 
@@ -29,7 +31,8 @@ Postgres, ClickHouse and Redis. You need a server with Docker and Compose.
 
    Every variable is described in [Environment variables](/reference/environment/).
 
-3. Start the stack. Every `up` runs the database migrations before the apps start.
+3. Start the stack. Compose builds the images from the checked-out code, and every `up` runs
+   the database migrations before the apps start.
 
    ```bash
    docker compose up -d
@@ -50,12 +53,32 @@ load balancer), enable the trusted-proxy block in
 
 ## Upgrading
 
-Pull the new code and rebuild. Migrations run on start.
+[Back up](#backups) first: before 1.0, a minor release (0.1 to 0.2) can include breaking
+changes. Then check out the new release and rebuild. Migrations run on start.
 
 ```bash
-git pull
+git fetch --tags
+git checkout v0.2.0
 docker compose up -d --build
 ```
+
+## Prebuilt images
+
+Every release also publishes the app images to the GitHub Container Registry, for running
+Beacon without this Compose file:
+
+| Image                             | Runs                                                 |
+| --------------------------------- | ---------------------------------------------------- |
+| `ghcr.io/tbdsux/beacon-dashboard` | The dashboard and its API                            |
+| `ghcr.io/tbdsux/beacon-ingest`    | The ingest service and the tracker script            |
+| `ghcr.io/tbdsux/beacon-worker`    | Background jobs: exports, digests, alerts, retention |
+| `ghcr.io/tbdsux/beacon-migrate`   | One-shot Postgres and ClickHouse migrations          |
+
+Each is tagged with the exact version (`0.1.0`), its minor line (`0.1`) and `latest`, for
+`linux/amd64` only. Run all four at the same version, let `beacon-migrate` finish before the
+others start, and give each the environment that `docker-compose.yml` sets for it. A proxy in
+front must send `INGEST_PREFIX` paths to ingest and the rest to the dashboard, as
+`infra/nginx/templates/beacon-locations.inc.template` does.
 
 ## GeoIP
 
