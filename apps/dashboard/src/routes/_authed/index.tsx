@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CreateWebsiteDialog } from "@/features/websites/create-website-dialog";
+import { WebsiteSparkline } from "@/features/websites/website-sparkline";
 import { formatNumber } from "@/lib/format";
 import { orpc } from "@/lib/orpc-client";
 
@@ -82,6 +83,7 @@ function WebsitesPage() {
                     </div>
                   </div>
                 </div>
+                <WebsiteSparkline websiteId={site.id} />
               </CardContent>
             </Card>
           </Link>
