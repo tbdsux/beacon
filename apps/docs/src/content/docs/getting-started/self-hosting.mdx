@@ -44,12 +44,191 @@ Postgres, ClickHouse and Redis. You need a server with Docker and Compose.
 
 ## HTTPS
 
-Nginx serves plain HTTP on `HTTP_PORT` (default `80`). To serve HTTPS from the same container,
-follow the steps at the top of `infra/nginx/tls.conf.template`.
+Beacon's Nginx serves plain HTTP on `HTTP_PORT` (default `80`). Add HTTPS in one of three ways:
 
-If a proxy or tunnel in front of Beacon already terminates TLS (Cloudflare Tunnel, Caddy, a
-load balancer), enable the trusted-proxy block in
-`infra/nginx/templates/00-beacon-http.conf.template` so visitor IPs come from the right header.
+- **Nothing else on the server uses ports 80 and 443:** Beacon's Nginx serves HTTPS itself, as
+  in [Serve HTTPS from Beacon's Nginx](#serve-https-from-beacons-nginx).
+- **Nginx on the server already serves other sites:** keep it in front, as in
+  [Behind Nginx on the same server](#behind-nginx-on-the-same-server).
+- **A tunnel or proxy elsewhere terminates TLS** (Cloudflare Tunnel, a load balancer): enable
+  the trusted-proxy block in `infra/nginx/templates/00-beacon-http.conf.template` so visitor
+  IPs come from the right header.
+
+The examples use the domain `analytics.example.com` and a checkout in `/srv/beacon`; replace
+both with yours.
+
+### Serve HTTPS from Beacon's Nginx
+
+<Steps>
+
+1. With the stack running, get a certificate with certbot. Its standalone mode needs port 80
+   for a moment, so the hooks stop Beacon's Nginx, copy the new files into `certs/`, then
+   start it again. Certbot keeps the hooks for every renewal: about 10 seconds of downtime
+   every 60 days.
+
+   ```bash
+   mkdir -p /srv/beacon/certs
+   sudo certbot certonly --standalone -d analytics.example.com \
+     --pre-hook "docker compose -f /srv/beacon/docker-compose.yml stop nginx" \
+     --deploy-hook "cp -L /etc/letsencrypt/live/analytics.example.com/fullchain.pem /etc/letsencrypt/live/analytics.example.com/privkey.pem /srv/beacon/certs/" \
+     --post-hook "docker compose -f /srv/beacon/docker-compose.yml start nginx"
+   ```
+
+   `cp -L` copies the files themselves: the links in `/etc/letsencrypt/live` point to paths
+   the container cannot see.
+
+2. Turn on the HTTPS server:
+
+   ```bash
+   cp infra/nginx/tls.conf.template infra/nginx/templates/
+   ```
+
+   Then mount the certificates: in `docker-compose.yml`, uncomment the certs volume of the
+   `nginx` service.
+
+   ```yaml
+   volumes:
+     - ./infra/nginx/templates:/etc/nginx/templates:ro
+     # HTTPS: see infra/nginx/tls.conf.template.
+     - ./certs:/etc/nginx/certs:ro
+   ```
+
+3. Set `APP_URL=https://analytics.example.com` in `.env` and recreate the changed containers.
+   Plain HTTP now redirects to HTTPS.
+
+   ```bash
+   docker compose up -d
+   ```
+
+4. Check that renewals will work. A dry run also runs the stop and start hooks.
+
+   ```bash
+   sudo certbot renew --dry-run
+   ```
+
+</Steps>
+
+## Behind Nginx on the same server
+
+If the server already runs Nginx on ports 80 and 443 for other sites, keep it in front and run
+Beacon's Nginx on a local port behind it, like any other Compose project. The host Nginx handles
+TLS and picks the site by domain; Beacon's Nginx still sends `INGEST_PREFIX` paths to ingest and
+the rest to the dashboard. The extra hop stays on the server and adds well under a millisecond.
+
+```text
+internet ─► host Nginx (:80, :443, TLS for every domain)
+              ├─ app.example.com       ─► another project's container
+              └─ analytics.example.com ─► 127.0.0.1:8081, Beacon's Nginx
+                                             ├─ /x/* ─► ingest
+                                             └─ /*   ─► dashboard
+```
+
+<Steps>
+
+1. Bind Beacon's Nginx to local ports in `.env`, so it leaves 80 and 443 free and only the
+   server itself can reach it. Then start the stack with `docker compose up -d`.
+
+   ```
+   HTTP_PORT=127.0.0.1:8081
+   HTTPS_PORT=127.0.0.1:8443
+   APP_URL=https://analytics.example.com
+   ```
+
+2. Get a certificate the way you do for your other sites, for example:
+
+   ```bash
+   sudo certbot certonly --nginx -d analytics.example.com
+   ```
+
+   Then add a site to the host Nginx that forwards the domain to that port, here as
+   `/etc/nginx/sites-available/beacon` (`/etc/nginx/conf.d/beacon.conf` on distributions
+   without `sites-available`):
+
+   ```nginx
+   upstream beacon {
+     server 127.0.0.1:8081;
+     # Reuses connections instead of opening one per request.
+     keepalive 16;
+   }
+
+   server {
+     listen 80;
+     server_name analytics.example.com;
+     # 308 keeps the body of POST requests, such as tracking events.
+     return 308 https://$host$request_uri;
+   }
+
+   server {
+     listen 443 ssl;
+     server_name analytics.example.com;
+     ssl_certificate /etc/letsencrypt/live/analytics.example.com/fullchain.pem;
+     ssl_certificate_key /etc/letsencrypt/live/analytics.example.com/privkey.pem;
+
+     location / {
+       proxy_pass http://beacon;
+       proxy_http_version 1.1;
+       proxy_set_header Connection "";
+       proxy_set_header Host $host;
+       proxy_set_header X-Forwarded-For $remote_addr;
+       proxy_set_header X-Forwarded-Proto $scheme;
+     }
+   }
+   ```
+
+   Enable it and reload:
+
+   ```bash
+   sudo ln -s /etc/nginx/sites-available/beacon /etc/nginx/sites-enabled/
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+3. Trust the host Nginx, so visitor IPs survive the extra hop. Its requests reach Beacon's
+   Nginx from the gateway of the Compose network, which this prints, for example
+   `172.18.0.1`:
+
+   ```bash
+   docker network inspect beacon_default -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}'
+   ```
+
+   Uncomment the trusted-proxy block in `infra/nginx/templates/00-beacon-http.conf.template`
+   and put that address in both places:
+
+   ```nginx
+   set_real_ip_from 172.18.0.1;
+   real_ip_header X-Forwarded-For;
+   real_ip_recursive on;
+   geo $realip_remote_addr $beacon_trusted_proxy {
+     default 0;
+     172.18.0.1 1;
+   }
+   ```
+
+   Then apply it:
+
+   ```bash
+   docker compose restart nginx
+   ```
+
+4. Open the dashboard, then check the log:
+
+   ```bash
+   docker compose logs nginx --tail 5
+   ```
+
+   Lines should start with your own address, not the gateway's:
+
+   ```text
+   nginx-1  | 203.0.113.7 - - [06/Dec/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 ...
+   ```
+
+</Steps>
+
+<Aside type="caution">
+  Without step 3, every visitor arrives from the gateway: they count as one visitor, have no
+  location and share one rate limit. Trusting the gateway is safe only while step 1 binds the
+  ports to `127.0.0.1`, since anyone reaching Beacon's Nginx directly would also arrive from it.
+  `docker compose down` can recreate the network with a new gateway, so check it again after.
+</Aside>
 
 ## Upgrading
 
