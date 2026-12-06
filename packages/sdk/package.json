@@ -1,7 +1,7 @@
 {
   "name": "@beacon/sdk",
   "version": "0.1.0",
-  "description": "Cookieless Beacon analytics for frameworks: React, Next.js, Vue, Nuxt, SvelteKit, Solid, SolidStart, Astro and TanStack Router/Start.",
+  "description": "Privacy-friendly Beacon analytics for frameworks: React, Next.js, Vue, Nuxt, SvelteKit, Solid, SolidStart, Astro and TanStack Router/Start.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
