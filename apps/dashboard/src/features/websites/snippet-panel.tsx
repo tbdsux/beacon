@@ -1,4 +1,5 @@
 import beaconTypes from "@beacon/tracker/beacon.d.ts?raw";
+import { useState } from "react";
 import {
   Card,
   CardContent,
@@ -6,6 +7,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CopyBlock } from "./copy-block";
 
@@ -28,8 +36,113 @@ export function SnippetPanel({ website }: { website: SnippetWebsite }) {
     website.trackWebVitals && 'data-web-vitals="true"',
   ].filter(Boolean);
   const script = `<script defer src="${base}/${website.tracker.scriptName}"\n  ${attrs.join("\n  ")}></script>`;
+  const endpoint = `${base}/${website.tracker.eventPath}`;
+  const options = Object.entries({
+    websiteId: website.id,
+    endpoint,
+    outbound: website.trackOutbound,
+    downloads: website.trackDownloads,
+    webVitals: website.trackWebVitals,
+  }).filter(([, value]) => value);
+  // The SDK options as an object literal whose closing brace sits at `indent`.
+  const config = (indent: string, extra: string[] = []) =>
+    `{\n${[...options.map(([k, v]) => `${k}: ${JSON.stringify(v)}`), ...extra]
+      .map((line) => `${indent}  ${line},`)
+      .join("\n")}\n${indent}}`;
+  const props = options
+    .map(([k, v]) => `\n  ${v === true ? k : `${k}="${v}"`}`)
+    .join("");
+  const sdk = {
+    js: {
+      label: "React, Svelte & others",
+      code: `// Once, in code that runs in the browser (e.g. main.ts)
+import { init } from "@tbdhdev/beacon-sdk";
+
+init(${config("")});`,
+    },
+    next: {
+      label: "Next.js",
+      code: `// app/layout.tsx: render once in the root layout's <body>
+import { Beacon } from "@tbdhdev/beacon-sdk/react";
+
+<Beacon${props}
+/>`,
+    },
+    tanstack: {
+      label: "TanStack Router & Start",
+      code: `// src/router.tsx
+import { initBeacon } from "@tbdhdev/beacon-sdk/tanstack-router";
+
+export function getRouter() {
+  const router = createRouter({ routeTree });
+
+  initBeacon(router, ${config("  ")});
+
+  return router;
+}`,
+    },
+    vue: {
+      label: "Vue",
+      code: `// main.ts
+import { beacon } from "@tbdhdev/beacon-sdk/vue";
+
+createApp(App)
+  .use(router)
+  .use(beacon, ${config("  ", ["router"])})
+  .mount("#app");`,
+    },
+    nuxt: {
+      label: "Nuxt",
+      code: `// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ["@tbdhdev/beacon-sdk/nuxt"],
+  beacon: ${config("  ")},
+});`,
+    },
+    sveltekit: {
+      label: "SvelteKit",
+      code: `<!-- src/routes/+layout.svelte -->
+<script lang="ts">
+  import { initBeacon } from "@tbdhdev/beacon-sdk/sveltekit";
+
+  let { children } = $props();
+
+  initBeacon(${config("  ")});
+</script>
+
+{@render children()}`,
+    },
+    solid: {
+      label: "Solid & SolidStart",
+      code: `// Render once inside the router's root layout (src/app.tsx in SolidStart)
+import { Beacon } from "@tbdhdev/beacon-sdk/solid";
+
+<Beacon${props}
+/>`,
+    },
+    astro: {
+      label: "Astro",
+      code: `// astro.config.mjs
+import beacon from "@tbdhdev/beacon-sdk/astro";
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  integrations: [beacon(${config("  ")})],
+});`,
+    },
+  };
+  const [framework, setFramework] = useState<keyof typeof sdk>("js");
+  const serverSdk = `import { createBeaconServer } from "@tbdhdev/beacon-sdk/server";
+
+const beacon = createBeaconServer({
+  websiteId: "${website.id}",
+  endpoint: "${endpoint}",
+  apiKey: process.env.BEACON_API_KEY!,
+});
+
+await beacon.track("purchase", { amount: 49 });`;
   const queue = `<script>window.beacon=window.beacon||{q:[],track(...a){this.q.push(["track",...a])},identify(...a){this.q.push(["identify",...a])},page(...a){this.q.push(["page",...a])}}</script>`;
-  const serverEvent = `await fetch("${base}/${website.tracker.eventPath}", {
+  const serverEvent = `await fetch("${endpoint}", {
   method: "POST",
   headers: {
     Authorization: \`Bearer \${process.env.BEACON_API_KEY}\`,
@@ -45,7 +158,7 @@ export function SnippetPanel({ website }: { website: SnippetWebsite }) {
     user_agent: req.headers["user-agent"],
   }),
 });`;
-  const curl = `curl -X POST "${base}/${website.tracker.eventPath}" \\
+  const curl = `curl -X POST "${endpoint}" \\
   -H "Authorization: Bearer $BEACON_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"website":"${website.id}","type":"event","name":"purchase","props":{"amount":49}}'`;
@@ -60,14 +173,15 @@ export function SnippetPanel({ website }: { website: SnippetWebsite }) {
         <CardTitle>Tracking code</CardTitle>
         <CardDescription>
           Paste the script into the{" "}
-          <code className="font-mono">&lt;head&gt;</code> of every page. No
-          cookies, no npm install.
+          <code className="font-mono">&lt;head&gt;</code> of every page, or
+          install the npm package in a framework app. No cookies.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="script">
           <TabsList className="flex-wrap">
             <TabsTrigger value="script">Script</TabsTrigger>
+            <TabsTrigger value="npm">npm package</TabsTrigger>
             <TabsTrigger value="events">Custom events</TabsTrigger>
             <TabsTrigger value="types">TypeScript</TabsTrigger>
             <TabsTrigger value="server">Server & CI</TabsTrigger>
@@ -97,6 +211,39 @@ export function SnippetPanel({ website }: { website: SnippetWebsite }) {
               it).
             </p>
           </TabsContent>
+          <TabsContent value="npm" className="grid gap-3 pt-2">
+            <CopyBlock
+              label="install command"
+              code="npm install @tbdhdev/beacon-sdk"
+            />
+            <Select
+              value={framework}
+              onValueChange={(v) => setFramework(v as keyof typeof sdk)}
+            >
+              <SelectTrigger className="w-full sm:w-64" aria-label="Framework">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(sdk).map(([value, { label }]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <CopyBlock
+              label={`${sdk[framework].label} setup`}
+              code={sdk[framework].code}
+            />
+            <p className="text-muted-foreground text-sm">
+              For custom events, import <code className="font-mono">track</code>
+              , <code className="font-mono">identify</code> and{" "}
+              <code className="font-mono">page</code> from{" "}
+              <code className="font-mono">@tbdhdev/beacon-sdk</code>. They take
+              the same arguments as{" "}
+              <code className="font-mono">window.beacon</code>.
+            </p>
+          </TabsContent>
           <TabsContent value="events" className="grid gap-3 pt-2">
             <CopyBlock
               label="JavaScript API"
@@ -119,6 +266,7 @@ export function SnippetPanel({ website }: { website: SnippetWebsite }) {
               Server-side events and deploy markers need an API key from
               Settings → API keys.
             </p>
+            <CopyBlock label="Node SDK example" code={serverSdk} />
             <CopyBlock label="fetch example" code={serverEvent} />
             <CopyBlock label="curl example" code={curl} />
             <CopyBlock label="deploy annotation" code={annotate} />

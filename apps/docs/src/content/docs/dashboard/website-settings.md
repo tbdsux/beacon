@@ -10,13 +10,15 @@ A website's **Settings** tab is for its admins. It has two halves: **Install & s
 
 ## Tracking code
 
-The tracking code card has four tabs:
+The tracking code card has five tabs:
 
 - **Script:** the [script tag](/tracking/script/) to paste into your pages, the optional queue
   stub, and the link that [excludes your own visits](/tracking/privacy/#excluding-your-own-visits).
+- **npm package:** the install command and the [SDK](/tracking/sdk/) setup for your framework,
+  filled in with this website's id, event URL and tracking options.
 - **Custom events:** examples of `beacon.track()` and `data-beacon-event`.
 - **TypeScript:** `beacon.d.ts`, for autocomplete on `window.beacon`.
-- **Server & CI:** `fetch` and `curl` examples for [server-side events](/tracking/server/) and
+- **Server & CI:** SDK, `fetch` and `curl` examples for [server-side events](/tracking/server/) and
   deploy [annotations](/reference/http-api/#add-an-annotation).
 
 ## Public dashboard and badge
