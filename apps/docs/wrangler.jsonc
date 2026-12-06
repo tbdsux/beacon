@@ -1,0 +1,11 @@
+// Deploys the static build in dist/ as a Cloudflare Worker with static assets (no Worker code).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "beacon-docs",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Astro writes dist/404.html.
+    "not_found_handling": "404-page",
+  },
+}

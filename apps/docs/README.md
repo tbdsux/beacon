@@ -6,7 +6,13 @@ are Markdown and MDX files in `src/content/docs`; the sidebar is in `astro.confi
 ```bash
 pnpm --filter @beacon/docs dev      # http://localhost:4321
 pnpm --filter @beacon/docs build    # static site in dist/
+pnpm --filter @beacon/docs deploy   # build, then upload dist/ to Cloudflare
 ```
+
+`deploy` publishes the site as the `beacon-docs` Worker with static assets (see
+`wrangler.jsonc`). Sign in once with `pnpm --filter @beacon/docs exec wrangler login`, or set
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in CI. Attach a custom domain in the
+Cloudflare dashboard under the Worker's **Settings → Domains & Routes**.
 
 ## Screenshots
 

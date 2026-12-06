@@ -6,6 +6,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "deploy": "astro build && wrangler deploy",
     "screenshots": "node --env-file-if-exists=.env scripts/screenshots.ts"
   },
   "dependencies": {
@@ -15,6 +16,7 @@
     "astro": "^7.4.14"
   },
   "devDependencies": {
-    "playwright-core": "^1.65.2"
+    "playwright-core": "^1.65.2",
+    "wrangler": "^4.171.0"
   }
 }
