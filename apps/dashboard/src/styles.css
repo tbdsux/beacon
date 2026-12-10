@@ -6,6 +6,8 @@
 
 /* Theme: Huemint 171b1e-d4dad6-569d51-cb2e32 (charcoal, gray-green, green + red accents) */
 :root {
+  /* Native controls (date picker icons, scrollbars) follow the theme, not the OS. */
+  color-scheme: light;
   --radius: 0.5rem;
   --background: #eef1ef;
   --foreground: #171b1e;
@@ -46,6 +48,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: #171b1e;
   --foreground: #d4dad6;
   /* Huemint's panels: the background under a 4% white overlay. */
