@@ -5,6 +5,7 @@ import {
   AreaChart,
   CartesianGrid,
   Line,
+  type MouseHandlerDataParam,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -16,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/format";
 import { orpc } from "@/lib/orpc-client";
 import { AddAnnotationDialog } from "./add-annotation-dialog";
+import { todayIn } from "./date-range";
 import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
 
 const LABELS = {
@@ -25,7 +27,8 @@ const LABELS = {
 } as const;
 
 export function TimeseriesChart({ canManage }: { canManage: boolean }) {
-  const { queryInput, previousRange, search, timeZone } = useAnalyticsFilters();
+  const { queryInput, previousRange, search, timeZone, setRange } =
+    useAnalyticsFilters();
   const current = useQuery(
     orpc.analytics.timeseries.queryOptions({ input: queryInput }),
   );
@@ -92,6 +95,31 @@ export function TimeseriesChart({ canManage }: { canManage: boolean }) {
       timeZone: "UTC",
     });
 
+  // Clicking a bucket narrows the range to its day, or to its month on a monthly chart.
+  const drillDown = ({ activeLabel }: MouseHandlerDataParam) => {
+    if (typeof activeLabel !== "string") {
+      return;
+    }
+
+    const from = activeLabel.slice(0, 10);
+
+    if (current.data?.granularity !== "month") {
+      setRange("custom", { from, to: from });
+
+      return;
+    }
+
+    // Day 0 of the next month is this month's last day; a running month stops at today.
+    const end = new Date(
+      Date.UTC(Number(from.slice(0, 4)), Number(from.slice(5, 7)), 0),
+    )
+      .toISOString()
+      .slice(0, 10);
+    const today = todayIn(timeZone);
+
+    setRange("custom", { from, to: end < today ? end : today });
+  };
+
   return (
     <div className="px-2 pt-4 pb-3 @5xl:px-3">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-3">
@@ -113,7 +141,15 @@ export function TimeseriesChart({ canManage }: { canManage: boolean }) {
           )
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ left: 0, right: 12, top: 8 }}>
+            <AreaChart
+              data={data}
+              margin={{ left: 0, right: 12, top: 8 }}
+              onClick={drillDown}
+              // Focus makes Recharts activate the first point for keyboard users, so a mouse focus
+              // would turn a click outside the plot into a drill-down into the first bucket.
+              onMouseDown={(_, e) => e.preventDefault()}
+              className="cursor-pointer"
+            >
               <defs>
                 <linearGradient id="fillVisitors" x1="0" y1="0" x2="0" y2="1">
                   <stop
