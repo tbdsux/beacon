@@ -73,7 +73,11 @@ function SetupPage() {
         </form.AppField>
         <form.AppField name="password">
           {(f) => (
-            <f.PasswordField label="Password" autoComplete="new-password" />
+            <f.PasswordField
+              label="Password"
+              autoComplete="new-password"
+              strength
+            />
           )}
         </form.AppField>
         <form.AppForm>

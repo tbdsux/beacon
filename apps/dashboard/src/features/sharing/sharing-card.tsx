@@ -109,6 +109,7 @@ export function SharingCard({
                                   : "Password"
                               }
                               autoComplete="new-password"
+                              strength
                             />
                           )}
                         </form.AppField>

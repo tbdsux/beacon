@@ -1,13 +1,18 @@
 import { useId, type ChangeEvent, type ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PasswordInput } from "@/components/ui/password-input";
+import {
+  PasswordInput,
+  PasswordStrength,
+} from "@/components/ui/password-input";
 import { describedBy, FieldErrors } from "./field-errors";
 import { useFieldContext } from "./form-context";
 
 type TextFieldProps = {
   label: string;
   description?: string;
+  /** Password fields only: show a strength meter, for where a new password is chosen. */
+  strength?: boolean;
 } & Omit<
   ComponentProps<typeof Input>,
   "value" | "onChange" | "onBlur" | "name" | "id"
@@ -17,6 +22,7 @@ export function TextField({
   label,
   description,
   type,
+  strength,
   ...inputProps
 }: TextFieldProps) {
   const field = useFieldContext<string>();
@@ -47,6 +53,7 @@ export function TextField({
       ) : (
         <Input type={type} {...control} />
       )}
+      {strength && <PasswordStrength value={field.state.value} />}
       {description && (
         <p id={`${id}-description`} className="text-muted-foreground text-xs">
           {description}

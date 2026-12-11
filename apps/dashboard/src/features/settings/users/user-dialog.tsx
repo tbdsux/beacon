@@ -145,6 +145,7 @@ export function UserDialog({ user, canGrantSuperadmin, trigger }: Props) {
                 <f.PasswordField
                   label={user ? "New password (optional)" : "Password"}
                   autoComplete="new-password"
+                  strength
                 />
               )}
             </form.AppField>
