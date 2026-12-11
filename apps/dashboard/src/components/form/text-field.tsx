@@ -1,6 +1,7 @@
-import { useId, type ComponentProps } from "react";
+import { useId, type ChangeEvent, type ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { describedBy, FieldErrors } from "./field-errors";
 import { useFieldContext } from "./form-context";
 
@@ -15,29 +16,37 @@ type TextFieldProps = {
 export function TextField({
   label,
   description,
+  type,
   ...inputProps
 }: TextFieldProps) {
   const field = useFieldContext<string>();
   const errors = field.state.meta.isTouched ? field.state.meta.errors : [];
   // Unique per instance: two forms on one page may both have e.g. "currentPassword".
   const id = useId();
+  const control = {
+    id,
+    name: field.name,
+    value: field.state.value,
+    onBlur: field.handleBlur,
+    onChange: (e: ChangeEvent<HTMLInputElement>) =>
+      field.handleChange(e.target.value),
+    "aria-invalid": errors.length > 0,
+    "aria-describedby": describedBy(
+      description && `${id}-description`,
+      errors.length > 0 && `${id}-error`,
+    ),
+    ...inputProps,
+  };
 
   return (
     <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        name={field.name}
-        value={field.state.value}
-        onBlur={field.handleBlur}
-        onChange={(e) => field.handleChange(e.target.value)}
-        aria-invalid={errors.length > 0}
-        aria-describedby={describedBy(
-          description && `${id}-description`,
-          errors.length > 0 && `${id}-error`,
-        )}
-        {...inputProps}
-      />
+      {/* Password fields get a show/hide toggle. */}
+      {type === "password" ? (
+        <PasswordInput {...control} />
+      ) : (
+        <Input type={type} {...control} />
+      )}
       {description && (
         <p id={`${id}-description`} className="text-muted-foreground text-xs">
           {description}
