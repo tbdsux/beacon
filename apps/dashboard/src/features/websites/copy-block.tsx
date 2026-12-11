@@ -4,9 +4,22 @@ import {
   CodeBlockActions,
   CodeBlockContent,
   CodeBlockCopyButton,
+  CodeBlockLine,
 } from "@/components/ui/code-block";
+import { useHighlightedCode } from "@/hooks/use-highlighted-code";
 
-export function CopyBlock({ code, label }: { code: string; label: string }) {
+export function CopyBlock({
+  code,
+  label,
+  language = "",
+}: {
+  code: string;
+  label: string;
+  /** A language from lib/highlighter.tsx; anything else renders as plain text. */
+  language?: string;
+}) {
+  const lines = useHighlightedCode(code, language);
+
   return (
     <CodeBlock>
       <CodeBlockActions>
@@ -23,7 +36,11 @@ export function CopyBlock({ code, label }: { code: string; label: string }) {
           }}
         />
       </CodeBlockActions>
-      <CodeBlockContent>{code}</CodeBlockContent>
+      <CodeBlockContent>
+        {lines.map((line, index) => (
+          <CodeBlockLine key={index}>{line}</CodeBlockLine>
+        ))}
+      </CodeBlockContent>
     </CodeBlock>
   );
 }

@@ -54,6 +54,7 @@ export function SnippetPanel({ website }: { website: SnippetWebsite }) {
     .join("");
   const sdk = {
     js: {
+      language: "typescript",
       label: "React, Svelte & others",
       code: `// Once, in code that runs in the browser (e.g. main.ts)
 import { init } from "@tbdhdev/beacon-sdk";
@@ -61,6 +62,7 @@ import { init } from "@tbdhdev/beacon-sdk";
 init(${config("")});`,
     },
     next: {
+      language: "tsx",
       label: "Next.js",
       code: `// app/layout.tsx: render once in the root layout's <body>
 import { Beacon } from "@tbdhdev/beacon-sdk/react";
@@ -69,6 +71,7 @@ import { Beacon } from "@tbdhdev/beacon-sdk/react";
 />`,
     },
     tanstack: {
+      language: "tsx",
       label: "TanStack Router & Start",
       code: `// src/router.tsx
 import { initBeacon } from "@tbdhdev/beacon-sdk/tanstack-router";
@@ -82,6 +85,7 @@ export function getRouter() {
 }`,
     },
     vue: {
+      language: "typescript",
       label: "Vue",
       code: `// main.ts
 import { beacon } from "@tbdhdev/beacon-sdk/vue";
@@ -92,6 +96,7 @@ createApp(App)
   .mount("#app");`,
     },
     nuxt: {
+      language: "typescript",
       label: "Nuxt",
       code: `// nuxt.config.ts
 export default defineNuxtConfig({
@@ -100,6 +105,7 @@ export default defineNuxtConfig({
 });`,
     },
     sveltekit: {
+      language: "svelte",
       label: "SvelteKit",
       code: `<!-- src/routes/+layout.svelte -->
 <script lang="ts">
@@ -113,6 +119,7 @@ export default defineNuxtConfig({
 {@render children()}`,
     },
     solid: {
+      language: "tsx",
       label: "Solid & SolidStart",
       code: `// Render once inside the router's root layout (src/app.tsx in SolidStart)
 import { Beacon } from "@tbdhdev/beacon-sdk/solid";
@@ -121,6 +128,7 @@ import { Beacon } from "@tbdhdev/beacon-sdk/solid";
 />`,
     },
     astro: {
+      language: "javascript",
       label: "Astro",
       code: `// astro.config.mjs
 import beacon from "@tbdhdev/beacon-sdk/astro";
@@ -194,7 +202,7 @@ await beacon.track("purchase", { amount: 49 });`;
             <TabsTrigger value="server">Server & CI</TabsTrigger>
           </TabsList>
           <TabsContent value="script" className="grid gap-3 pt-2">
-            <CopyBlock label="script tag" code={script} />
+            <CopyBlock label="script tag" code={script} language="html" />
             <p className="text-muted-foreground text-sm">
               Optional: add this before the script so{" "}
               <code className="font-mono">beacon.track()</code>,{" "}
@@ -202,7 +210,7 @@ await beacon.track("purchase", { amount: 49 });`;
               <code className="font-mono">page()</code> calls made before it
               loads are queued.
             </p>
-            <CopyBlock label="queue stub" code={queue} />
+            <CopyBlock label="queue stub" code={queue} language="html" />
             <p className="text-muted-foreground text-sm">
               Exclude your own visits: open{" "}
               <a
@@ -222,6 +230,7 @@ await beacon.track("purchase", { amount: 49 });`;
             <CopyBlock
               label="install command"
               code="npm install @tbdhdev/beacon-sdk"
+              language="bash"
             />
             <Select
               value={framework}
@@ -245,6 +254,7 @@ await beacon.track("purchase", { amount: 49 });`;
             <CopyBlock
               label={`${sdk[framework].label} setup`}
               code={sdk[framework].code}
+              language={sdk[framework].language}
             />
             <p className="text-muted-foreground text-sm">
               For custom events, import <code className="font-mono">track</code>
@@ -258,10 +268,12 @@ await beacon.track("purchase", { amount: 49 });`;
           <TabsContent value="events" className="grid gap-3 pt-2">
             <CopyBlock
               label="JavaScript API"
+              language="javascript"
               code={`window.beacon.track("signup_clicked", { plan: "pro" });\nwindow.beacon.identify("user_123", { plan: "pro" }); // opt-in, logged-in apps only\nwindow.beacon.page("/virtual/path");`}
             />
             <CopyBlock
               label="HTML attributes"
+              language="html"
               code={`<button data-beacon-event="signup_clicked" data-beacon-prop-plan="pro">\n  Sign up\n</button>`}
             />
           </TabsContent>
@@ -270,17 +282,33 @@ await beacon.track("purchase", { amount: 49 });`;
               Save as <code className="font-mono">beacon.d.ts</code> for
               autocomplete on <code className="font-mono">window.beacon</code>.
             </p>
-            <CopyBlock label="beacon.d.ts" code={beaconTypes} />
+            <CopyBlock
+              label="beacon.d.ts"
+              code={beaconTypes}
+              language="typescript"
+            />
           </TabsContent>
           <TabsContent value="server" className="grid gap-3 pt-2">
             <p className="text-muted-foreground text-sm">
               Server-side events and deploy markers need an API key from
               Settings → API keys.
             </p>
-            <CopyBlock label="Node SDK example" code={serverSdk} />
-            <CopyBlock label="fetch example" code={serverEvent} />
-            <CopyBlock label="curl example" code={curl} />
-            <CopyBlock label="deploy annotation" code={annotate} />
+            <CopyBlock
+              label="Node SDK example"
+              code={serverSdk}
+              language="typescript"
+            />
+            <CopyBlock
+              label="fetch example"
+              code={serverEvent}
+              language="javascript"
+            />
+            <CopyBlock label="curl example" code={curl} language="bash" />
+            <CopyBlock
+              label="deploy annotation"
+              code={annotate}
+              language="bash"
+            />
           </TabsContent>
         </Tabs>
       </CardContent>

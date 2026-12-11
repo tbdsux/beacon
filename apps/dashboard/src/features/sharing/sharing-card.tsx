@@ -131,6 +131,7 @@ export function SharingCard({
             {!website.hasSharePassword && (
               <CopyBlock
                 label="badge"
+                language="html"
                 code={`<img src="${origin}/api/v1/badge/${website.id}.svg" alt="views">`}
               />
             )}
