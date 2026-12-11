@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
@@ -45,6 +47,9 @@
   --chart-3: #3f7a3b;
   --chart-4: #171b1e;
   --chart-5: #4a524d;
+  --success: oklch(0.51 0.13 155);
+  --info: oklch(0.53 0.18 258);
+  --shadow-color: oklch(0.2 0.03 260 / 0.08);
 }
 
 .dark {
@@ -84,11 +89,15 @@
   --chart-3: #d4dad6;
   --chart-4: #98a29c;
   --chart-5: #98a29c;
+  --success: oklch(0.76 0.15 158);
+  --info: oklch(0.72 0.14 255);
+  --shadow-color: oklch(0 0 0 / 0.35);
 }
 
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  --font-heading: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -126,6 +135,24 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-success: var(--success);
+  --color-info: var(--info);
+  --radius-xs: calc(var(--radius) * 0.4);
+  --shadow-2xs: 0 1px var(--shadow-color);
+  --shadow-xs: 0 1px 2px var(--shadow-color);
+  --shadow-sm: 0 1px 2px var(--shadow-color), 0 2px 4px var(--shadow-color);
+  --shadow-md:
+    0 1px 2px var(--shadow-color), 0 6px 12px -4px var(--shadow-color);
+  --shadow-lg:
+    0 2px 4px var(--shadow-color), 0 12px 24px -8px var(--shadow-color);
+  --shadow-xl:
+    0 2px 4px var(--shadow-color), 0 24px 48px -12px var(--shadow-color);
+  --shadow-2xl:
+    0 4px 8px var(--shadow-color), 0 32px 64px -16px var(--shadow-color);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {

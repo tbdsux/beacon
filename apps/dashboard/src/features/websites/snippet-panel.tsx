@@ -225,6 +225,10 @@ await beacon.track("purchase", { amount: 49 });`;
             />
             <Select
               value={framework}
+              items={Object.entries(sdk).map(([value, { label }]) => ({
+                value,
+                label,
+              }))}
               onValueChange={(v) => setFramework(v as keyof typeof sdk)}
             >
               <SelectTrigger className="w-full sm:w-64" aria-label="Framework">

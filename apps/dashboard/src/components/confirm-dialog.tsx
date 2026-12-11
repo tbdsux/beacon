@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type ReactElement } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,7 +22,7 @@ export function ConfirmDialog({
   action,
   onConfirm,
 }: {
-  trigger: ReactNode;
+  trigger: ReactElement;
   title: string;
   description: ReactNode;
   action: string;
@@ -46,17 +46,15 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && setOpen(next)}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogTrigger render={trigger} />
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" disabled={pending}>
-              Cancel
-            </Button>
+          <DialogClose render={<Button variant="outline" disabled={pending} />}>
+            Cancel
           </DialogClose>
           <Button
             variant="destructive"

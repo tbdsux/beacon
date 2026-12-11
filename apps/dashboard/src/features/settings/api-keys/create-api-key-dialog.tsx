@@ -80,11 +80,9 @@ export function CreateApiKeyDialog() {
         setCreated(null);
       }}
     >
-      <DialogTrigger asChild>
-        <Button>
-          <HugeiconsIcon strokeWidth={2} icon={Key01Icon} className="size-4" />{" "}
-          Create API key
-        </Button>
+      <DialogTrigger render={<Button />}>
+        <HugeiconsIcon strokeWidth={2} icon={Key01Icon} className="size-4" />{" "}
+        Create API key
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>

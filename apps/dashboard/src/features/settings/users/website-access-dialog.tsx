@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import type { ReactElement } from "react";
 import { toast } from "sonner";
 import { QueryError } from "@/components/query-error";
 import {
@@ -27,10 +27,12 @@ interface Props {
     name: string;
     memberships: { websiteId: string; role: "admin" | "viewer" }[];
   };
-  trigger: ReactNode;
+  trigger: ReactElement;
 }
 
 /** Per-site roles for one user, limited to websites the current user can manage. */
+const ROLE_LABELS = { none: "No access", viewer: "Viewer", admin: "Admin" };
+
 export function WebsiteAccessDialog({ user, trigger }: Props) {
   const queryClient = useQueryClient();
   const websites = useQuery(orpc.websites.list.queryOptions());
@@ -49,7 +51,7 @@ export function WebsiteAccessDialog({ user, trigger }: Props) {
 
   return (
     <Dialog>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogTrigger render={trigger} />
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Website access for {user.name}</DialogTitle>
@@ -77,6 +79,7 @@ export function WebsiteAccessDialog({ user, trigger }: Props) {
               <Select
                 disabled={setRole.isPending}
                 value={roleOf(w.id)}
+                items={ROLE_LABELS}
                 onValueChange={(v) =>
                   setRole.mutate({
                     userId: user.id,
@@ -92,9 +95,11 @@ export function WebsiteAccessDialog({ user, trigger }: Props) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">No access</SelectItem>
-                  <SelectItem value="viewer">Viewer</SelectItem>
-                  <SelectItem value="admin">Admin</SelectItem>
+                  {Object.entries(ROLE_LABELS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

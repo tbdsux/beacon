@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouteContext, useRouter } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement } from "react";
 import { toast } from "sonner";
 import { useAppForm } from "@/components/form/use-app-form";
 import {
@@ -31,7 +31,7 @@ interface Props {
   user?: { id: string; name: string; email: string; role: UserInput["role"] };
   /** Roles the current user may grant. */
   canGrantSuperadmin: boolean;
-  trigger: ReactNode;
+  trigger: ReactElement;
 }
 
 export function UserDialog({ user, canGrantSuperadmin, trigger }: Props) {
@@ -90,7 +90,7 @@ export function UserDialog({ user, canGrantSuperadmin, trigger }: Props) {
         setOpen(next);
       }}
     >
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogTrigger render={trigger} />
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{user ? "Edit user" : "Add user"}</DialogTitle>

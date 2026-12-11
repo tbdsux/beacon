@@ -32,7 +32,11 @@ export function SelectField({
       <Label htmlFor={id}>{label}</Label>
       <Select
         value={value}
-        onValueChange={(v) => field.handleChange(v === EMPTY ? "" : v)}
+        items={options.map((o) => ({
+          value: o.value || EMPTY,
+          label: o.label,
+        }))}
+        onValueChange={(v) => field.handleChange(!v || v === EMPTY ? "" : v)}
       >
         <SelectTrigger
           id={id}

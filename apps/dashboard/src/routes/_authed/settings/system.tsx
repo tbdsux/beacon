@@ -148,9 +148,10 @@ function SystemPage() {
                 label="Eviction policy"
                 value={
                   <Badge
-                    variant={
+                    variant="secondary"
+                    tone={
                       health.data.redis.policy === "noeviction"
-                        ? "secondary"
+                        ? "neutral"
                         : "destructive"
                     }
                   >
@@ -173,15 +174,17 @@ function SystemPage() {
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="font-mono">{q.name}</CardTitle>
               <div className="flex flex-wrap gap-1 text-xs">
-                <Badge variant={q.workers > 0 ? "outline" : "destructive"}>
+                <Badge
+                  variant="outline"
+                  tone={q.workers > 0 ? "neutral" : "destructive"}
+                >
                   {q.workers} {q.workers === 1 ? "worker" : "workers"}
                 </Badge>
                 {Object.entries(q.counts).map(([k, v]) => (
                   <Badge
                     key={k}
-                    variant={
-                      k === "failed" && v > 0 ? "destructive" : "outline"
-                    }
+                    variant="outline"
+                    tone={k === "failed" && v > 0 ? "destructive" : "neutral"}
                   >
                     {k} {v}
                   </Badge>

@@ -1,6 +1,6 @@
 import { webhookUrlIssue } from "@beacon/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useAppForm } from "@/components/form/use-app-form";
@@ -74,7 +74,7 @@ export function AlertDialog({
   trigger,
 }: {
   rule?: AlertRule;
-  trigger: ReactNode;
+  trigger: ReactElement;
 }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -122,7 +122,7 @@ export function AlertDialog({
         setOpen(next);
       }}
     >
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogTrigger render={trigger} />
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{rule ? "Edit alert" : "New alert"}</DialogTitle>

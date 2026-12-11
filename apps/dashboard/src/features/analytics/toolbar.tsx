@@ -43,6 +43,7 @@ export function AnalyticsToolbar() {
     <div className="flex flex-wrap items-center gap-3">
       <Select
         value={search.range}
+        items={RANGE_PRESETS}
         onValueChange={(v) => setRange(v as RangePreset)}
       >
         <SelectTrigger className="bg-card w-48" aria-label="Date range">

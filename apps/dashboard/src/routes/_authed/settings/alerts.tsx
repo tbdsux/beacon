@@ -120,7 +120,7 @@ function AlertsPage() {
                         {r.channel === "email" &&
                           channels.data?.email === false && (
                             <Badge
-                              variant="destructive"
+                              tone="destructive"
                               title="Set up SMTP under Settings"
                             >
                               Email off

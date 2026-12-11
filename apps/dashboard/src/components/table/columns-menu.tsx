@@ -20,23 +20,19 @@ export function ColumnsMenu({
 }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm">
-          <HugeiconsIcon
-            strokeWidth={2}
-            icon={LayoutThreeColumnIcon}
-            className="size-4"
-          />{" "}
-          Columns
-        </Button>
+      <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
+        <HugeiconsIcon
+          strokeWidth={2}
+          icon={LayoutThreeColumnIcon}
+          className="size-4"
+        />{" "}
+        Columns
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {columns.map((c) => (
           <DropdownMenuCheckboxItem
             key={c.id}
             checked={!hidden.has(c.id)}
-            // keep the menu open so several columns can be toggled in one go
-            onSelect={(e) => e.preventDefault()}
             onCheckedChange={(checked) => {
               const next = new Set(hidden);
 
