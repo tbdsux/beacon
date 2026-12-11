@@ -76,7 +76,7 @@ export function CreateWebsiteDialog() {
             void form.handleSubmit();
           }}
         >
-          <WebsiteFormFields form={form} advanced={false} />
+          <WebsiteFormFields form={form} sections={["general", "tracking"]} />
           <form.AppForm>
             <form.SubmitButton>Create website</form.SubmitButton>
           </form.AppForm>
