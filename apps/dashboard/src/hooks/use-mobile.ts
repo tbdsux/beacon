@@ -1,17 +1,20 @@
-import { useSyncExternalStore } from "react";
+import * as React from "react";
 
-const MOBILE_QUERY = "(max-width: 767px)";
+const MOBILE_BREAKPOINT = 768;
+const MOBILE_QUERY = `(max-width: ${MOBILE_BREAKPOINT - 1}px)`;
+
+function subscribe(onChange: () => void) {
+  const mql = window.matchMedia(MOBILE_QUERY);
+  mql.addEventListener("change", onChange);
+
+  return () => mql.removeEventListener("change", onChange);
+}
 
 export function useIsMobile() {
-  return useSyncExternalStore(
-    (onChange) => {
-      const mql = window.matchMedia(MOBILE_QUERY);
-
-      mql.addEventListener("change", onChange);
-
-      return () => mql.removeEventListener("change", onChange);
-    },
+  return React.useSyncExternalStore(
+    subscribe,
     () => window.matchMedia(MOBILE_QUERY).matches,
+    // The server can't know the viewport, so it renders the desktop layout.
     () => false,
   );
 }

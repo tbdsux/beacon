@@ -8,17 +8,39 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { SETTINGS_CARD_FOOTER } from "@/features/settings/general/general-settings-form";
 import { errorMessage } from "@/lib/errors";
 import { client, orpc } from "@/lib/orpc-client";
 import { websiteInputSchema, type WebsiteInput } from "@/lib/schemas/websites";
-import { WebsiteFormFields } from "./website-form-fields";
+import {
+  WebsiteFormFields,
+  type WebsiteFieldSection,
+} from "./website-form-fields";
 
 interface EditableWebsite extends WebsiteInput {
   id: string;
 }
+
+const SECTIONS: Record<
+  WebsiteFieldSection,
+  { title: string; description?: string; fields: (keyof WebsiteInput)[] }
+> = {
+  general: { title: "General", fields: ["name", "domain", "timezone"] },
+  tracking: {
+    title: "Tracking",
+    fields: ["isActive", "trackOutbound", "trackDownloads", "trackWebVitals"],
+  },
+  filtering: {
+    title: "Privacy & filtering",
+    description:
+      "Events that match these rules are dropped before they are stored.",
+    fields: ["respectDnt", "allowedHostnames", "excludedPaths", "excludedIps"],
+  },
+};
 
 export function WebsiteSettingsPanel({
   website,
@@ -27,31 +49,6 @@ export function WebsiteSettingsPanel({
 }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const form = useAppForm({
-    defaultValues: {
-      name: website.name,
-      domain: website.domain,
-      timezone: website.timezone,
-      allowedHostnames: website.allowedHostnames,
-      excludedPaths: website.excludedPaths,
-      excludedIps: website.excludedIps,
-      trackOutbound: website.trackOutbound,
-      trackDownloads: website.trackDownloads,
-      trackWebVitals: website.trackWebVitals,
-      respectDnt: website.respectDnt,
-      isActive: website.isActive,
-    },
-    validators: { onSubmit: websiteInputSchema },
-    onSubmit: async ({ value }) => {
-      try {
-        await client.websites.update({ id: website.id, ...value });
-        await queryClient.invalidateQueries({ queryKey: orpc.websites.key() });
-        toast.success("Website saved");
-      } catch (error) {
-        toast.error(errorMessage(error));
-      }
-    },
-  });
 
   const remove = useMutation(
     orpc.websites.delete.mutationOptions({
@@ -69,35 +66,13 @@ export function WebsiteSettingsPanel({
 
   return (
     <div className="grid gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Website settings</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form
-            className="grid max-w-xl gap-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void form.handleSubmit();
-            }}
-          >
-            <WebsiteFormFields form={form} advanced />
-            <form.AppField name="isActive">
-              {(f) => (
-                <f.SwitchField
-                  label="Collect data"
-                  description="Paused websites reject new events."
-                />
-              )}
-            </form.AppField>
-            <form.AppForm>
-              <form.SubmitButton className="w-fit">
-                Save changes
-              </form.SubmitButton>
-            </form.AppForm>
-          </form>
-        </CardContent>
-      </Card>
+      {(["general", "tracking", "filtering"] as const).map((section) => (
+        <WebsiteSettingsCard
+          key={section}
+          section={section}
+          website={website}
+        />
+      ))}
       <Card className="border-destructive/40">
         <CardHeader>
           <CardTitle>Delete website</CardTitle>
@@ -116,5 +91,88 @@ export function WebsiteSettingsPanel({
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** One category of the website's settings; the other fields are re-read and submitted as currently saved. */
+function WebsiteSettingsCard({
+  section,
+  website,
+}: {
+  section: WebsiteFieldSection;
+  website: EditableWebsite;
+}) {
+  const queryClient = useQueryClient();
+  const { title, description, fields } = SECTIONS[section];
+  const form = useAppForm({
+    defaultValues: {
+      name: website.name,
+      domain: website.domain,
+      timezone: website.timezone,
+      allowedHostnames: website.allowedHostnames,
+      excludedPaths: website.excludedPaths,
+      excludedIps: website.excludedIps,
+      trackOutbound: website.trackOutbound,
+      trackDownloads: website.trackDownloads,
+      trackWebVitals: website.trackWebVitals,
+      respectDnt: website.respectDnt,
+      isActive: website.isActive,
+    },
+    validators: { onSubmit: websiteInputSchema },
+    onSubmit: async ({ value }) => {
+      try {
+        // Start from what is saved now, not from page load, so a card saved meanwhile is not reverted.
+        const saved = await queryClient.fetchQuery({
+          ...orpc.websites.get.queryOptions({
+            input: { websiteId: website.id },
+          }),
+          staleTime: 0,
+        });
+
+        await client.websites.update({
+          ...saved,
+          ...Object.fromEntries(fields.map((key) => [key, value[key]])),
+          id: website.id,
+        });
+        await queryClient.invalidateQueries({ queryKey: orpc.websites.key() });
+        toast.success("Website saved");
+      } catch (error) {
+        toast.error(errorMessage(error));
+      }
+    },
+  });
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <Card className="pb-0">
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+          {description && <CardDescription>{description}</CardDescription>}
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          {section === "tracking" && (
+            <form.AppField name="isActive">
+              {(f) => (
+                <f.SwitchField
+                  label="Collect data"
+                  description="Paused websites reject new events."
+                />
+              )}
+            </form.AppField>
+          )}
+          <WebsiteFormFields form={form} sections={[section]} />
+        </CardContent>
+        <CardFooter className={SETTINGS_CARD_FOOTER}>
+          <form.AppForm>
+            <form.SubmitButton>Save</form.SubmitButton>
+          </form.AppForm>
+        </CardFooter>
+      </Card>
+    </form>
   );
 }

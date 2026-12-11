@@ -51,6 +51,7 @@ export function ChangePasswordCard({ onChanged }: { onChanged: () => void }) {
               <f.PasswordField
                 label="New password"
                 autoComplete="new-password"
+                strength
               />
             )}
           </form.AppField>

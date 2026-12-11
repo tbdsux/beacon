@@ -69,7 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SidebarTrigger className="-ml-1" />
             <Separator
               orientation="vertical"
-              className="mr-2 data-[orientation=vertical]:h-4"
+              className="mr-2 data-vertical:h-4 data-vertical:self-center"
             />
             <AppBreadcrumbs />
           </div>
@@ -108,8 +108,8 @@ function AppBreadcrumbs() {
         <BreadcrumbSeparator className="hidden md:block" />
         <BreadcrumbItem>
           {site ? (
-            <BreadcrumbLink asChild>
-              <Link to="/">{page.label}</Link>
+            <BreadcrumbLink render={<Link to="/" />}>
+              {page.label}
             </BreadcrumbLink>
           ) : (
             <BreadcrumbPage>{page.label}</BreadcrumbPage>
@@ -167,14 +167,12 @@ function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              asChild
+              render={<Link to="/" />}
               tooltip={instanceName}
               className="font-semibold"
             >
-              <Link to="/">
-                <Logo />
-                <span>{instanceName}</span>
-              </Link>
+              <Logo />
+              <span>{instanceName}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -195,14 +193,12 @@ function AppSidebar() {
                 {items.map((item) => (
                   <SidebarMenuItem key={item.to}>
                     <SidebarMenuButton
-                      asChild
+                      render={<Link to={item.to} />}
                       tooltip={item.label}
                       isActive={!!matchRoute({ to: item.to, fuzzy: true })}
                     >
-                      <Link to={item.to}>
-                        <HugeiconsIcon strokeWidth={2} icon={item.icon} />
-                        <span>{item.label}</span>
-                      </Link>
+                      <HugeiconsIcon strokeWidth={2} icon={item.icon} />
+                      <span>{item.label}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
@@ -246,54 +242,52 @@ function WebsitesNavItem() {
   const { data: sites } = useQuery(orpc.websites.list.queryOptions());
 
   return (
-    <Collapsible asChild defaultOpen>
-      <SidebarMenuItem>
-        <SidebarMenuButton
-          asChild
-          tooltip="Websites"
-          isActive={!!matchRoute({ to: "/" })}
-        >
-          <Link to="/">
-            <HugeiconsIcon strokeWidth={2} icon={GlobalIcon} />
-            <span>Websites</span>
-          </Link>
-        </SidebarMenuButton>
-        {!!sites?.length && (
-          <>
-            <CollapsibleTrigger asChild>
-              <SidebarMenuAction className="transition-transform data-[state=open]:rotate-90">
-                <HugeiconsIcon strokeWidth={2} icon={ArrowRight01Icon} />
-                <span className="sr-only">Toggle website list</span>
-              </SidebarMenuAction>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <SidebarMenuSub>
-                {sites.map((site) => (
-                  <SidebarMenuSubItem key={site.id}>
-                    <SidebarMenuSubButton
-                      asChild
-                      isActive={
-                        !!matchRoute({
-                          to: "/websites/$websiteId",
-                          params: { websiteId: site.id },
-                        })
-                      }
-                    >
+    <Collapsible defaultOpen render={<SidebarMenuItem />}>
+      <SidebarMenuButton
+        render={<Link to="/" />}
+        tooltip="Websites"
+        isActive={!!matchRoute({ to: "/" })}
+      >
+        <HugeiconsIcon strokeWidth={2} icon={GlobalIcon} />
+        <span>Websites</span>
+      </SidebarMenuButton>
+      {!!sites?.length && (
+        <>
+          <CollapsibleTrigger
+            render={
+              <SidebarMenuAction className="transition-transform data-panel-open:rotate-90" />
+            }
+          >
+            <HugeiconsIcon strokeWidth={2} icon={ArrowRight01Icon} />
+            <span className="sr-only">Toggle website list</span>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <SidebarMenuSub>
+              {sites.map((site) => (
+                <SidebarMenuSubItem key={site.id}>
+                  <SidebarMenuSubButton
+                    render={
                       <Link
                         to="/websites/$websiteId"
                         params={{ websiteId: site.id }}
                         search={{}}
-                      >
-                        <span>{site.name}</span>
-                      </Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuSubItem>
-                ))}
-              </SidebarMenuSub>
-            </CollapsibleContent>
-          </>
-        )}
-      </SidebarMenuItem>
+                      />
+                    }
+                    isActive={
+                      !!matchRoute({
+                        to: "/websites/$websiteId",
+                        params: { websiteId: site.id },
+                      })
+                    }
+                  >
+                    <span>{site.name}</span>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              ))}
+            </SidebarMenuSub>
+          </CollapsibleContent>
+        </>
+      )}
     </Collapsible>
   );
 }

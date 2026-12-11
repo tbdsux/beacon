@@ -2,7 +2,7 @@ import { funnelStepSchema, type FunnelStep } from "@beacon/shared";
 import { Delete02Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useAppForm } from "@/components/form/use-app-form";
@@ -38,7 +38,7 @@ interface FunnelDialogProps {
     steps: FunnelStep[];
     windowSeconds: number;
   };
-  trigger: ReactNode;
+  trigger: ReactElement;
 }
 
 export function FunnelDialog({
@@ -84,7 +84,7 @@ export function FunnelDialog({
         setOpen(next);
       }}
     >
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogTrigger render={trigger} />
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{funnel ? "Edit funnel" : "New funnel"}</DialogTitle>

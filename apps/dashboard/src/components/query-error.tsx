@@ -10,7 +10,7 @@ export function QueryError({
   className?: string;
 }) {
   return (
-    <Alert variant="destructive" className={className}>
+    <Alert tone="destructive" className={className}>
       <AlertTitle>Couldn&apos;t load this</AlertTitle>
       <AlertDescription>{errorMessage(error)}</AlertDescription>
     </Alert>

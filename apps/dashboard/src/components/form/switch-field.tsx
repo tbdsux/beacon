@@ -32,7 +32,7 @@ export function SwitchField({
         <Switch
           id={id}
           checked={field.state.value}
-          onCheckedChange={field.handleChange}
+          onCheckedChange={(checked) => field.handleChange(checked)}
           onBlur={field.handleBlur}
           aria-invalid={errors.length > 0}
           aria-describedby={describedBy(

@@ -57,11 +57,9 @@ export function AddAnnotationDialog({ websiteId }: { websiteId: string }) {
         setOpen(next);
       }}
     >
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <HugeiconsIcon strokeWidth={2} icon={Flag02Icon} className="size-4" />{" "}
-          Annotate
-        </Button>
+      <DialogTrigger render={<Button variant="outline" size="sm" />}>
+        <HugeiconsIcon strokeWidth={2} icon={Flag02Icon} className="size-4" />{" "}
+        Annotate
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

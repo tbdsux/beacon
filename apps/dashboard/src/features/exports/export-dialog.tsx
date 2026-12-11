@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -53,15 +53,13 @@ export function ExportDialog() {
         }
       }}
     >
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <HugeiconsIcon
-            strokeWidth={2}
-            icon={Download01Icon}
-            className="size-4"
-          />{" "}
-          Export
-        </Button>
+      <DialogTrigger render={<Button variant="outline" size="sm" />}>
+        <HugeiconsIcon
+          strokeWidth={2}
+          icon={Download01Icon}
+          className="size-4"
+        />{" "}
+        Export
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -97,16 +95,18 @@ export function ExportDialog() {
           </div>
         )}
         {status.data?.downloadUrl && (
-          <Button asChild className="w-fit">
-            <a href={status.data.downloadUrl} download>
-              <HugeiconsIcon
-                strokeWidth={2}
-                icon={Download01Icon}
-                className="size-4"
-              />{" "}
-              Download
-            </a>
-          </Button>
+          <a
+            href={status.data.downloadUrl}
+            download
+            className={buttonVariants({ className: "w-fit" })}
+          >
+            <HugeiconsIcon
+              strokeWidth={2}
+              icon={Download01Icon}
+              className="size-4"
+            />{" "}
+            Download
+          </a>
         )}
       </DialogContent>
     </Dialog>

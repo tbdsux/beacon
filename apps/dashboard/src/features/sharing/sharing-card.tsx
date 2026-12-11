@@ -81,7 +81,7 @@ export function SharingCard({
       </CardHeader>
       <CardContent className="grid gap-4">
         <form
-          className="grid max-w-xl gap-4"
+          className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
             void form.handleSubmit();
@@ -109,6 +109,7 @@ export function SharingCard({
                                   : "Password"
                               }
                               autoComplete="new-password"
+                              strength
                             />
                           )}
                         </form.AppField>
@@ -131,6 +132,7 @@ export function SharingCard({
             {!website.hasSharePassword && (
               <CopyBlock
                 label="badge"
+                language="html"
                 code={`<img src="${origin}/api/v1/badge/${website.id}.svg" alt="views">`}
               />
             )}

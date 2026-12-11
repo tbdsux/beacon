@@ -17,5 +17,8 @@
     "lib": "@/lib",
     "hooks": "@/hooks"
   },
-  "iconLibrary": "hugeicons"
+  "iconLibrary": "hugeicons",
+  "registries": {
+    "@tbdh-design": "https://design.tbdh.dev/r/{name}.json"
+  }
 }

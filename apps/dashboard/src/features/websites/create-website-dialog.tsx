@@ -58,15 +58,9 @@ export function CreateWebsiteDialog() {
         setOpen(next);
       }}
     >
-      <DialogTrigger asChild>
-        <Button>
-          <HugeiconsIcon
-            strokeWidth={2}
-            icon={PlusSignIcon}
-            className="size-4"
-          />{" "}
-          Add website
-        </Button>
+      <DialogTrigger render={<Button />}>
+        <HugeiconsIcon strokeWidth={2} icon={PlusSignIcon} className="size-4" />{" "}
+        Add website
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
@@ -82,7 +76,7 @@ export function CreateWebsiteDialog() {
             void form.handleSubmit();
           }}
         >
-          <WebsiteFormFields form={form} advanced={false} />
+          <WebsiteFormFields form={form} sections={["general", "tracking"]} />
           <form.AppForm>
             <form.SubmitButton>Create website</form.SubmitButton>
           </form.AppForm>
