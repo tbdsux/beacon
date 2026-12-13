@@ -3,7 +3,7 @@ import { ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import { changePasswordInputSchema } from "@/lib/schemas/auth";
 import { checkCurrentPassword, hashPassword } from "../../auth/password";
-import { createSession, sessionCookie } from "../../auth/session";
+import { createSession } from "../../auth/session";
 import { authedProcedure } from "../../orpc";
 
 /** Signs out every session, then issues this browser a fresh one (rotating its token too). */
@@ -24,13 +24,10 @@ export const changePassword = authedProcedure
       .delete(sessions)
       .where(eq(sessions.userId, context.user.id));
 
-    const { token, expiresAt } = await createSession(
-      context.db,
-      context.user.id,
-      context,
+    context.resHeaders.append(
+      "set-cookie",
+      await createSession(context.db, context.user.id, context),
     );
-
-    context.resHeaders.append("set-cookie", sessionCookie(token, expiresAt));
 
     return { ok: true };
   });

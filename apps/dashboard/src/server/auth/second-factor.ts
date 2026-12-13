@@ -1,7 +1,8 @@
 import { users, type Db } from "@beacon/db-postgres";
+import { verifyTotp } from "@tbdhdev/auth-otp";
 import { and, eq, sql } from "drizzle-orm";
 import type { Redis } from "ioredis";
-import { backupCodeHashes, decryptSecret, verifyTotp } from "./totp";
+import { backupCodeHashes, decryptSecret } from "./totp";
 
 /** Accepts an unused TOTP code or consumes a one-time backup code. */
 export async function consumeSecondFactor(
@@ -10,7 +11,11 @@ export async function consumeSecondFactor(
   code: string,
 ): Promise<boolean> {
   if (user.totpSecretEncrypted && /^\d{6}$/.test(code.replace(/\s/g, ""))) {
-    const step = verifyTotp(decryptSecret(user.totpSecretEncrypted), code);
+    // The matched 30s time step, ±1 step of drift.
+    const step = await verifyTotp(
+      code.replace(/\s/g, ""),
+      decryptSecret(user.totpSecretEncrypted),
+    );
 
     // A code stays valid for up to 90s; remembering its step for 120s stops replays.
     return (

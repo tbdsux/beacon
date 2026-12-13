@@ -49,3 +49,48 @@ export const passwordConfirmInputSchema = z.object({
 export const totpEnableInputSchema = totpCodeInputSchema.extend(
   passwordConfirmInputSchema.shape,
 );
+
+const passkeyChallengeSchema = z.string().regex(/^[\w-]{16,128}$/);
+const base64urlSchema = z.string().max(16_384);
+const credentialIdSchema = z.string().max(1024);
+
+export const passkeyNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Name is required")
+  .max(100);
+
+/** The account card's form: the password unlocks registration, the name labels the passkey. */
+export const passkeyAddInputSchema = passwordConfirmInputSchema.extend({
+  name: passkeyNameSchema,
+});
+
+/** `credential.toJSON()` of `navigator.credentials.create()`, with the challenge it answers. */
+export const passkeyRegisterInputSchema = z.object({
+  name: passkeyNameSchema,
+  challenge: passkeyChallengeSchema,
+  response: z.object({
+    id: credentialIdSchema,
+    type: z.string().max(32),
+    response: z.object({
+      clientDataJSON: base64urlSchema,
+      attestationObject: base64urlSchema,
+      transports: z.array(z.string().max(32)).max(16).optional(),
+    }),
+  }),
+});
+
+/** `credential.toJSON()` of `navigator.credentials.get()`, with the challenge it answers. */
+export const passkeyLoginInputSchema = z.object({
+  challenge: passkeyChallengeSchema,
+  response: z.object({
+    id: credentialIdSchema,
+    type: z.string().max(32),
+    response: z.object({
+      clientDataJSON: base64urlSchema,
+      authenticatorData: base64urlSchema,
+      signature: base64urlSchema,
+      userHandle: credentialIdSchema.nullish(),
+    }),
+  }),
+});

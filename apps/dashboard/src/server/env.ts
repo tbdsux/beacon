@@ -6,6 +6,8 @@ const schema = z.object({
   CLICKHOUSE_USER: z.string().default("default"),
   CLICKHOUSE_PASSWORD: z.string().default(""),
   REDIS_URL: z.string().min(1),
+  /** The public URL; passkeys are bound to its hostname. A string, as in the worker, so a bad value breaks only passkeys. */
+  APP_URL: z.string().default("http://localhost:3000"),
   AUTH_SECRET: z.string().min(16),
   COOKIE_SECURE: z.stringbool().default(true),
   TRUST_PROXY: z.stringbool().default(false),

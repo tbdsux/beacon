@@ -3,7 +3,7 @@ import { ORPCError } from "@orpc/server";
 import { count, eq, sql } from "drizzle-orm";
 import { setupAdminInputSchema } from "@/lib/schemas/auth";
 import { hashPassword } from "../../auth/password";
-import { createSession, sessionCookie, toSafeUser } from "../../auth/session";
+import { createSession, toSafeUser } from "../../auth/session";
 import { markSetupCompleted } from "../../auth/setup";
 import { setupOnlyProcedure } from "../../orpc";
 
@@ -44,16 +44,13 @@ export const setupAdmin = setupOnlyProcedure
         .set({ setupCompleted: true, instanceName: input.instanceName })
         .where(eq(systemSettings.id, 1));
 
-      const session = await createSession(tx, user.id, context);
+      const cookie = await createSession(tx, user.id, context);
 
-      return { user, session };
+      return { user, cookie };
     });
 
     markSetupCompleted();
-    context.resHeaders.append(
-      "set-cookie",
-      sessionCookie(result.session.token, result.session.expiresAt),
-    );
+    context.resHeaders.append("set-cookie", result.cookie);
 
     return toSafeUser(result.user);
   });

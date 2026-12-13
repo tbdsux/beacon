@@ -18,3 +18,10 @@ allowBuilds:
   esbuild: true
   workerd: true
   msgpackr-extract: false
+
+minimumReleaseAgeExclude:
+  - "@tbdhdev/auth-csrf@0.1.0"
+  - "@tbdhdev/auth-otp@0.1.0"
+  - "@tbdhdev/auth-passkey@0.1.0"
+  - "@tbdhdev/auth-password@0.1.0"
+  - "@tbdhdev/auth-session@0.1.0"

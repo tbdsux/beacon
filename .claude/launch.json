@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "dashboard",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["-C", "apps/dashboard", "exec", "vite", "dev", "--port", "3100"],
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["APP_URL=http://localhost:3100", "pnpm", "-C", "apps/dashboard", "exec", "vite", "dev", "--port", "3100"],
       "port": 3100
     },
     {

@@ -255,6 +255,21 @@ importers:
       '@tanstack/react-start':
         specifier: ^1.170.0
         version: 1.170.0(@types/react@19.3.3)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(rollup@4.69.3)(supports-color@10.2.2)(vite-plugin-solid@2.11.17(solid-js@1.9.20)(supports-color@10.2.2)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+      '@tbdhdev/auth-csrf':
+        specifier: ^0.1.0
+        version: 0.1.0
+      '@tbdhdev/auth-otp':
+        specifier: ^0.1.0
+        version: 0.1.0
+      '@tbdhdev/auth-passkey':
+        specifier: ^0.1.0
+        version: 0.1.0
+      '@tbdhdev/auth-password':
+        specifier: ^0.1.0
+        version: 0.1.0
+      '@tbdhdev/auth-session':
+        specifier: ^0.1.0
+        version: 0.1.0
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -270,9 +285,6 @@ importers:
       ioredis:
         specifier: ^6.1.1
         version: 6.1.1(supports-color@10.2.2)
-      otpauth:
-        specifier: ^9.6.0
-        version: 9.6.0
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
@@ -2276,10 +2288,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@noble/hashes@2.4.0':
-    resolution: {integrity: sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==}
-    engines: {node: '>= 20.19.0'}
-
   '@node-rs/argon2-android-arm-eabi@2.2.2':
     resolution: {integrity: sha512-c11BOrPLBWNC1cDyzGB+Bil+flmxfZbB2hv8EhcobmAsFKMyqkHPNhUY4qhcjv1U+4+Vmw4G8H+l224iO2g/Dw==}
     engines: {node: '>= 10'}
@@ -3901,6 +3909,26 @@ packages:
   '@tanstack/virtual-file-routes@1.162.0':
     resolution: {integrity: sha512-uhOeFyxLcU41HzvrxsGpiWdcMbScY1EDgbZ5K7DVRMYInbLYWAC0EA/kx9wXAoSM8q82bUG2hRl8+EAjE6XAbA==}
     engines: {node: '>=20.19'}
+
+  '@tbdhdev/auth-csrf@0.1.0':
+    resolution: {integrity: sha512-xl5y5nOctneldxwSS3PNQC3I+pb5/Mpee6e+QBMXpCj/InfNOwiShvLiEEG22eLUDJJizCWx1YwcjL+Vvkwq/g==}
+    engines: {node: '>=24'}
+
+  '@tbdhdev/auth-otp@0.1.0':
+    resolution: {integrity: sha512-+ODoyMyv8A8/KiNrce5xtPO0RoX5IGnVwgLSRRQX/AR0n/7Akirel8m0Gzwanl02JwEZIU2sFkASzM5Tt8GF4w==}
+    engines: {node: '>=24'}
+
+  '@tbdhdev/auth-passkey@0.1.0':
+    resolution: {integrity: sha512-83dd7wd+KNAuVaVAkS147wHePmiEPzYLCTsBtjEm8yzmLkUsjJeH/pbuJvNJDQ4soIitrqVwwerjJ24aYvsK3g==}
+    engines: {node: '>=24'}
+
+  '@tbdhdev/auth-password@0.1.0':
+    resolution: {integrity: sha512-kRVEdAyWYG1Gm+MQJu2rglM2Oqfrb517SdPGdMyntI8IcQqsaPrItz8Oodlvxsfv9bCO7f1Su5+N5u2/CGIvGA==}
+    engines: {node: '>=24'}
+
+  '@tbdhdev/auth-session@0.1.0':
+    resolution: {integrity: sha512-KNqG/FNJSO7md2mzYBatCPiXPKvxwgzsImh964nQrGqoNpbNu9PcjFFIRuAramV53fjcGbq87pL/mIKivEg7tg==}
+    engines: {node: '>=24'}
 
   '@ts-morph/common@0.29.1':
     resolution: {integrity: sha512-P6hGYQ+taPsxmoY4svs0uFNiaLdOPDE+F5FqTBwoA76x8HmEggQXbEhSo78ZsyrGzUxbQfdr/5P7lHYUHF0r2Q==}
@@ -6503,9 +6531,6 @@ packages:
   ora@8.2.0:
     resolution: {integrity: sha512-weP+BZ8MVNnlCm8c0Qdc1WSWq4Qn7I+9CJGm7Qali6g44e/PUzbjNqJX5NJ9ljlNMosfJvg1fKEGILklK9cwnw==}
     engines: {node: '>=18'}
-
-  otpauth@9.6.0:
-    resolution: {integrity: sha512-qQXHTxcXohDhQjF1ZEbUVEpTIssFL2rd+2kHfw/McIVCbTLD6qAsbTCQxpXRLyeyUw6Ipjpykw4dWZL/zfIVqA==}
 
   oxc-parser@0.141.0:
     resolution: {integrity: sha512-uFkGGr1KMWd6aWv9UAqooYrN78trw8MWWmoPvgWokfBEUq1+eiIQ+qfj3wokhy0fxtZWZk+0dHoS7/yRTJtd6w==}
@@ -9430,8 +9455,6 @@ snapshots:
   '@next/swc-win32-x64-msvc@16.5.0':
     optional: true
 
-  '@noble/hashes@2.4.0': {}
-
   '@node-rs/argon2-android-arm-eabi@2.2.2':
     optional: true
 
@@ -11015,6 +11038,16 @@ snapshots:
   '@tanstack/store@0.11.3': {}
 
   '@tanstack/virtual-file-routes@1.162.0': {}
+
+  '@tbdhdev/auth-csrf@0.1.0': {}
+
+  '@tbdhdev/auth-otp@0.1.0': {}
+
+  '@tbdhdev/auth-passkey@0.1.0': {}
+
+  '@tbdhdev/auth-password@0.1.0': {}
+
+  '@tbdhdev/auth-session@0.1.0': {}
 
   '@ts-morph/common@0.29.1':
     dependencies:
@@ -13938,10 +13971,6 @@ snapshots:
       stdin-discarder: 0.2.2
       string-width: 7.2.0
       strip-ansi: 7.2.0
-
-  otpauth@9.6.0:
-    dependencies:
-      '@noble/hashes': 2.4.0
 
   oxc-parser@0.141.0:
     dependencies:

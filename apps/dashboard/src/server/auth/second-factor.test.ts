@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Db, users } from "@beacon/db-postgres";
+import { generateSecret, totp } from "@tbdhdev/auth-otp";
 import type { Redis } from "ioredis";
-import { Secret, TOTP } from "otpauth";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { consumeSecondFactor } from "./second-factor";
 import { encryptSecret, hashBackupCode } from "./totp";
@@ -36,22 +36,18 @@ describe("consumeSecondFactor", () => {
   });
 
   it("accepts a TOTP code once", async () => {
-    const secret = new Secret({ size: 20 });
-    const user = userWith({
-      totpSecretEncrypted: encryptSecret(secret.base32),
-    });
-    const code = new TOTP({ secret }).generate();
+    const secret = generateSecret();
+    const user = userWith({ totpSecretEncrypted: encryptSecret(secret) });
+    const code = await totp(secret);
 
     expect(await consumeSecondFactor({ db, redis }, user, code)).toBe(true);
     expect(await consumeSecondFactor({ db, redis }, user, code)).toBe(false);
   });
 
   it("reads a TOTP code typed with a space as a TOTP code", async () => {
-    const secret = new Secret({ size: 20 });
-    const user = userWith({
-      totpSecretEncrypted: encryptSecret(secret.base32),
-    });
-    const code = new TOTP({ secret }).generate();
+    const secret = generateSecret();
+    const user = userWith({ totpSecretEncrypted: encryptSecret(secret) });
+    const code = await totp(secret);
 
     expect(
       await consumeSecondFactor(

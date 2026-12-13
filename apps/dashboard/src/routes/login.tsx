@@ -1,3 +1,4 @@
+import { useMutation } from "@tanstack/react-query";
 import {
   createFileRoute,
   redirect,
@@ -10,6 +11,7 @@ import { useAppForm } from "@/components/form/use-app-form";
 import { Button } from "@/components/ui/button";
 import { AuthCard } from "@/features/auth/auth-card";
 import { authStateQuery } from "@/features/auth/auth-state-query";
+import { useSupportsPasskeys } from "@/hooks/use-supports-passkeys";
 import { errorMessage } from "@/lib/errors";
 import { client } from "@/lib/orpc-client";
 import { loginInputSchema } from "@/lib/schemas/auth";
@@ -35,6 +37,36 @@ function LoginPage() {
   const router = useRouter();
   const { queryClient } = Route.useRouteContext();
   const [needsCode, setNeedsCode] = useState(false);
+  const supportsPasskeys = useSupportsPasskeys();
+  const enter = async () => {
+    // Nothing cached for a previous user may survive into this session.
+    queryClient.clear();
+    await router.invalidate();
+    await navigate({ to: "/" });
+  };
+
+  const passkey = useMutation({
+    mutationFn: async () => {
+      const options = await client.auth.passkeyLoginOptions();
+      const credential = (await navigator.credentials.get({
+        publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
+      })) as PublicKeyCredential;
+
+      await client.auth.passkeyLogin({
+        challenge: options.challenge,
+        response: credential.toJSON() as AuthenticationResponseJSON,
+      });
+    },
+    onSuccess: enter,
+    onError: (error) => {
+      // Closing the browser's passkey prompt is not worth a toast.
+      if (!(
+        error instanceof DOMException && error.name === "NotAllowedError"
+      )) {
+        toast.error(errorMessage(error));
+      }
+    },
+  });
   const form = useAppForm({
     defaultValues: { email: "", password: "", totpCode: "" },
     validators: { onSubmit: loginInputSchema },
@@ -48,10 +80,7 @@ function LoginPage() {
           return;
         }
 
-        // Nothing cached for a previous user may survive into this session.
-        queryClient.clear();
-        await router.invalidate();
-        await navigate({ to: "/" });
+        await enter();
       } catch (error) {
         toast.error(errorMessage(error));
       }
@@ -101,6 +130,17 @@ function LoginPage() {
             {needsCode ? "Verify" : "Sign in"}
           </form.SubmitButton>
         </form.AppForm>
+        {!needsCode && supportsPasskeys && (
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            disabled={passkey.isPending}
+            onClick={() => passkey.mutate()}
+          >
+            Sign in with a passkey
+          </Button>
+        )}
         {needsCode && (
           <Button
             type="button"

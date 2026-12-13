@@ -3,6 +3,7 @@ import { alertRules } from "./alert-rules";
 import { annotations } from "./annotations";
 import { apiKeys } from "./api-keys";
 import { funnels } from "./funnels";
+import { passkeys } from "./passkeys";
 import { sessions } from "./sessions";
 import { users } from "./users";
 import { websiteMembers } from "./website-members";
@@ -17,6 +18,10 @@ export const usersRelations = relations(users, ({ many }) => ({
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
   user: one(users, { fields: [sessions.userId], references: [users.id] }),
+}));
+
+export const passkeysRelations = relations(passkeys, ({ one }) => ({
+  user: one(users, { fields: [passkeys.userId], references: [users.id] }),
 }));
 
 export const websitesRelations = relations(websites, ({ one, many }) => ({

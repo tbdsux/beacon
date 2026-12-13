@@ -3,7 +3,6 @@ import {
   decryptSecret as decrypt,
   encryptSecret as encrypt,
 } from "@beacon/shared/server";
-import { Secret, TOTP } from "otpauth";
 import { env } from "../env";
 
 export const encryptSecret = (plain: string) =>
@@ -11,23 +10,6 @@ export const encryptSecret = (plain: string) =>
 
 export const decryptSecret = (stored: string) =>
   decrypt(stored, env().AUTH_SECRET);
-
-export function newTotp(label: string, issuer: string) {
-  return new TOTP({ issuer, label, secret: new Secret({ size: 20 }) });
-}
-
-/** The 30s time step the code belongs to (±1 step of drift), or null when it does not match. */
-export function verifyTotp(secretBase32: string, code: string): number | null {
-  const totp = new TOTP({ secret: Secret.fromBase32(secretBase32) });
-  const timestamp = Date.now();
-  const delta = totp.validate({
-    token: code.replace(/\s/g, ""),
-    window: 1,
-    timestamp,
-  });
-
-  return delta === null ? null : totp.counter({ timestamp }) + delta;
-}
 
 /**
  * Stored-hash candidates for a typed backup code: keyed HMAC for current codes, then bare

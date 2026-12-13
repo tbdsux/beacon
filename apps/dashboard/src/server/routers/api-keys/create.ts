@@ -6,7 +6,7 @@ import {
   API_KEY_EXPIRY,
   createApiKeyInputSchema,
 } from "@/lib/schemas/api-keys";
-import { hashToken } from "../../auth/session";
+import { hashToken } from "../../auth/api-key";
 import { requireWebsite } from "../../auth/website-access";
 import { authedProcedure } from "../../orpc";
 
