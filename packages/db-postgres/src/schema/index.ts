@@ -3,6 +3,7 @@ export * from "./alert-rules";
 export * from "./annotations";
 export * from "./api-keys";
 export * from "./funnels";
+export * from "./passkeys";
 export * from "./relations";
 export * from "./sessions";
 export * from "./system-settings";
