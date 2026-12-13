@@ -1,6 +1,6 @@
 ---
 title: Profile and security
-description: Change your name, email and password, turn on two-factor sign-in, and manage sessions.
+description: Change your name, email and password, add passkeys, turn on two-factor sign-in, and manage sessions.
 ---
 
 **Profile** in the sidebar is where every user manages their own account.
@@ -11,6 +11,19 @@ description: Change your name, email and password, turn on two-factor sign-in, a
 
 Change your name and the email you sign in with. Changing your password signs out every other
 session.
+
+## Passkeys
+
+A passkey signs you in with your fingerprint, face or device PIN, with no password or two-factor
+code. Name the passkey, enter your current password and click **Add passkey**, then follow your
+browser's prompt. Passkeys saved in a password manager or synced by your phone show as
+**Synced**.
+
+To sign in, click **Sign in with a passkey** on the sign-in page. **Remove** stops a passkey from
+working here; delete it from your device or password manager too.
+
+Passkeys belong to the hostname in `APP_URL`, so they stop working if Beacon moves to another
+domain.
 
 ## Two-factor authentication
 

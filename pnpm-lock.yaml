@@ -261,6 +261,9 @@ importers:
       '@tbdhdev/auth-otp':
         specifier: ^0.1.0
         version: 0.1.0
+      '@tbdhdev/auth-passkey':
+        specifier: ^0.1.0
+        version: 0.1.0
       '@tbdhdev/auth-password':
         specifier: ^0.1.0
         version: 0.1.0
@@ -3913,6 +3916,10 @@ packages:
 
   '@tbdhdev/auth-otp@0.1.0':
     resolution: {integrity: sha512-+ODoyMyv8A8/KiNrce5xtPO0RoX5IGnVwgLSRRQX/AR0n/7Akirel8m0Gzwanl02JwEZIU2sFkASzM5Tt8GF4w==}
+    engines: {node: '>=24'}
+
+  '@tbdhdev/auth-passkey@0.1.0':
+    resolution: {integrity: sha512-83dd7wd+KNAuVaVAkS147wHePmiEPzYLCTsBtjEm8yzmLkUsjJeH/pbuJvNJDQ4soIitrqVwwerjJ24aYvsK3g==}
     engines: {node: '>=24'}
 
   '@tbdhdev/auth-password@0.1.0':
@@ -11035,6 +11042,8 @@ snapshots:
   '@tbdhdev/auth-csrf@0.1.0': {}
 
   '@tbdhdev/auth-otp@0.1.0': {}
+
+  '@tbdhdev/auth-passkey@0.1.0': {}
 
   '@tbdhdev/auth-password@0.1.0': {}
 

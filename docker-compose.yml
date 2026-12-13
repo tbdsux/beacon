@@ -125,6 +125,7 @@ services:
     environment:
       <<: *node-env
       INGEST_INTERNAL_URL: http://ingest:8080
+      APP_URL:
       INGEST_PREFIX:
       COOKIE_SECURE:
       TRUST_PROXY:
