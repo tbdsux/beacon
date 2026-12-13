@@ -2,7 +2,7 @@ import { COMMON_ERROR_STATUSES, ORPCError, onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { RequestLimitHandlerPlugin } from "@orpc/server/plugins";
 import { createFileRoute } from "@tanstack/react-router";
-import { isSameOrigin } from "@/server/request";
+import { verifyOrigin } from "@tbdhdev/auth-csrf";
 import { appRouter } from "@/server/routers/_app";
 
 // Same table the handler answers with; unknown codes answer 400.
@@ -24,7 +24,7 @@ const handler = new RPCHandler(appRouter, {
 });
 
 async function handle({ request }: { request: Request }) {
-  if (request.method !== "GET" && !isSameOrigin(request)) {
+  if (!verifyOrigin(request)) {
     return new Response("Cross-origin request blocked", { status: 403 });
   }
 

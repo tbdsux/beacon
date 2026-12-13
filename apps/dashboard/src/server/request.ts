@@ -20,23 +20,3 @@ export function clientIp(request: Request): string {
   // Only a non-Node runtime (or a hand-built Request in tests) lacks a peer address.
   return (request as Request & { ip?: string }).ip ?? "unknown";
 }
-
-/** CSRF guard for state-changing requests: the Origin must match the served host. */
-export function isSameOrigin(request: Request): boolean {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
-    return false;
-  }
-
-  const origin = request.headers.get("origin");
-
-  if (!origin) {
-    return true;
-  }
-
-  // Nginx forwards the public Host header unchanged, so X-Forwarded-Host (client-settable) is ignored.
-  try {
-    return new URL(origin).host === request.headers.get("host");
-  } catch {
-    return false;
-  }
-}

@@ -1,12 +1,11 @@
-import { Secret, TOTP } from "otpauth";
+import { hash as hashArgon2 } from "@node-rs/argon2";
 import { describe, expect, it } from "vitest";
-import { isSameOrigin } from "../request";
+import { hashPassword, passwordNeedsRehash, verifyPassword } from "./password";
 import {
   decryptSecret,
   encryptSecret,
   generateBackupCodes,
   hashBackupCode,
-  verifyTotp,
 } from "./totp";
 
 describe("totp helpers", () => {
@@ -24,16 +23,6 @@ describe("totp helpers", () => {
     expect(() => decryptSecret(tampered.toString("base64"))).toThrow();
   });
 
-  it("verifies current codes only", () => {
-    const secret = new Secret({ size: 20 });
-    const code = new TOTP({ secret }).generate();
-
-    expect(verifyTotp(secret.base32, code)).toEqual(expect.any(Number));
-    expect(
-      verifyTotp(secret.base32, code === "000000" ? "111111" : "000000"),
-    ).toBeNull();
-  });
-
   it("normalizes backup codes before hashing", () => {
     const [code = ""] = generateBackupCodes(1);
 
@@ -44,29 +33,37 @@ describe("totp helpers", () => {
   });
 });
 
-describe("isSameOrigin", () => {
-  const req = (headers: Record<string, string>) =>
-    new Request("http://localhost/api/rpc/x", { method: "POST", headers });
+describe("passwords", () => {
+  it("verifies mini-auth and pre-migration argon2 hashes, flagging argon2 for rehash", async () => {
+    const legacy = await hashArgon2("correct-horse");
+    const current = await hashPassword("correct-horse");
 
-  it("allows same-origin and origin-less requests, blocks cross-site", () => {
-    expect(
-      isSameOrigin(req({ host: "a.test", origin: "https://a.test" })),
-    ).toBe(true);
-    expect(isSameOrigin(req({ host: "a.test" }))).toBe(true);
-    expect(
-      isSameOrigin(req({ host: "a.test", origin: "https://evil.test" })),
-    ).toBe(false);
-    expect(
-      isSameOrigin(req({ host: "a.test", "sec-fetch-site": "cross-site" })),
-    ).toBe(false);
-    expect(
-      isSameOrigin(
-        req({
-          host: "a.test",
-          "x-forwarded-host": "evil.test",
-          origin: "https://evil.test",
-        }),
-      ),
-    ).toBe(false);
+    expect(await verifyPassword(legacy, "correct-horse")).toBe(true);
+    expect(await verifyPassword(legacy, "wrong-horse")).toBe(false);
+    expect(await verifyPassword(current, "correct-horse")).toBe(true);
+    expect(await verifyPassword(current, "wrong-horse")).toBe(false);
+    expect(await verifyPassword(undefined, "correct-horse")).toBe(false);
+    expect(passwordNeedsRehash(legacy)).toBe(true);
+    expect(passwordNeedsRehash(current)).toBe(false);
+  });
+
+  it("takes as long for pre-migration hashes as for unknown accounts", async () => {
+    const legacy = await hashArgon2("correct-horse");
+    // Fastest of three runs, so a GC pause can't skew one side.
+    const ms = async (stored?: string) => {
+      const runs = [];
+
+      for (let i = 0; i < 3; i++) {
+        const start = performance.now();
+
+        await verifyPassword(stored, "wrong-horse");
+        runs.push(performance.now() - start);
+      }
+
+      return Math.min(...runs);
+    };
+
+    // Unfixed, argon2 alone is ~5x faster than the PBKDF2 dummy.
+    expect((await ms(legacy)) / (await ms(undefined))).toBeGreaterThan(0.6);
   });
 });

@@ -43,6 +43,13 @@
       "when": 1797145175699,
       "tag": "0005_passkeys",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797145175984,
+      "tag": "0006_session_token_hash_base64url",
+      "breakpoints": true
     }
   ]
 }

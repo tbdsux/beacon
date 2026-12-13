@@ -1,11 +1,17 @@
+import { createHash } from "node:crypto";
 import { apiKeys } from "@beacon/db-postgres";
 import type { ApiKeyScope } from "@beacon/shared";
 import { ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import { getServices } from "../services";
 import { isRateLimited } from "./rate-limit";
-import { hashToken, toSafeUser } from "./session";
+import { toSafeUser } from "./session";
 import { requireWebsite } from "./website-access";
+
+/** SHA-256 hex: the format the Go ingest service looks keys up by, so not mini-auth's base64url. */
+export function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
 
 export class ApiAuthError extends Error {
   constructor(
