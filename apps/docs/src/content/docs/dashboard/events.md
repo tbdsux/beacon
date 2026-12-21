@@ -10,7 +10,8 @@ visitors sent each one and how many times it was sent.
 
 Select an event to see its properties on the right: each property value and how often it
 appeared. In the screenshot, `signup_clicked` was sent with a `plan` property of `team`, `free`
-or `pro`.
+or `pro`. Click a value to filter the dashboard by it, for example only visits that sent
+`plan` = `pro`. See [Filters](/dashboard/overview/#filters).
 
 Send custom events with `track()`:
 

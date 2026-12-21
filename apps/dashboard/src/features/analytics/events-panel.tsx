@@ -1,3 +1,4 @@
+import { PROP_FILTER_PREFIX } from "@beacon/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { QueryError } from "@/components/query-error";
@@ -17,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
 
 export function EventsPanel() {
-  const { queryInput } = useAnalyticsFilters();
+  const { queryInput, setFilter } = useAnalyticsFilters();
   const [selected, setSelected] = useState<string | null>(null);
   const events = useQuery(
     orpc.analytics.metrics.queryOptions({
@@ -128,8 +129,26 @@ export function EventsPanel() {
               </TableHeader>
               <TableBody>
                 {props.data.map((p) => (
-                  <TableRow key={`${p.key}=${p.value}`}>
-                    <TableCell className="font-mono text-xs">{p.key}</TableCell>
+                  <TableRow
+                    key={`${p.key}=${p.value}`}
+                    className="cursor-pointer"
+                    onClick={() =>
+                      setFilter(`${PROP_FILTER_PREFIX}${p.key}`, {
+                        op: "is",
+                        values: [p.value],
+                      })
+                    }
+                  >
+                    <TableCell className="font-mono text-xs">
+                      {/* Keyboard access: Enter/Space click the button, which bubbles to the row. */}
+                      <button
+                        type="button"
+                        className="text-left"
+                        title={`Filter by ${p.key} = ${p.value}`}
+                      >
+                        {p.key}
+                      </button>
+                    </TableCell>
                     <TableCell className="font-mono text-xs">
                       {p.value}
                     </TableCell>

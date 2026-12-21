@@ -1,6 +1,17 @@
-import { FILTER_KEYS } from "@beacon/shared";
+import type { Filter } from "@beacon/shared";
 import { z } from "zod";
+import {
+  filterFieldSchema,
+  filterSchema,
+  filtersSchema,
+} from "@/lib/schemas/analytics";
 import { RANGE_PRESETS } from "./date-range";
+
+// Links saved before filter operators held a bare value: `{"country":"US"}`.
+const legacyFilter = z
+  .string()
+  .min(1)
+  .transform((value): Filter => ({ op: "is", values: [value] }));
 
 /** URL search params backing AnalyticsFilterProvider. */
 export const analyticsSearchSchema = z.object({
@@ -12,7 +23,8 @@ export const analyticsSearchSchema = z.object({
   to: z.iso.date().optional().catch(undefined),
   compare: z.boolean().catch(false).default(false),
   filters: z
-    .partialRecord(z.enum(FILTER_KEYS), z.string())
+    .partialRecord(filterFieldSchema, filterSchema.or(legacyFilter))
+    .pipe(filtersSchema)
     .catch({})
     .default({}),
 });

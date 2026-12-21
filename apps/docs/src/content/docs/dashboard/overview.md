@@ -46,8 +46,24 @@ Below the chart, cards break the traffic down. Each card has tabs:
 ## Filters
 
 Click any row in a breakdown to filter the whole dashboard by it, for example only visitors who
-came from `google.com`. The filter appears as a chip next to the date range; click its **×** to
-remove it. Filters stack, and the Events, Funnels and Web Vitals tabs respect them too.
+came from `google.com`. On the **Events** tab, click a property value to filter by it.
+
+To build a filter yourself, click **Filter**, pick what to filter by (a breakdown, or **Event
+property** and its name), how to match and one or more values:
+
+| Match                | Keeps events whose value…            |
+| :------------------- | :----------------------------------- |
+| **is**               | equals one of the values             |
+| **is not**           | equals none of them                  |
+| **contains**         | contains one of them, ignoring case  |
+| **does not contain** | contains none of them, ignoring case |
+
+Each filter appears as a chip next to the date range. Click it to change it, or its **×** to
+remove it. Filters stack, and the Events, Funnels and Web Vitals tabs respect them too. Web Vitals
+can only be filtered by page, browser, device and country.
+
+Filters match single events: **Page is not `/pricing`** keeps every other pageview, so a visit
+that also viewed `/pricing` still counts.
 
 ![The Overview filtered to google.com referrals with the previous period compared on the chart.](../../../assets/screenshots/overview-filtered.png)
 

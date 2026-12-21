@@ -136,7 +136,7 @@ export function webhookUrlIssue(target: string): string | null {
   return null;
 }
 
-/** Dashboard filter keys; each maps to one `analytics.events` column in @beacon/db-clickhouse. */
+/** Dashboard filter keys; each maps to an `analytics.events` column or expression in @beacon/db-clickhouse. */
 export const FILTER_KEYS = [
   "path",
   "hostname",
@@ -155,7 +155,29 @@ export const FILTER_KEYS = [
 ] as const;
 
 export type FilterKey = (typeof FILTER_KEYS)[number];
-export type Filters = Partial<Record<FilterKey, string>>;
+
+/** Custom event properties are filtered as `prop:<name>`. */
+export const PROP_FILTER_PREFIX = "prop:";
+
+export type FilterField = FilterKey | `prop:${string}`;
+
+/** `is`/`isNot` match a value exactly; `contains`/`notContains` match a substring, ignoring case. */
+export const FILTER_OPERATORS = [
+  "is",
+  "isNot",
+  "contains",
+  "notContains",
+] as const;
+
+export type FilterOperator = (typeof FILTER_OPERATORS)[number];
+
+/** Matches when any value matches (or, for the negated operators, when none does). */
+export interface Filter {
+  op: FilterOperator;
+  values: string[];
+}
+
+export type Filters = Partial<Record<FilterField, Filter>>;
 
 export const METRIC_TYPES = [
   "pages",

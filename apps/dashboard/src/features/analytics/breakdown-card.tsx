@@ -1,4 +1,4 @@
-import type { FilterKey, MetricType } from "@beacon/shared";
+import type { FilterField, MetricType } from "@beacon/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { QueryError } from "@/components/query-error";
@@ -13,7 +13,7 @@ export interface BreakdownTab {
   type: MetricType;
   label: string;
   /** Clicking a row filters the dashboard by this key. */
-  filter?: FilterKey;
+  filter?: FilterField;
 }
 
 const LABELERS: Partial<Record<MetricType, (v: string) => string>> = {
@@ -89,7 +89,9 @@ export function BreakdownCard({
               key={row.value}
               type="button"
               className={`${className} text-left`}
-              onClick={() => setFilter(tab.filter!, row.value)}
+              onClick={() =>
+                setFilter(tab.filter!, { op: "is", values: [row.value] })
+              }
             >
               {content}
             </button>

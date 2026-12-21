@@ -1,5 +1,7 @@
 import {
   EventType,
+  PROP_FILTER_PREFIX,
+  type Filter,
   type FilterKey,
   type Filters,
   type MetricType,
@@ -25,16 +27,31 @@ const FILTER_COLUMNS: Record<FilterKey, string> = {
   browser: "browser",
   os: "os",
   device: "device_type",
-  country: "country",
+  country: "toStringCutToZero(country)",
   region: "region",
   city: "city",
   language: "language",
   event: "event_name",
 };
 
+function condition(expr: string, op: Filter["op"], param: string): string {
+  const values = `{${param}:Array(String)}`;
+
+  switch (op) {
+    case "is":
+      return `${expr} IN ${values}`;
+    case "isNot":
+      return `${expr} NOT IN ${values}`;
+    case "contains":
+      return `multiSearchAnyCaseInsensitiveUTF8(${expr}, ${values})`;
+    case "notContains":
+      return `NOT multiSearchAnyCaseInsensitiveUTF8(${expr}, ${values})`;
+  }
+}
+
 /**
  * `WHERE` clause for website + time range + filters (`sql`), also split into `range` and `filter`
- * (empty when unfiltered). Values are always bound parameters.
+ * (empty when unfiltered). Values and property names are always bound parameters.
  */
 function where(q: RangeQuery): {
   sql: string;
@@ -47,13 +64,23 @@ function where(q: RangeQuery): {
     "website_id = {websiteId:UUID} AND created_at >= {from:DateTime64(3, 'UTC')} AND created_at < {to:DateTime64(3, 'UTC')}";
   const conditions: string[] = [];
 
-  for (const [key, value] of Object.entries(q.filters ?? {})) {
-    if (Object.hasOwn(FILTER_COLUMNS, key) && value !== undefined) {
-      conditions.push(
-        `${FILTER_COLUMNS[key as FilterKey]} = {f_${key}:String}`,
-      );
-      params[`f_${key}`] = value;
+  for (const [key, match] of Object.entries(q.filters ?? {})) {
+    const i = conditions.length;
+    let column: string;
+
+    if (!match) {
+      continue;
+    } else if (key.startsWith(PROP_FILTER_PREFIX)) {
+      column = `event_props[{fk${i}:String}]`;
+      params[`fk${i}`] = key.slice(PROP_FILTER_PREFIX.length);
+    } else if (Object.hasOwn(FILTER_COLUMNS, key)) {
+      column = FILTER_COLUMNS[key as FilterKey];
+    } else {
+      continue;
     }
+
+    params[`f${i}`] = match.values;
+    conditions.push(condition(column, match.op, `f${i}`));
   }
 
   const filter = conditions.join(" AND ");

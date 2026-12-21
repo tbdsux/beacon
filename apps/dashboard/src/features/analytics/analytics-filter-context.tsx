@@ -1,4 +1,4 @@
-import type { Filters, FilterKey } from "@beacon/shared";
+import type { Filter, FilterField, Filters } from "@beacon/shared";
 import { useNavigate } from "@tanstack/react-router";
 import { createContext, useMemo, type ReactNode } from "react";
 import { useNow } from "@/hooks/use-now";
@@ -27,7 +27,7 @@ export interface AnalyticsFilters {
   queryInput: DateRange & { websiteId: string; filters: Filters };
   setRange: (range: RangePreset, custom?: { from: string; to: string }) => void;
   setCompare: (compare: boolean) => void;
-  setFilter: (key: FilterKey, value: string | undefined) => void;
+  setFilter: (field: FilterField, filter: Filter | undefined) => void;
 }
 
 export const AnalyticsFilterContext = createContext<AnalyticsFilters | null>(
@@ -78,14 +78,14 @@ export function AnalyticsFilterProvider({
           to: custom?.to,
         })),
       setCompare: (compare) => update((prev) => ({ ...prev, compare })),
-      setFilter: (key, filterValue) =>
+      setFilter: (field, filter) =>
         update((prev) => {
           const filters = { ...prev.filters };
 
-          if (filterValue === undefined) {
-            delete filters[key];
+          if (filter === undefined) {
+            delete filters[field];
           } else {
-            filters[key] = filterValue;
+            filters[field] = filter;
           }
 
           return { ...prev, filters };

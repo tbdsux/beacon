@@ -44,8 +44,8 @@ export function OverviewPanel({ canManage }: { canManage: boolean }) {
         />
         <BreakdownCard
           tabs={[
-            { type: "outbound", label: "Outbound links" },
-            { type: "downloads", label: "Downloads" },
+            { type: "outbound", label: "Outbound links", filter: "prop:url" },
+            { type: "downloads", label: "Downloads", filter: "prop:url" },
           ]}
         />
         <BreakdownCard

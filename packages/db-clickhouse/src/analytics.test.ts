@@ -31,24 +31,69 @@ const range = {
   to: new Date("2026-06-01T12:00:00Z"),
 };
 
+const is = (...values: string[]) => ({ op: "is" as const, values });
+
 describe("filters", () => {
   it("binds known filter keys and ignores inherited ones", async () => {
     const { ch, calls } = fakeClickhouse();
     const filters = JSON.parse(
-      '{"__proto__": "x", "constructor": "y", "country": "US"}',
+      '{"__proto__": {"op": "is", "values": ["x"]}, "constructor": {"op": "is", "values": ["y"]}, "country": {"op": "is", "values": ["US"]}}',
     ) as Filters;
 
     await getMetric(ch, { ...range, filters, type: "pages", limit: 10 });
 
-    expect(calls[0]?.query).toContain("country = {f_country:String}");
+    expect(calls[0]?.query).toContain(
+      "toStringCutToZero(country) IN {f0:Array(String)}",
+    );
     expect(calls[0]?.query).not.toContain("[object");
-    expect(Object.keys(calls[0]?.query_params ?? {})).toEqual([
-      "websiteId",
-      "from",
-      "to",
-      "f_country",
-      "limit",
-    ]);
+    expect(calls[0]?.query_params).toEqual({
+      ...range,
+      f0: ["US"],
+      limit: 10,
+    });
+  });
+
+  it("supports each operator with several values", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    await getMetric(ch, {
+      ...range,
+      filters: {
+        path: { op: "isNot", values: ["/a", "/b"] },
+        referrer: { op: "contains", values: ["google"] },
+        browser: { op: "notContains", values: ["bot"] },
+      },
+      type: "pages",
+      limit: 10,
+    });
+
+    const query = calls[0]?.query ?? "";
+
+    expect(query).toContain("url_path NOT IN {f0:Array(String)}");
+    expect(query).toContain(
+      "multiSearchAnyCaseInsensitiveUTF8(referrer_domain, {f1:Array(String)})",
+    );
+    expect(query).toContain(
+      "NOT multiSearchAnyCaseInsensitiveUTF8(browser, {f2:Array(String)})",
+    );
+    expect(calls[0]?.query_params.f0).toEqual(["/a", "/b"]);
+  });
+
+  it("binds event property names instead of inlining them", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    await getMetric(ch, {
+      ...range,
+      filters: { "prop:plan'] OR 1=1 --": is("pro") },
+      type: "events",
+      limit: 10,
+    });
+
+    expect(calls[0]?.query).toContain(
+      "event_props[{fk0:String}] IN {f0:Array(String)}",
+    );
+    expect(calls[0]?.query).not.toContain("OR 1=1");
+    expect(calls[0]?.query_params.fk0).toBe("plan'] OR 1=1 --");
   });
 });
 
@@ -56,14 +101,16 @@ describe("getOverview", () => {
   it("picks visits by filter but measures bounce and duration on whole visits", async () => {
     const { ch, calls } = fakeClickhouse();
 
-    await getOverview(ch, { ...range, filters: { path: "/pricing" } });
+    await getOverview(ch, { ...range, filters: { path: is("/pricing") } });
 
     const query = calls[0]?.query ?? "";
     const where = /WHERE (.*?) GROUP BY/s.exec(query)?.[1];
 
     expect(where).toContain("created_at <");
     expect(where).not.toContain("url_path");
-    expect(query).toContain("HAVING countIf(url_path = {f_path:String}) > 0");
+    expect(query).toContain(
+      "HAVING countIf(url_path IN {f0:Array(String)}) > 0",
+    );
   });
 });
 
@@ -145,14 +192,14 @@ describe("getFunnel", () => {
 
     await getFunnel(ch, {
       ...range,
-      filters: { country: "US" },
+      filters: { country: is("US") },
       steps: [step, { type: "event", value: "signup" }],
       windowSeconds: 60,
     });
 
     expect(calls[0]?.query).toContain("toUnixTimestamp64Milli(created_at)");
     expect(calls[0]?.query).toContain(
-      "HAVING countIf(country = {f_country:String}) > 0",
+      "HAVING countIf(toStringCutToZero(country) IN {f0:Array(String)}) > 0",
     );
     expect(calls[0]?.query_params.window).toBe(60_000);
   });
@@ -162,12 +209,15 @@ describe("getWebVitals", () => {
   it("applies the filters web_vitals has and reports nothing for the rest", async () => {
     const { ch, calls } = fakeClickhouse();
 
-    await getWebVitals(ch, { ...range, filters: { path: "/pricing" } });
-    expect(calls[0]?.query).toContain("url_path = {f_path:String}");
+    await getWebVitals(ch, { ...range, filters: { path: is("/pricing") } });
+    expect(calls[0]?.query).toContain("url_path IN {f0:Array(String)}");
 
     calls.length = 0;
     expect(
-      await getWebVitals(ch, { ...range, filters: { referrer: "google.com" } }),
+      await getWebVitals(ch, {
+        ...range,
+        filters: { referrer: is("google.com") },
+      }),
     ).toEqual({ summary: [], pages: [], unsupportedFilter: true });
     expect(calls).toHaveLength(0);
   });
