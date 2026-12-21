@@ -128,35 +128,46 @@ export function EventsPanel() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {props.data.map((p) => (
-                  <TableRow
-                    key={`${p.key}=${p.value}`}
-                    className="cursor-pointer"
-                    onClick={() =>
-                      setFilter(`${PROP_FILTER_PREFIX}${p.key}`, {
-                        op: "is",
-                        values: [p.value],
-                      })
-                    }
-                  >
-                    <TableCell className="font-mono text-xs">
-                      {/* Keyboard access: Enter/Space click the button, which bubbles to the row. */}
-                      <button
-                        type="button"
-                        className="text-left"
-                        title={`Filter by ${p.key} = ${p.value}`}
-                      >
-                        {p.key}
-                      </button>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {p.value}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatNumber(p.count)}
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {props.data.map((p) => {
+                  // A filter needs a value: an empty one is listed but cannot be picked.
+                  const pick =
+                    p.value === ""
+                      ? undefined
+                      : () =>
+                          setFilter(`${PROP_FILTER_PREFIX}${p.key}`, {
+                            op: "is",
+                            values: [p.value],
+                          });
+
+                  return (
+                    <TableRow
+                      key={`${p.key}=${p.value}`}
+                      className={cn(pick && "cursor-pointer")}
+                      onClick={pick}
+                    >
+                      <TableCell className="font-mono text-xs">
+                        {pick ? (
+                          // Keyboard access: Enter/Space click the button, which bubbles to the row.
+                          <button
+                            type="button"
+                            className="text-left"
+                            title={`Filter by ${p.key} = ${p.value}`}
+                          >
+                            {p.key}
+                          </button>
+                        ) : (
+                          p.key
+                        )}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">
+                        {p.value}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatNumber(p.count)}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           )}

@@ -119,6 +119,14 @@ describe("filters", () => {
 });
 
 describe("getMetric", () => {
+  it("leaves out visits without a path from entry and exit pages", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    await getMetric(ch, { ...range, type: "entry", limit: 10 });
+
+    expect(calls[0]?.query).toContain("WHERE path != ''");
+  });
+
   it("attributes channels per visit and picks visits by filter", async () => {
     const { ch, calls } = fakeClickhouse();
 

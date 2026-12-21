@@ -362,6 +362,7 @@ export async function getMetric(
          FROM analytics.events WHERE ${w.sql} AND event_type = ${EventType.Pageview}
          GROUP BY visit_id
        )
+       WHERE path != ''
        GROUP BY value ORDER BY count DESC LIMIT {limit:UInt32}`,
       params,
     );
