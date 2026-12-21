@@ -17,14 +17,27 @@ export function OverviewPanel({ canManage }: { canManage: boolean }) {
             { type: "pages", label: "Pages", filter: "path" },
             { type: "entry", label: "Entry", filter: "path" },
             { type: "exit", label: "Exit", filter: "path" },
+            { type: "titles", label: "Titles", filter: "title" },
+            { type: "hostnames", label: "Hostnames", filter: "hostname" },
           ]}
         />
         <BreakdownCard
           tabs={[
             { type: "referrers", label: "Referrers", filter: "referrer" },
+            {
+              type: "referrerUrls",
+              label: "Referrer URLs",
+              filter: "referrerUrl",
+            },
+          ]}
+        />
+        <BreakdownCard
+          tabs={[
             { type: "utmSource", label: "UTM source", filter: "utmSource" },
             { type: "utmMedium", label: "Medium", filter: "utmMedium" },
             { type: "utmCampaign", label: "Campaign", filter: "utmCampaign" },
+            { type: "utmTerm", label: "Term", filter: "utmTerm" },
+            { type: "utmContent", label: "Content", filter: "utmContent" },
           ]}
         />
         <BreakdownCard
@@ -38,8 +51,19 @@ export function OverviewPanel({ canManage }: { canManage: boolean }) {
         <BreakdownCard
           tabs={[
             { type: "browsers", label: "Browsers", filter: "browser" },
+            {
+              type: "browserVersions",
+              label: "Browser versions",
+              filter: "browserVersion",
+            },
+          ]}
+        />
+        <BreakdownCard
+          tabs={[
             { type: "os", label: "OS", filter: "os" },
+            { type: "osVersions", label: "OS versions", filter: "osVersion" },
             { type: "devices", label: "Devices", filter: "device" },
+            { type: "screens", label: "Screens", filter: "screen" },
           ]}
         />
         <BreakdownCard

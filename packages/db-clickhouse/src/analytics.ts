@@ -17,16 +17,29 @@ export interface RangeQuery {
 
 type Params = Record<string, unknown>;
 
+const REFERRER_URL =
+  "if(referrer_domain = '', '', concat(referrer_domain, referrer_path))";
+const BROWSER_VERSION =
+  "if(browser_version = '', '', concat(browser, ' ', browser_version))";
+const OS_VERSION = "if(os_version = '', '', concat(os, ' ', os_version))";
+
 const FILTER_COLUMNS: Record<FilterKey, string> = {
   path: "url_path",
   hostname: "hostname",
+  title: "page_title",
   referrer: "referrer_domain",
+  referrerUrl: REFERRER_URL,
   utmSource: "utm_source",
   utmMedium: "utm_medium",
   utmCampaign: "utm_campaign",
+  utmTerm: "utm_term",
+  utmContent: "utm_content",
   browser: "browser",
+  browserVersion: BROWSER_VERSION,
   os: "os",
+  osVersion: OS_VERSION,
   device: "device_type",
+  screen: "screen",
   country: "toStringCutToZero(country)",
   region: "region",
   city: "city",
@@ -259,13 +272,21 @@ const SIMPLE_METRICS: Partial<
   Record<MetricType, { column: string; type?: number }>
 > = {
   pages: { column: "url_path", type: EventType.Pageview },
+  titles: { column: "page_title", type: EventType.Pageview },
+  hostnames: { column: "hostname", type: EventType.Pageview },
   referrers: { column: "referrer_domain", type: EventType.Pageview },
+  referrerUrls: { column: REFERRER_URL, type: EventType.Pageview },
   utmSource: { column: "utm_source", type: EventType.Pageview },
   utmMedium: { column: "utm_medium", type: EventType.Pageview },
   utmCampaign: { column: "utm_campaign", type: EventType.Pageview },
+  utmTerm: { column: "utm_term", type: EventType.Pageview },
+  utmContent: { column: "utm_content", type: EventType.Pageview },
   browsers: { column: "browser" },
+  browserVersions: { column: BROWSER_VERSION },
   os: { column: "os" },
+  osVersions: { column: OS_VERSION },
   devices: { column: "device_type" },
+  screens: { column: "screen" },
   countries: { column: "toStringCutToZero(country)" },
   regions: { column: "region" },
   cities: { column: "city" },

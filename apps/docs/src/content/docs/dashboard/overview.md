@@ -34,10 +34,13 @@ other users.
 
 Below the chart, cards break the traffic down. Each card has tabs:
 
-- **Pages:** most viewed pages, entry pages and exit pages.
-- **Sources:** referrers, and UTM source, medium and campaign.
+- **Pages:** most viewed pages, entry pages, exit pages, page titles and hostnames.
+- **Sources:** referring domains and full referrer URLs (domain and path, such as
+  `reddit.com/r/selfhosted/comments/…`).
+- **Campaigns:** UTM source, medium, campaign, term and content.
 - **Location:** countries, regions, cities and languages.
-- **Technology:** browsers, operating systems and device types.
+- **Browsers:** browsers and their versions.
+- **Devices:** operating systems and their versions, device types and screen sizes.
 - **Outbound links** and **Downloads**, when they're tracked.
 - **Custom events.**
 
