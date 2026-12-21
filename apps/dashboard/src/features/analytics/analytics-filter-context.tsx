@@ -19,6 +19,8 @@ export interface AnalyticsSearch {
 
 export interface AnalyticsFilters {
   websiteId: string;
+  /** The public share page: it cannot filter by event properties. */
+  shared: boolean;
   timeZone: string;
   search: AnalyticsSearch;
   range: DateRange;
@@ -39,11 +41,13 @@ export function AnalyticsFilterProvider({
   websiteId,
   timeZone: siteTimeZone,
   search,
+  shared = false,
   children,
 }: {
   websiteId: string;
   timeZone: string;
   search: AnalyticsSearch;
+  shared?: boolean;
   children: ReactNode;
 }) {
   const navigate = useNavigate();
@@ -65,6 +69,7 @@ export function AnalyticsFilterProvider({
 
     return {
       websiteId,
+      shared,
       timeZone,
       search,
       range,
@@ -93,6 +98,7 @@ export function AnalyticsFilterProvider({
     };
   }, [
     websiteId,
+    shared,
     timeZone,
     search,
     navigate,

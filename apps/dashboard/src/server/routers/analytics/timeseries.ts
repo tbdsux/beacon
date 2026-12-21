@@ -7,7 +7,11 @@ import { granularityFor, toRange } from "./_range";
 export const timeseries = optionalAuthProcedure
   .input(rangeInputSchema)
   .handler(async ({ input, context }) => {
-    const { website } = await requireAnalyticsAccess(context, input.websiteId);
+    const { website } = await requireAnalyticsAccess(
+      context,
+      input.websiteId,
+      input.filters,
+    );
     const range = toRange(input);
     const granularity = granularityFor(range);
     const points = await getTimeseries(context.clickhouse, {

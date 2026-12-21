@@ -41,10 +41,10 @@ const formSchema = z
 
 type FormValues = z.input<typeof formSchema>;
 
-const DIMENSION_OPTIONS = [
-  ...FILTER_KEYS.map((key) => ({ value: key, label: FILTER_LABELS[key] })),
-  { value: PROPERTY, label: "Event property" },
-];
+const DIMENSION_OPTIONS = FILTER_KEYS.map((key) => ({
+  value: key,
+  label: FILTER_LABELS[key],
+}));
 
 const OPERATOR_OPTIONS = FILTER_OPERATORS.map((op) => ({
   value: op,
@@ -71,7 +71,7 @@ export function FilterDialog({
   trigger: ReactElement;
 }) {
   const [open, setOpen] = useState(false);
-  const { search, setFilter } = useAnalyticsFilters();
+  const { search, shared, setFilter } = useAnalyticsFilters();
   const current = field && search.filters[field];
   // The URL keeps only the first MAX_FILTERS, so a new one past that would vanish.
   const full = !field && Object.keys(search.filters).length >= MAX_FILTERS;
@@ -129,7 +129,14 @@ export function FilterDialog({
                 {(f) => (
                   <f.SelectField
                     label="Filter by"
-                    options={DIMENSION_OPTIONS}
+                    options={
+                      shared
+                        ? DIMENSION_OPTIONS
+                        : [
+                            ...DIMENSION_OPTIONS,
+                            { value: PROPERTY, label: "Event property" },
+                          ]
+                    }
                   />
                 )}
               </form.AppField>

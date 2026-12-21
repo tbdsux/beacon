@@ -1,4 +1,8 @@
-import type { FilterField, MetricType } from "@beacon/shared";
+import {
+  PROP_FILTER_PREFIX,
+  type FilterField,
+  type MetricType,
+} from "@beacon/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { QueryError } from "@/components/query-error";
@@ -27,7 +31,7 @@ export function BreakdownCard({
 }) {
   const [active, setActive] = useState(tabs[0].type);
   const tab = tabs.find((t) => t.type === active) ?? tabs[0];
-  const { queryInput, setFilter } = useAnalyticsFilters();
+  const { queryInput, shared, setFilter } = useAnalyticsFilters();
   const { data, isPending, error } = useQuery(
     orpc.analytics.metrics.queryOptions({
       input: { ...queryInput, type: tab.type, limit: 10 },
@@ -35,6 +39,11 @@ export function BreakdownCard({
   );
   const max = Math.max(1, ...(data ?? []).map((r) => r.visitors));
   const label = LABELERS[tab.type] ?? ((v: string) => v);
+  // The server refuses event property filters from share links.
+  const filter =
+    shared && tab.filter?.startsWith(PROP_FILTER_PREFIX)
+      ? undefined
+      : tab.filter;
 
   return (
     <Card className="gap-0 overflow-hidden py-0">
@@ -84,13 +93,13 @@ export function BreakdownCard({
           const className =
             "group relative flex h-9 items-center justify-between rounded-lg px-3 text-sm";
 
-          return tab.filter ? (
+          return filter ? (
             <button
               key={row.value}
               type="button"
               className={`${className} text-left`}
               onClick={() =>
-                setFilter(tab.filter!, { op: "is", values: [row.value] })
+                setFilter(filter, { op: "is", values: [row.value] })
               }
             >
               {content}

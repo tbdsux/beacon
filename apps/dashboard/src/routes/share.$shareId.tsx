@@ -50,6 +50,7 @@ function SharePage() {
         websiteId={share.data.websiteId}
         timeZone={share.data.timezone}
         search={search}
+        shared
       >
         <PageHeader
           title={share.data.name}

@@ -7,7 +7,7 @@ import { toRange } from "./_range";
 export const metrics = optionalAuthProcedure
   .input(metricInputSchema)
   .handler(async ({ input, context }) => {
-    await requireAnalyticsAccess(context, input.websiteId);
+    await requireAnalyticsAccess(context, input.websiteId, input.filters);
 
     return getMetric(context.clickhouse, {
       ...toRange(input),

@@ -11,6 +11,7 @@ export const webVitals = optionalAuthProcedure
     const { website, shared } = await requireAnalyticsAccess(
       context,
       input.websiteId,
+      input.filters,
     );
 
     // The share page hides the panel when tracking is off; keep the API consistent with it.
