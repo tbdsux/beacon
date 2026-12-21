@@ -36,7 +36,7 @@ const ipOrCidr = z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()], {
  * One entry per line from the list editor: blank lines are dropped before validation, and a bad
  * entry is reported on the list itself (not `list[i]`) so the editor can show and clear it.
  */
-function lineList(item: z.ZodType<string, string>) {
+export function lineList(item: z.ZodType<string, string>) {
   return z
     .array(z.string())
     .transform((lines, ctx) => {

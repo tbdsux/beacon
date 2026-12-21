@@ -1,8 +1,14 @@
 import { websiteMembers, websites, type Db } from "@beacon/db-postgres";
+import { PROP_FILTER_PREFIX, type Filters } from "@beacon/shared";
 import { ORPCError } from "@orpc/server";
 import { eq, inArray, or } from "drizzle-orm";
+import type { Redis } from "ioredis";
+import { isRateLimited } from "./rate-limit";
 import type { SafeUser } from "./session";
 import { hasShareAccess } from "./share";
+
+/** A share page view runs about 13 queries; this leaves room for brisk clicking. */
+const SHARED_QUERIES_PER_MINUTE = 240;
 
 interface AccessContext {
   db: Db;
@@ -77,11 +83,19 @@ export async function listAccessibleWebsites(ctx: AccessContext) {
 
 /**
  * Analytics read access: a signed-in user who can view the site, or anyone (signed in or not)
- * holding the share cookie. `shared` marks the share path, which sees only the share page's panels.
+ * holding the share cookie. `shared` marks the share path, which sees only the share page's panels:
+ * no event properties, so no filters on them, and a per-address query limit since links are public.
  */
 export async function requireAnalyticsAccess(
-  ctx: { db: Db; user: SafeUser | null; request: Request },
+  ctx: {
+    db: Db;
+    redis: Redis;
+    user: SafeUser | null;
+    request: Request;
+    ip: string;
+  },
   websiteId: string,
+  filters: Filters = {},
 ) {
   if (ctx.user) {
     try {
@@ -105,6 +119,25 @@ export async function requireAnalyticsAccess(
 
   if (!website || !hasShareAccess(ctx.request, website)) {
     throw new ORPCError("NOT_FOUND", { message: "Website not found" });
+  }
+
+  if (Object.keys(filters).some((key) => key.startsWith(PROP_FILTER_PREFIX))) {
+    throw new ORPCError("FORBIDDEN", {
+      message: "Shared dashboards can't filter by event properties",
+    });
+  }
+
+  if (
+    await isRateLimited(
+      ctx.redis,
+      `share-analytics:${ctx.ip}`,
+      SHARED_QUERIES_PER_MINUTE,
+      60,
+    )
+  ) {
+    throw new ORPCError("TOO_MANY_REQUESTS", {
+      message: "Too many requests. Try again in a minute.",
+    });
   }
 
   return { website, canManage: false, shared: true };

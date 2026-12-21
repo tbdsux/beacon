@@ -1,5 +1,7 @@
 import {
   EventType,
+  PROP_FILTER_PREFIX,
+  type Filter,
   type FilterKey,
   type Filters,
   type MetricType,
@@ -15,26 +17,87 @@ export interface RangeQuery {
 
 type Params = Record<string, unknown>;
 
+// Source as GA4 reads it: the UTM source when the link is tagged, else the referring domain.
+const SOURCE = "lower(if(utm_source = '', referrer_domain, utm_source))";
+const MEDIUM = "lower(utm_medium)";
+const SEARCH_RE =
+  "(^|[.])(google|bing|duckduckgo|yahoo|yandex|baidu|ecosia|qwant|startpage|naver|seznam|kagi)([.]|$)|^search[.]brave[.]com$";
+const SOCIAL_RE =
+  "(^|[.])(facebook|fb|instagram|twitter|linkedin|lnkd|reddit|pinterest|tiktok|snapchat|threads|bsky|ycombinator|discord|telegram|whatsapp|vk|weibo|quora|tumblr|mastodon|medium)([.]|$)|^(t[.]co|t[.]me|x[.]com|x)$";
+const VIDEO_RE = "(^|[.])(youtube|youtu|vimeo|twitch|dailymotion)([.]|$)";
+const PAID = `match(${MEDIUM}, '^(.*cp.*|ppc|retargeting|paid.*)$')`;
+const EMAIL_RE = "^(e[-_ ]?mail|newsletter)$";
+
+/**
+ * A pageview's marketing channel, after GA4's default channel group (shopping, audio, SMS and push
+ * left out). Only a visit's first pageview carries its referrer and UTM tags, so read it there.
+ */
+const CHANNEL = `multiIf(
+  match(url_query, '(^|&)(gclid|gbraid|wbraid|msclkid)=') OR (${PAID} AND match(${SOURCE}, '${SEARCH_RE}')), 'Paid search',
+  ${PAID} AND match(${SOURCE}, '${SOCIAL_RE}'), 'Paid social',
+  ${PAID} AND match(${SOURCE}, '${VIDEO_RE}'), 'Paid video',
+  ${MEDIUM} IN ('display', 'banner', 'expandable', 'interstitial', 'cpm'), 'Display',
+  ${PAID}, 'Paid other',
+  match(${SOURCE}, '${EMAIL_RE}') OR match(${MEDIUM}, '${EMAIL_RE}') OR match(referrer_domain, '^(mail|webmail|outlook)[.]'), 'Email',
+  ${MEDIUM} = 'affiliate', 'Affiliates',
+  match(${SOURCE}, '${SOCIAL_RE}') OR ${MEDIUM} IN ('social', 'social-network', 'social-media', 'sm', 'social network', 'social media'), 'Organic social',
+  match(${SOURCE}, '${VIDEO_RE}') OR ${MEDIUM} = 'video', 'Organic video',
+  match(${SOURCE}, '${SEARCH_RE}') OR ${MEDIUM} = 'organic', 'Organic search',
+  referrer_domain = '' AND utm_source = '' AND utm_medium = '', 'Direct',
+  referrer_domain != '', 'Referral',
+  'Other')`;
+
+const REFERRER_URL =
+  "if(referrer_domain = '', '', concat(referrer_domain, referrer_path))";
+const BROWSER_VERSION =
+  "if(browser_version = '', '', concat(browser, ' ', browser_version))";
+const OS_VERSION = "if(os_version = '', '', concat(os, ' ', os_version))";
+
 const FILTER_COLUMNS: Record<FilterKey, string> = {
   path: "url_path",
   hostname: "hostname",
+  title: "page_title",
+  channel: CHANNEL,
   referrer: "referrer_domain",
+  referrerUrl: REFERRER_URL,
   utmSource: "utm_source",
   utmMedium: "utm_medium",
   utmCampaign: "utm_campaign",
+  utmTerm: "utm_term",
+  utmContent: "utm_content",
   browser: "browser",
+  browserVersion: BROWSER_VERSION,
   os: "os",
+  osVersion: OS_VERSION,
   device: "device_type",
-  country: "country",
+  screen: "screen",
+  country: "toStringCutToZero(country)",
   region: "region",
   city: "city",
   language: "language",
   event: "event_name",
 };
 
+const POSITIVE = { isNot: "is", notContains: "contains" } as const;
+
+function condition(expr: string, op: Filter["op"], param: string): string {
+  const values = `{${param}:Array(String)}`;
+
+  switch (op) {
+    case "is":
+      return `${expr} IN ${values}`;
+    case "isNot":
+      return `${expr} NOT IN ${values}`;
+    case "contains":
+      return `multiSearchAnyCaseInsensitiveUTF8(${expr}, ${values})`;
+    case "notContains":
+      return `NOT multiSearchAnyCaseInsensitiveUTF8(${expr}, ${values})`;
+  }
+}
+
 /**
  * `WHERE` clause for website + time range + filters (`sql`), also split into `range` and `filter`
- * (empty when unfiltered). Values are always bound parameters.
+ * (empty when unfiltered). Values and property names are always bound parameters.
  */
 function where(q: RangeQuery): {
   sql: string;
@@ -47,12 +110,36 @@ function where(q: RangeQuery): {
     "website_id = {websiteId:UUID} AND created_at >= {from:DateTime64(3, 'UTC')} AND created_at < {to:DateTime64(3, 'UTC')}";
   const conditions: string[] = [];
 
-  for (const [key, value] of Object.entries(q.filters ?? {})) {
-    if (Object.hasOwn(FILTER_COLUMNS, key) && value !== undefined) {
+  for (const [key, match] of Object.entries(q.filters ?? {})) {
+    const i = conditions.length;
+    let column: string;
+
+    if (!match) {
+      continue;
+    } else if (key.startsWith(PROP_FILTER_PREFIX)) {
+      column = `event_props[{fk${i}:String}]`;
+      params[`fk${i}`] = key.slice(PROP_FILTER_PREFIX.length);
+    } else if (Object.hasOwn(FILTER_COLUMNS, key)) {
+      column = FILTER_COLUMNS[key as FilterKey];
+    } else {
+      continue;
+    }
+
+    params[`f${i}`] = match.values;
+
+    if (key === "channel") {
+      // The channel belongs to the whole visit, not to the pageview that carries it.
       conditions.push(
-        `${FILTER_COLUMNS[key as FilterKey]} = {f_${key}:String}`,
+        `visit_id IN (SELECT visit_id FROM analytics.events WHERE ${range} AND event_type = ${EventType.Pageview} GROUP BY visit_id HAVING ${condition(`argMin(${column}, created_at)`, match.op, `f${i}`)})`,
       );
-      params[`f_${key}`] = value;
+    } else if (match.op === "isNot" || match.op === "notContains") {
+      // Per event, "is not" would keep almost every visit: its other pageviews lack the property,
+      // and only its first carries a referrer. So a negated filter drops visits with any match.
+      conditions.push(
+        `visit_id NOT IN (SELECT visit_id FROM analytics.events WHERE ${range} AND ${condition(column, POSITIVE[match.op], `f${i}`)})`,
+      );
+    } else {
+      conditions.push(condition(column, match.op, `f${i}`));
     }
   }
 
@@ -232,13 +319,21 @@ const SIMPLE_METRICS: Partial<
   Record<MetricType, { column: string; type?: number }>
 > = {
   pages: { column: "url_path", type: EventType.Pageview },
+  titles: { column: "page_title", type: EventType.Pageview },
+  hostnames: { column: "hostname", type: EventType.Pageview },
   referrers: { column: "referrer_domain", type: EventType.Pageview },
+  referrerUrls: { column: REFERRER_URL, type: EventType.Pageview },
   utmSource: { column: "utm_source", type: EventType.Pageview },
   utmMedium: { column: "utm_medium", type: EventType.Pageview },
   utmCampaign: { column: "utm_campaign", type: EventType.Pageview },
+  utmTerm: { column: "utm_term", type: EventType.Pageview },
+  utmContent: { column: "utm_content", type: EventType.Pageview },
   browsers: { column: "browser" },
+  browserVersions: { column: BROWSER_VERSION },
   os: { column: "os" },
+  osVersions: { column: OS_VERSION },
   devices: { column: "device_type" },
+  screens: { column: "screen" },
   countries: { column: "toStringCutToZero(country)" },
   regions: { column: "region" },
   cities: { column: "city" },
@@ -267,7 +362,26 @@ export async function getMetric(
          FROM analytics.events WHERE ${w.sql} AND event_type = ${EventType.Pageview}
          GROUP BY visit_id
        )
+       WHERE path != ''
        GROUP BY value ORDER BY count DESC LIMIT {limit:UInt32}`,
+      params,
+    );
+  }
+
+  if (q.type === "channels") {
+    // Like getOverview: filters pick the visits, and each visit's channel is its first pageview's.
+    const having = w.filter ? ` AND countIf(${w.filter}) > 0` : "";
+
+    return rows<MetricRow>(
+      ch,
+      `SELECT channel AS value, uniq(visitor_id) AS visitors, count() AS count
+       FROM (
+         SELECT visit_id, any(visitor_id) AS visitor_id,
+                argMinIf(${CHANNEL}, created_at, event_type = ${EventType.Pageview}) AS channel
+         FROM analytics.events WHERE ${w.range}
+         GROUP BY visit_id HAVING countIf(event_type = ${EventType.Pageview}) > 0${having}
+       )
+       GROUP BY value ORDER BY visitors DESC, count DESC LIMIT {limit:UInt32}`,
       params,
     );
   }

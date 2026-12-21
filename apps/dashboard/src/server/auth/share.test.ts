@@ -1,4 +1,5 @@
 import type { Db, websites } from "@beacon/db-postgres";
+import type { Redis } from "ioredis";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SafeUser } from "./session";
 import { hasShareAccess, shareAccessCookie } from "./share";
@@ -84,13 +85,24 @@ describe("requireAnalyticsAccess", () => {
       },
     }) as unknown as Db;
 
+  /** Counts hits like the rate limiter's script. */
+  const fakeRedis = () => {
+    let hits = 0;
+
+    return { eval: () => Promise.resolve(++hits) } as unknown as Redis;
+  };
+
+  const sharedCtx = (website: Website) => ({
+    db: dbFor(website),
+    redis: fakeRedis(),
+    user: null,
+    request: withCookie(shareAccessCookie(website)),
+    ip: "203.0.113.7",
+  });
+
   it("lets a signed-in non-member use a share link", async () => {
     const website = site();
-    const ctx = {
-      db: dbFor(website),
-      user: viewer,
-      request: withCookie(shareAccessCookie(website)),
-    };
+    const ctx = { ...sharedCtx(website), user: viewer };
 
     await expect(
       requireAnalyticsAccess(ctx, website.id),
@@ -98,5 +110,33 @@ describe("requireAnalyticsAccess", () => {
     await expect(
       requireAnalyticsAccess({ ...ctx, request: withCookie() }, website.id),
     ).rejects.toThrow(/not found/i);
+  });
+
+  it("refuses event property filters on a share link", async () => {
+    const website = site();
+
+    await expect(
+      requireAnalyticsAccess(sharedCtx(website), website.id, {
+        "prop:email": { op: "contains", values: ["@"] },
+      }),
+    ).rejects.toThrow(/event properties/);
+    await expect(
+      requireAnalyticsAccess(sharedCtx(website), website.id, {
+        country: { op: "is", values: ["US"] },
+      }),
+    ).resolves.toMatchObject({ shared: true });
+  });
+
+  it("limits how fast one address can query a share link", async () => {
+    const website = site();
+    const ctx = sharedCtx(website);
+
+    for (let i = 0; i < 240; i++) {
+      await requireAnalyticsAccess(ctx, website.id);
+    }
+
+    await expect(requireAnalyticsAccess(ctx, website.id)).rejects.toThrow(
+      /too many requests/i,
+    );
   });
 });

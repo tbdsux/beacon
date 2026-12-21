@@ -1,7 +1,12 @@
-import type { FilterKey } from "@beacon/shared";
-import { Calendar03Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import type { FilterField } from "@beacon/shared";
+import {
+  Calendar03Icon,
+  Cancel01Icon,
+  FilterAddIcon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -13,26 +18,10 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useNow } from "@/hooks/use-now";
-import { countryLabel } from "@/lib/format";
 import { RANGE_PRESETS, todayIn, type RangePreset } from "./date-range";
+import { FilterDialog } from "./filter-dialog";
+import { describeFilter, fieldLabel } from "./filter-labels";
 import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
-
-const FILTER_LABELS: Record<FilterKey, string> = {
-  path: "Page",
-  hostname: "Hostname",
-  referrer: "Referrer",
-  utmSource: "UTM source",
-  utmMedium: "UTM medium",
-  utmCampaign: "UTM campaign",
-  browser: "Browser",
-  os: "OS",
-  device: "Device",
-  country: "Country",
-  region: "Region",
-  city: "City",
-  language: "Language",
-  event: "Event",
-};
 
 export function AnalyticsToolbar() {
   const { search, timeZone, setRange, setCompare, setFilter } =
@@ -104,30 +93,56 @@ export function AnalyticsToolbar() {
           Compare to previous period
         </Label>
       </div>
-      {Object.entries(search.filters).map(([key, value]) => (
-        <Badge
-          key={key}
-          variant="outline"
-          className="bg-brand/10 border-brand/30 gap-1.5 py-1 pr-1.5"
-        >
-          {FILTER_LABELS[key as FilterKey]}:{" "}
-          <span className="font-mono">
-            {key === "country" ? countryLabel(value) : value}
-          </span>
-          <button
-            type="button"
-            aria-label={`Remove ${FILTER_LABELS[key as FilterKey]} filter`}
-            className="hover:bg-foreground/10 rounded-full p-0.5"
-            onClick={() => setFilter(key as FilterKey, undefined)}
-          >
+      {Object.entries(search.filters).map(([key, filter]) => {
+        const field = key as FilterField;
+
+        return (
+          filter && (
+            <Badge
+              key={field}
+              variant="outline"
+              className="bg-brand/10 border-brand/30 gap-1 py-1 pr-1.5"
+            >
+              <FilterDialog
+                field={field}
+                trigger={
+                  <button
+                    type="button"
+                    className="max-w-80 truncate hover:underline"
+                    aria-label={`Edit filter: ${describeFilter(field, filter)}`}
+                  >
+                    {describeFilter(field, filter)}
+                  </button>
+                }
+              />
+              <button
+                type="button"
+                aria-label={`Remove ${fieldLabel(field)} filter`}
+                className="hover:bg-foreground/10 rounded-full p-0.5"
+                onClick={() => setFilter(field, undefined)}
+              >
+                <HugeiconsIcon
+                  strokeWidth={2}
+                  icon={Cancel01Icon}
+                  className="size-3"
+                />
+              </button>
+            </Badge>
+          )
+        );
+      })}
+      <FilterDialog
+        trigger={
+          <Button variant="outline" size="sm">
             <HugeiconsIcon
               strokeWidth={2}
-              icon={Cancel01Icon}
-              className="size-3"
+              icon={FilterAddIcon}
+              className="size-4"
             />
-          </button>
-        </Badge>
-      ))}
+            Filter
+          </Button>
+        }
+      />
     </div>
   );
 }

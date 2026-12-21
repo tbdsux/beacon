@@ -1,6 +1,37 @@
-import { FILTER_KEYS } from "@beacon/shared";
+import type { Filter, Filters } from "@beacon/shared";
 import { z } from "zod";
+import {
+  filterFieldSchema,
+  filterSchema,
+  MAX_FILTERS,
+} from "@/lib/schemas/analytics";
 import { RANGE_PRESETS } from "./date-range";
+
+// Links saved before filter operators held a bare value: `{"country":"US"}`.
+const legacyFilter = z
+  .string()
+  .min(1)
+  .transform((value): Filter => ({ op: "is", values: [value] }));
+
+const urlFilter = filterSchema.or(legacyFilter);
+
+/** Keeps each filter that parses, up to the limit, so one bad entry does not drop the rest. */
+function readFilters(raw: Record<string, unknown>): Filters {
+  const filters: Filters = {};
+  let count = 0;
+
+  for (const [key, value] of Object.entries(raw)) {
+    const field = filterFieldSchema.safeParse(key);
+    const filter = urlFilter.safeParse(value);
+
+    if (field.success && filter.success && count < MAX_FILTERS) {
+      filters[field.data] = filter.data;
+      count++;
+    }
+  }
+
+  return filters;
+}
 
 /** URL search params backing AnalyticsFilterProvider. */
 export const analyticsSearchSchema = z.object({
@@ -12,7 +43,8 @@ export const analyticsSearchSchema = z.object({
   to: z.iso.date().optional().catch(undefined),
   compare: z.boolean().catch(false).default(false),
   filters: z
-    .partialRecord(z.enum(FILTER_KEYS), z.string())
+    .record(z.string(), z.unknown())
     .catch({})
-    .default({}),
+    .default({})
+    .transform(readFilters),
 });

@@ -34,20 +34,60 @@ other users.
 
 Below the chart, cards break the traffic down. Each card has tabs:
 
-- **Pages:** most viewed pages, entry pages and exit pages.
-- **Sources:** referrers, and UTM source, medium and campaign.
+- **Pages:** most viewed pages, entry pages, exit pages, page titles and hostnames.
+- **Sources:** channels, referring domains and full referrer URLs (domain and path, such as
+  `reddit.com/r/selfhosted/comments/…`).
+- **Campaigns:** UTM source, medium, campaign, term and content.
 - **Location:** countries, regions, cities and languages.
-- **Technology:** browsers, operating systems and device types.
+- **Browsers:** browsers and their versions.
+- **Devices:** operating systems and their versions, device types and screen sizes.
 - **Outbound links** and **Downloads**, when they're tracked.
 - **Custom events.**
 
 ![Breakdown cards for pages, referrers, countries and browsers, each row with a bar sized by visitors.](../../../assets/screenshots/breakdowns.png)
 
+### Channels
+
+**Channels** groups visits by how they arrived, using the referrer and UTM tags of each visit's
+first page, after Google Analytics' default channel group:
+
+| Channel                                   | When                                                                                                               |
+| :---------------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| **Paid search**                           | A Google or Microsoft Ads click ID (`gclid`, `gbraid`, `wbraid`, `msclkid`), or a paid medium from a search engine |
+| **Paid social**, **Paid video**           | A paid medium (`cpc`, `ppc`, `paid…`, `retargeting`) from a social network or video site                           |
+| **Display**                               | `utm_medium` is `display`, `banner`, `cpm`, `expandable` or `interstitial`                                         |
+| **Paid other**                            | Any other paid medium                                                                                              |
+| **Email**                                 | `utm_source` or `utm_medium` is `email` or `newsletter`, or a webmail referrer                                     |
+| **Affiliates**                            | `utm_medium` is `affiliate`                                                                                        |
+| **Organic social**, **video**, **search** | A referrer or `utm_source` from a known social network, video site or search engine                                |
+| **Direct**                                | No referrer and no UTM source or medium                                                                            |
+| **Referral**                              | Any other referrer                                                                                                 |
+| **Other**                                 | UTM tags that match none of the above, with no referrer                                                            |
+
 ## Filters
 
 Click any row in a breakdown to filter the whole dashboard by it, for example only visitors who
-came from `google.com`. The filter appears as a chip next to the date range; click its **×** to
-remove it. Filters stack, and the Events, Funnels and Web Vitals tabs respect them too.
+came from `google.com`. On the **Events** tab, click a property value to filter by it.
+
+To build a filter yourself, click **Filter**, pick what to filter by (a breakdown, or **Event
+property** and its name), how to match and one or more values:
+
+| Match                | Keeps                                                             |
+| :------------------- | :---------------------------------------------------------------- |
+| **is**               | events whose value equals one of the values                       |
+| **is not**           | visits where no event's value equals any of them                  |
+| **contains**         | events whose value contains one of them, ignoring case            |
+| **does not contain** | visits where no event's value contains any of them, ignoring case |
+
+Each filter appears as a chip next to the date range. Click it to change it, or its **×** to
+remove it. Filters stack, and the Events, Funnels and Web Vitals tabs respect them too. Web Vitals
+can only be filtered by page, browser, device and country.
+
+**is** and **contains** match single events: **Page is `/pricing`** keeps the `/pricing`
+pageviews, and the headline numbers count the visits that have one. **is not** and **does not
+contain** drop whole visits: **Page is not `/pricing`** keeps only visits that never viewed
+`/pricing`, and **plan is not `pro`** only visits that never sent `plan` = `pro`. A channel filter
+also picks whole visits, by the channel they arrived through.
 
 ![The Overview filtered to google.com referrals with the previous period compared on the chart.](../../../assets/screenshots/overview-filtered.png)
 
