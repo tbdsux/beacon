@@ -15,7 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { MAX_FILTERS } from "@/lib/schemas/analytics";
+import { MAX_FILTER_VALUE, MAX_FILTERS } from "@/lib/schemas/analytics";
 import { lineList } from "@/lib/schemas/websites";
 import { FILTER_LABELS, fieldLabel, OPERATOR_LABELS } from "./filter-labels";
 import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
@@ -27,7 +27,7 @@ const formSchema = z
     dimension: z.enum([...FILTER_KEYS, PROPERTY]),
     property: z.string().trim().max(100),
     op: z.enum(FILTER_OPERATORS),
-    values: lineList(z.string().max(500)).pipe(
+    values: lineList(z.string().max(MAX_FILTER_VALUE)).pipe(
       z
         .array(z.string())
         .min(1, "Add a value")

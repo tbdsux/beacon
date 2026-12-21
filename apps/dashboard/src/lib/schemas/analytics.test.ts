@@ -14,6 +14,17 @@ describe("filtersSchema", () => {
     ).toBe(true);
   });
 
+  it("accepts the longest values a breakdown row can show", () => {
+    // A referrer URL is two 500-code-point fields; emoji take two UTF-16 units each.
+    expect(
+      filtersSchema.safeParse({ referrerUrl: is("\u{1F600}".repeat(1000)) })
+        .success,
+    ).toBe(true);
+    expect(
+      filtersSchema.safeParse({ path: is("x".repeat(2001)) }).success,
+    ).toBe(false);
+  });
+
   it("rejects unknown keys, empty property names, empty values and too many filters", () => {
     for (const filters of [
       { bogus: is("x") },

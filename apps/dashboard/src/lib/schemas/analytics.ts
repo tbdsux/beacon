@@ -15,9 +15,15 @@ export const filterFieldSchema = z.union([
   z.templateLiteral([PROP_FILTER_PREFIX, z.string().min(1).max(100)]),
 ]);
 
+/**
+ * Ingest clips each field to 500 code points, a referrer URL joins two of them, and a code point
+ * outside the BMP (an emoji) is two UTF-16 units: 2,000 fits any value a breakdown row shows.
+ */
+export const MAX_FILTER_VALUE = 2000;
+
 export const filterSchema = z.object({
   op: z.enum(FILTER_OPERATORS),
-  values: z.array(z.string().min(1).max(500)).min(1).max(20),
+  values: z.array(z.string().min(1).max(MAX_FILTER_VALUE)).min(1).max(20),
 });
 
 export const filtersSchema = z
