@@ -78,6 +78,8 @@ const FILTER_COLUMNS: Record<FilterKey, string> = {
   event: "event_name",
 };
 
+const POSITIVE = { isNot: "is", notContains: "contains" } as const;
+
 function condition(expr: string, op: Filter["op"], param: string): string {
   const values = `{${param}:Array(String)}`;
 
@@ -124,12 +126,21 @@ function where(q: RangeQuery): {
     }
 
     params[`f${i}`] = match.values;
-    conditions.push(
-      key === "channel"
-        ? // The channel belongs to the whole visit, not to the pageview that carries it.
-          `visit_id IN (SELECT visit_id FROM analytics.events WHERE ${range} AND event_type = ${EventType.Pageview} GROUP BY visit_id HAVING ${condition(`argMin(${column}, created_at)`, match.op, `f${i}`)})`
-        : condition(column, match.op, `f${i}`),
-    );
+
+    if (key === "channel") {
+      // The channel belongs to the whole visit, not to the pageview that carries it.
+      conditions.push(
+        `visit_id IN (SELECT visit_id FROM analytics.events WHERE ${range} AND event_type = ${EventType.Pageview} GROUP BY visit_id HAVING ${condition(`argMin(${column}, created_at)`, match.op, `f${i}`)})`,
+      );
+    } else if (match.op === "isNot" || match.op === "notContains") {
+      // Per event, "is not" would keep almost every visit: its other pageviews lack the property,
+      // and only its first carries a referrer. So a negated filter drops visits with any match.
+      conditions.push(
+        `visit_id NOT IN (SELECT visit_id FROM analytics.events WHERE ${range} AND ${condition(column, POSITIVE[match.op], `f${i}`)})`,
+      );
+    } else {
+      conditions.push(condition(column, match.op, `f${i}`));
+    }
   }
 
   const filter = conditions.join(" AND ");

@@ -68,14 +68,20 @@ describe("filters", () => {
     });
 
     const query = calls[0]?.query ?? "";
+    const visitsWith = (match: string) =>
+      `visit_id NOT IN (SELECT visit_id FROM analytics.events WHERE ${/WHERE (website_id = .*?created_at < \{to:DateTime64\(3, 'UTC'\)\})/.exec(query)?.[1]} AND ${match})`;
 
-    expect(query).toContain("url_path NOT IN {f0:Array(String)}");
+    // Negated filters drop the visits that have a matching event.
+    expect(query).toContain(visitsWith("url_path IN {f0:Array(String)}"));
     expect(query).toContain(
       "multiSearchAnyCaseInsensitiveUTF8(referrer_domain, {f1:Array(String)})",
     );
     expect(query).toContain(
-      "NOT multiSearchAnyCaseInsensitiveUTF8(browser, {f2:Array(String)})",
+      visitsWith(
+        "multiSearchAnyCaseInsensitiveUTF8(browser, {f2:Array(String)})",
+      ),
     );
+    expect(query).not.toContain("NOT multiSearch");
     expect(calls[0]?.query_params.f0).toEqual(["/a", "/b"]);
   });
 

@@ -72,20 +72,22 @@ came from `google.com`. On the **Events** tab, click a property value to filter 
 To build a filter yourself, click **Filter**, pick what to filter by (a breakdown, or **Event
 property** and its name), how to match and one or more values:
 
-| Match                | Keeps events whose value…            |
-| :------------------- | :----------------------------------- |
-| **is**               | equals one of the values             |
-| **is not**           | equals none of them                  |
-| **contains**         | contains one of them, ignoring case  |
-| **does not contain** | contains none of them, ignoring case |
+| Match                | Keeps                                                             |
+| :------------------- | :---------------------------------------------------------------- |
+| **is**               | events whose value equals one of the values                       |
+| **is not**           | visits where no event's value equals any of them                  |
+| **contains**         | events whose value contains one of them, ignoring case            |
+| **does not contain** | visits where no event's value contains any of them, ignoring case |
 
 Each filter appears as a chip next to the date range. Click it to change it, or its **×** to
 remove it. Filters stack, and the Events, Funnels and Web Vitals tabs respect them too. Web Vitals
 can only be filtered by page, browser, device and country.
 
-Filters match single events: **Page is not `/pricing`** keeps every other pageview, so a visit
-that also viewed `/pricing` still counts. A channel filter is the exception: it picks whole visits
-by the channel they arrived through.
+**is** and **contains** match single events: **Page is `/pricing`** keeps the `/pricing`
+pageviews, and the headline numbers count the visits that have one. **is not** and **does not
+contain** drop whole visits: **Page is not `/pricing`** keeps only visits that never viewed
+`/pricing`, and **plan is not `pro`** only visits that never sent `plan` = `pro`. A channel filter
+also picks whole visits, by the channel they arrived through.
 
 ![The Overview filtered to google.com referrals with the previous period compared on the chart.](../../../assets/screenshots/overview-filtered.png)
 
