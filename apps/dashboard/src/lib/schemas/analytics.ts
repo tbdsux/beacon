@@ -7,7 +7,7 @@ import {
 import { z } from "zod";
 
 const MAX_RANGE_MS = 400 * 86_400_000;
-const MAX_FILTERS = 20;
+export const MAX_FILTERS = 20;
 
 /** A dimension, or `prop:<name>` for a custom event property (ingest keeps names to 50 characters). */
 export const filterFieldSchema = z.union([

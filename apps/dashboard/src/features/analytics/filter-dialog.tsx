@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { MAX_FILTERS } from "@/lib/schemas/analytics";
 import { lineList } from "@/lib/schemas/websites";
 import { FILTER_LABELS, fieldLabel, OPERATOR_LABELS } from "./filter-labels";
 import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
@@ -72,6 +73,8 @@ export function FilterDialog({
   const [open, setOpen] = useState(false);
   const { search, setFilter } = useAnalyticsFilters();
   const current = field && search.filters[field];
+  // The URL keeps only the first MAX_FILTERS, so a new one past that would vanish.
+  const full = !field && Object.keys(search.filters).length >= MAX_FILTERS;
   const form = useAppForm({
     defaultValues: initialValues(field, current),
     validators: { onSubmit: formSchema },
@@ -106,7 +109,14 @@ export function FilterDialog({
             {field ? `Edit ${fieldLabel(field)} filter` : "Add filter"}
           </DialogTitle>
         </DialogHeader>
+        {full && (
+          <p className="text-muted-foreground text-sm">
+            You can use at most {MAX_FILTERS} filters. Remove one, or click a
+            filter to change it.
+          </p>
+        )}
         <form
+          hidden={full}
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();

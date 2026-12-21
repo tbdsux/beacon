@@ -36,9 +36,28 @@ describe("analyticsSearchSchema", () => {
     ).toEqual({ country: is("US") });
   });
 
-  it("drops filters it cannot read instead of failing the page", () => {
+  it("drops only the filters it cannot read", () => {
     expect(
-      analyticsSearchSchema.parse({ filters: { bogus: "x" } }).filters,
-    ).toEqual({});
+      analyticsSearchSchema.parse({
+        filters: {
+          bogus: "x",
+          path: { op: "is", values: ["x".repeat(5000)] },
+          country: "US",
+        },
+      }).filters,
+    ).toEqual({ country: is("US") });
+    expect(analyticsSearchSchema.parse({ filters: "nope" }).filters).toEqual(
+      {},
+    );
+  });
+
+  it("keeps the first filters up to the limit", () => {
+    const filters = Object.fromEntries(
+      Array.from({ length: 25 }, (_, i) => [`prop:p${i}`, is("x")]),
+    );
+    const kept = analyticsSearchSchema.parse({ filters }).filters;
+
+    expect(Object.keys(kept)).toHaveLength(20);
+    expect(kept["prop:p0"]).toEqual(is("x"));
   });
 });
