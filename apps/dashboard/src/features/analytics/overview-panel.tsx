@@ -23,6 +23,7 @@ export function OverviewPanel({ canManage }: { canManage: boolean }) {
         />
         <BreakdownCard
           tabs={[
+            { type: "channels", label: "Channels", filter: "channel" },
             { type: "referrers", label: "Referrers", filter: "referrer" },
             {
               type: "referrerUrls",

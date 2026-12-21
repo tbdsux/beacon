@@ -95,6 +95,40 @@ describe("filters", () => {
     expect(calls[0]?.query).not.toContain("OR 1=1");
     expect(calls[0]?.query_params.fk0).toBe("plan'] OR 1=1 --");
   });
+
+  it("matches a channel on the visit's first pageview", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    await getMetric(ch, {
+      ...range,
+      filters: { channel: is("Organic search") },
+      type: "pages",
+      limit: 10,
+    });
+
+    expect(calls[0]?.query).toMatch(
+      /visit_id IN \(SELECT visit_id FROM analytics\.events WHERE .* GROUP BY visit_id HAVING argMin\(multiIf\(/s,
+    );
+  });
+});
+
+describe("getMetric", () => {
+  it("attributes channels per visit and picks visits by filter", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    await getMetric(ch, {
+      ...range,
+      filters: { path: is("/pricing") },
+      type: "channels",
+      limit: 10,
+    });
+
+    const query = calls[0]?.query ?? "";
+
+    expect(query).toContain("argMinIf(multiIf(");
+    expect(/WHERE (.*?) GROUP BY/s.exec(query)?.[1]).not.toContain("url_path");
+    expect(query).toContain("countIf(url_path IN {f0:Array(String)}) > 0");
+  });
 });
 
 describe("getOverview", () => {

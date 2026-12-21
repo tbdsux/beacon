@@ -35,7 +35,7 @@ other users.
 Below the chart, cards break the traffic down. Each card has tabs:
 
 - **Pages:** most viewed pages, entry pages, exit pages, page titles and hostnames.
-- **Sources:** referring domains and full referrer URLs (domain and path, such as
+- **Sources:** channels, referring domains and full referrer URLs (domain and path, such as
   `reddit.com/r/selfhosted/comments/…`).
 - **Campaigns:** UTM source, medium, campaign, term and content.
 - **Location:** countries, regions, cities and languages.
@@ -45,6 +45,24 @@ Below the chart, cards break the traffic down. Each card has tabs:
 - **Custom events.**
 
 ![Breakdown cards for pages, referrers, countries and browsers, each row with a bar sized by visitors.](../../../assets/screenshots/breakdowns.png)
+
+### Channels
+
+**Channels** groups visits by how they arrived, using the referrer and UTM tags of each visit's
+first page, after Google Analytics' default channel group:
+
+| Channel                                   | When                                                                                                               |
+| :---------------------------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| **Paid search**                           | A Google or Microsoft Ads click ID (`gclid`, `gbraid`, `wbraid`, `msclkid`), or a paid medium from a search engine |
+| **Paid social**, **Paid video**           | A paid medium (`cpc`, `ppc`, `paid…`, `retargeting`) from a social network or video site                           |
+| **Display**                               | `utm_medium` is `display`, `banner`, `cpm`, `expandable` or `interstitial`                                         |
+| **Paid other**                            | Any other paid medium                                                                                              |
+| **Email**                                 | `utm_source` or `utm_medium` is `email` or `newsletter`, or a webmail referrer                                     |
+| **Affiliates**                            | `utm_medium` is `affiliate`                                                                                        |
+| **Organic social**, **video**, **search** | A referrer or `utm_source` from a known social network, video site or search engine                                |
+| **Direct**                                | No referrer and no UTM source or medium                                                                            |
+| **Referral**                              | Any other referrer                                                                                                 |
+| **Other**                                 | UTM tags that match none of the above, with no referrer                                                            |
 
 ## Filters
 
@@ -66,7 +84,8 @@ remove it. Filters stack, and the Events, Funnels and Web Vitals tabs respect th
 can only be filtered by page, browser, device and country.
 
 Filters match single events: **Page is not `/pricing`** keeps every other pageview, so a visit
-that also viewed `/pricing` still counts.
+that also viewed `/pricing` still counts. A channel filter is the exception: it picks whole visits
+by the channel they arrived through.
 
 ![The Overview filtered to google.com referrals with the previous period compared on the chart.](../../../assets/screenshots/overview-filtered.png)
 

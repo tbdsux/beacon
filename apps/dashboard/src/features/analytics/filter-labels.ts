@@ -11,6 +11,7 @@ export const FILTER_LABELS: Record<FilterKey, string> = {
   path: "Page",
   hostname: "Hostname",
   title: "Page title",
+  channel: "Channel",
   referrer: "Referrer",
   referrerUrl: "Referrer URL",
   utmSource: "UTM source",

@@ -17,6 +17,36 @@ export interface RangeQuery {
 
 type Params = Record<string, unknown>;
 
+// Source as GA4 reads it: the UTM source when the link is tagged, else the referring domain.
+const SOURCE = "lower(if(utm_source = '', referrer_domain, utm_source))";
+const MEDIUM = "lower(utm_medium)";
+const SEARCH_RE =
+  "(^|[.])(google|bing|duckduckgo|yahoo|yandex|baidu|ecosia|qwant|startpage|naver|seznam|kagi)([.]|$)|^search[.]brave[.]com$";
+const SOCIAL_RE =
+  "(^|[.])(facebook|fb|instagram|twitter|linkedin|lnkd|reddit|pinterest|tiktok|snapchat|threads|bsky|ycombinator|discord|telegram|whatsapp|vk|weibo|quora|tumblr|mastodon|medium)([.]|$)|^(t[.]co|t[.]me|x[.]com|x)$";
+const VIDEO_RE = "(^|[.])(youtube|youtu|vimeo|twitch|dailymotion)([.]|$)";
+const PAID = `match(${MEDIUM}, '^(.*cp.*|ppc|retargeting|paid.*)$')`;
+const EMAIL_RE = "^(e[-_ ]?mail|newsletter)$";
+
+/**
+ * A pageview's marketing channel, after GA4's default channel group (shopping, audio, SMS and push
+ * left out). Only a visit's first pageview carries its referrer and UTM tags, so read it there.
+ */
+const CHANNEL = `multiIf(
+  match(url_query, '(^|&)(gclid|gbraid|wbraid|msclkid)=') OR (${PAID} AND match(${SOURCE}, '${SEARCH_RE}')), 'Paid search',
+  ${PAID} AND match(${SOURCE}, '${SOCIAL_RE}'), 'Paid social',
+  ${PAID} AND match(${SOURCE}, '${VIDEO_RE}'), 'Paid video',
+  ${MEDIUM} IN ('display', 'banner', 'expandable', 'interstitial', 'cpm'), 'Display',
+  ${PAID}, 'Paid other',
+  match(${SOURCE}, '${EMAIL_RE}') OR match(${MEDIUM}, '${EMAIL_RE}') OR match(referrer_domain, '^(mail|webmail|outlook)[.]'), 'Email',
+  ${MEDIUM} = 'affiliate', 'Affiliates',
+  match(${SOURCE}, '${SOCIAL_RE}') OR ${MEDIUM} IN ('social', 'social-network', 'social-media', 'sm', 'social network', 'social media'), 'Organic social',
+  match(${SOURCE}, '${VIDEO_RE}') OR ${MEDIUM} = 'video', 'Organic video',
+  match(${SOURCE}, '${SEARCH_RE}') OR ${MEDIUM} = 'organic', 'Organic search',
+  referrer_domain = '' AND utm_source = '' AND utm_medium = '', 'Direct',
+  referrer_domain != '', 'Referral',
+  'Other')`;
+
 const REFERRER_URL =
   "if(referrer_domain = '', '', concat(referrer_domain, referrer_path))";
 const BROWSER_VERSION =
@@ -27,6 +57,7 @@ const FILTER_COLUMNS: Record<FilterKey, string> = {
   path: "url_path",
   hostname: "hostname",
   title: "page_title",
+  channel: CHANNEL,
   referrer: "referrer_domain",
   referrerUrl: REFERRER_URL,
   utmSource: "utm_source",
@@ -93,7 +124,12 @@ function where(q: RangeQuery): {
     }
 
     params[`f${i}`] = match.values;
-    conditions.push(condition(column, match.op, `f${i}`));
+    conditions.push(
+      key === "channel"
+        ? // The channel belongs to the whole visit, not to the pageview that carries it.
+          `visit_id IN (SELECT visit_id FROM analytics.events WHERE ${range} AND event_type = ${EventType.Pageview} GROUP BY visit_id HAVING ${condition(`argMin(${column}, created_at)`, match.op, `f${i}`)})`
+        : condition(column, match.op, `f${i}`),
+    );
   }
 
   const filter = conditions.join(" AND ");
@@ -316,6 +352,24 @@ export async function getMetric(
          GROUP BY visit_id
        )
        GROUP BY value ORDER BY count DESC LIMIT {limit:UInt32}`,
+      params,
+    );
+  }
+
+  if (q.type === "channels") {
+    // Like getOverview: filters pick the visits, and each visit's channel is its first pageview's.
+    const having = w.filter ? ` AND countIf(${w.filter}) > 0` : "";
+
+    return rows<MetricRow>(
+      ch,
+      `SELECT channel AS value, uniq(visitor_id) AS visitors, count() AS count
+       FROM (
+         SELECT visit_id, any(visitor_id) AS visitor_id,
+                argMinIf(${CHANNEL}, created_at, event_type = ${EventType.Pageview}) AS channel
+         FROM analytics.events WHERE ${w.range}
+         GROUP BY visit_id HAVING countIf(event_type = ${EventType.Pageview}) > 0${having}
+       )
+       GROUP BY value ORDER BY visitors DESC, count DESC LIMIT {limit:UInt32}`,
       params,
     );
   }
