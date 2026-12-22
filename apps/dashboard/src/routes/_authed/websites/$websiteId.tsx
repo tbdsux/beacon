@@ -140,7 +140,8 @@ function WebsitePage() {
           <LivePanel websiteId={websiteId} />
         </TabsContent>
         <TabsContent value="vitals">
-          <WebVitalsPanel enabled={site.trackWebVitals}>
+          {/* Keyed so one site's numbers never show while another's load. */}
+          <WebVitalsPanel key={websiteId} enabled={site.trackWebVitals}>
             <DeployImpact
               deployId={search.deploy}
               onSelect={(deploy) =>
