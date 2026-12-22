@@ -30,18 +30,18 @@ forward, and `replaceState` to another path). The website id and event URL are o
 
 ## Options
 
-| Option          | Default  | What it does                                                                                                 |
-| :-------------- | :------- | :----------------------------------------------------------------------------------------------------------- |
-| `websiteId`     | required | Website id from the dashboard.                                                                               |
-| `endpoint`      | `/x/e`   | Event URL: your Beacon origin, the ingest prefix and the event path. Relative URLs resolve against the page. |
-| `autoPageviews` | `true`   | Record pageviews from the browser history. Set `false` to call `page()` from your router.                    |
-| `outbound`      | `false`  | Track clicks on links to other hosts.                                                                        |
-| `downloads`     | `false`  | Track clicks on file links (`pdf`, `zip`, `csv`, `docx`, `mp4`, ...).                                        |
-| `webVitals`     | `false`  | Send LCP, INP, CLS and TTFB when the page is hidden, and CLS and INP again if they grow.                     |
-| `notFound`      | `false`  | Record pages the server answers with a 404 or 410. See [404 pages](#404-pages).                              |
-| `forms`         | `false`  | Record form submits. See [Form submits](#form-submits).                                                      |
-| `errors`        | `false`  | Send uncaught [JavaScript errors](/dashboard/errors/) and unhandled promise rejections.                      |
-| `hashRouting`   | `false`  | The app routes in the URL hash (`/#/pricing`): record `/pricing` as the page.                                |
+| Option          | Default  | What it does                                                                                                                                |
+| :-------------- | :------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| `websiteId`     | required | Website id from the dashboard.                                                                                                              |
+| `endpoint`      | `/x/e`   | Event URL: your Beacon origin, the ingest prefix and the event path. Relative URLs resolve against the page.                                |
+| `autoPageviews` | `true`   | Record pageviews from the browser history. Set `false` to call `page()` from your router.                                                   |
+| `outbound`      | `false`  | Track clicks on links to other hosts.                                                                                                       |
+| `downloads`     | `false`  | Track clicks on file links (`pdf`, `zip`, `csv`, `docx`, `mp4`, ...).                                                                       |
+| `webVitals`     | `false`  | Send LCP, INP, CLS and TTFB when the page is hidden, and CLS and INP again if they grow. The first three come with the element behind them. |
+| `notFound`      | `false`  | Record pages the server answers with a 404 or 410. See [404 pages](#404-pages).                                                             |
+| `forms`         | `false`  | Record form submits. See [Form submits](#form-submits).                                                                                     |
+| `errors`        | `false`  | Send uncaught [JavaScript errors](/dashboard/errors/) and unhandled promise rejections.                                                     |
+| `hashRouting`   | `false`  | The app routes in the URL hash (`/#/pricing`): record `/pricing` as the page.                                                               |
 
 `outbound`, `downloads`, `webVitals`, `notFound`, `forms` and `errors` must also be on in the
 website's [settings](/dashboard/website-settings/): Beacon ignores what a website has turned off.
@@ -70,7 +70,8 @@ notFound(); // record that the current page does not exist
   `<a download>` links whatever the file extension.
 
 Elements with `data-beacon-event` send events on click, the same as with the
-[script tag](/tracking/script/#without-javascript).
+[script tag](/tracking/script/#without-javascript). `data-beacon-label` names an element in the
+list of [elements behind slow scores](/dashboard/web-vitals/#behind-the-slow-scores).
 
 ## Time and scroll depth
 

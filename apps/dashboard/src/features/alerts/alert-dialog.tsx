@@ -17,7 +17,7 @@ import { client, orpc } from "@/lib/orpc-client";
 const formSchema = z
   .object({
     websiteId: z.uuid("Pick a website"),
-    type: z.enum(["digest", "spike", "zero_traffic"]),
+    type: z.enum(["digest", "spike", "zero_traffic", "vitals_regression"]),
     channel: z.enum(["email", "webhook"]),
     target: z.string().trim().min(1, "Required"),
     frequency: z.enum(["daily", "weekly"]),
@@ -96,7 +96,8 @@ export function AlertDialog({
             target: value.target,
             frequency: value.type === "digest" ? value.frequency : undefined,
             threshold:
-              value.type !== "digest" && value.threshold
+              (value.type === "spike" || value.type === "zero_traffic") &&
+              value.threshold
                 ? Number(value.threshold)
                 : undefined,
             format: value.channel === "webhook" ? value.format : undefined,
@@ -153,6 +154,10 @@ export function AlertDialog({
                   { value: "digest", label: "Scheduled digest" },
                   { value: "spike", label: "Traffic spike" },
                   { value: "zero_traffic", label: "No traffic (downtime)" },
+                  {
+                    value: "vitals_regression",
+                    label: "Web Vitals worse after a deploy",
+                  },
                 ]}
               />
             )}
@@ -174,6 +179,12 @@ export function AlertDialog({
                     />
                   )}
                 </form.AppField>
+              ) : type === "vitals_regression" ? (
+                <p className="text-muted-foreground text-xs">
+                  Sent once per deploy when a p75 gets at least 20% worse. Needs
+                  deploy annotations and about 100 page loads on each side of
+                  the deploy.
+                </p>
               ) : (
                 <form.AppField name="threshold">
                   {(f) => (

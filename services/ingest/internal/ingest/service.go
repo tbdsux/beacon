@@ -211,17 +211,21 @@ func (s *Service) handleVitals(req *Request, v *visitor) error {
 			continue
 		}
 
+		cause := req.Payload.Causes[name].clean(name)
 		row := clickhouse.VitalRow{
-			WebsiteID:   v.site.ID,
-			CreatedAt:   req.Now,
-			URLPath:     clip(v.page.Path, maxText),
-			MetricName:  name,
-			MetricValue: value,
-			Rating:      rating,
-			DeviceType:  v.device.DeviceType,
-			Browser:     clip(v.device.Browser, maxShortField),
-			Country:     v.geo.Country,
-			PageLoadID:  load,
+			WebsiteID:       v.site.ID,
+			CreatedAt:       req.Now,
+			URLPath:         clip(v.page.Path, maxText),
+			MetricName:      name,
+			MetricValue:     value,
+			Rating:          rating,
+			DeviceType:      v.device.DeviceType,
+			Browser:         clip(v.device.Browser, maxShortField),
+			Country:         v.geo.Country,
+			PageLoadID:      load,
+			Target:          cause.Target,
+			TargetURL:       cause.URL,
+			InteractionType: cause.Type,
 		}
 
 		if !s.Vitals.Enqueue(row) {

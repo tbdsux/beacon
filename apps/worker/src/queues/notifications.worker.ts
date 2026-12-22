@@ -6,6 +6,7 @@ import { and, eq, isNull, lte, or } from "drizzle-orm";
 import type { WorkerDeps } from "../lib/deps";
 import { deliverEmail, emailEnabled } from "../lib/mailer";
 import { postWebhook } from "../lib/webhook";
+import { checkVitalsRegressions } from "./vitals-regression";
 
 const HOUR = 3_600_000;
 
@@ -208,7 +209,7 @@ export async function checkAnomalies(deps: WorkerDeps) {
   // Email rules wait (cooldown untouched) while SMTP is not set up.
   for (const rule of rules.filter(
     (r) =>
-      r.type !== "digest" &&
+      (r.type === "spike" || r.type === "zero_traffic") &&
       r.website.isActive &&
       (r.channel !== "email" || email),
   )) {
@@ -310,6 +311,10 @@ export function createNotificationsWorker(deps: WorkerDeps) {
           parseJobData("notifications", "check-traffic-anomalies", job.data);
 
           return checkAnomalies(deps);
+        case "check-vitals-regressions":
+          parseJobData("notifications", "check-vitals-regressions", job.data);
+
+          return checkVitalsRegressions(deps);
         case "deliver-alert": {
           const data = parseJobData("notifications", "deliver-alert", job.data);
 

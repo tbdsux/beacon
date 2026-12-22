@@ -17,6 +17,9 @@ export type EventType = (typeof EventType)[keyof typeof EventType];
 
 export const WEB_VITAL_METRICS = ["LCP", "INP", "CLS", "TTFB"] as const;
 
+/** Annotations of this category are deploys: Web Vitals are compared around them. */
+export const DEPLOY_CATEGORY = "deploy";
+
 export const API_KEY_SCOPES = [
   "read:stats",
   "write:events",

@@ -124,4 +124,8 @@ Click **Annotate** to add one with a title, an optional category and a time.
 
 ![The Add annotation dialog with title, category and time fields.](../../../assets/screenshots/annotate.png)
 
-To add them automatically from CI, use the [annotations API](/reference/http-api/#add-an-annotation).
+An annotation with the category `deploy`, which is the default, also shows up on the Web Vitals tab,
+with the [Web Vitals before and after it](/dashboard/web-vitals/#before-and-after-a-deploy).
+
+To add them automatically from CI, use the [GitHub Action](/reference/http-api/#from-github-actions)
+or the [annotations API](/reference/http-api/#add-an-annotation).

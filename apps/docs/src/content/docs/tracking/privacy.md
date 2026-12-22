@@ -28,12 +28,18 @@ derived from `INGEST_SECRET`.
 | Country, region and city, when a GeoIP database is set up |                                      |
 | Screen size and language                                  |                                      |
 | Custom event names and properties you send                |                                      |
+| With Web Vitals on, the element behind each score         | Its text, or what a visitor typed    |
 | How long a page was in use, and how far it was scrolled   |                                      |
 | The id, name or action path of a submitted form, if on    | What was typed into a form           |
 | [JavaScript errors](/dashboard/errors/), if on            | Query strings in an error's URLs     |
 
 `identify()` attaches your own user id to events. It's opt-in, meant for your signed-in users,
 and kept in memory only in the browser.
+
+With [Web Vitals](/dashboard/web-vitals/#behind-the-slow-scores) on, the tracker describes the
+element behind a score by its tag, ids, classes and position, or by its `data-beacon-label`. For an
+image it also sends the URL, without the query string. Don't put personal data in those attributes.
+Share links never show elements.
 
 JavaScript errors are stored without a visitor ID, only with a random number for the page load, so
 they can't be traced to a visitor or linked to other visits. The message and stack trace are kept

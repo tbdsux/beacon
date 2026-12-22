@@ -48,16 +48,19 @@ type EventRow struct {
 // VitalRow has no visit_id: its page_load_id repeats across reports, so a visit_id would let it link
 // visit ids that the salt rotation keeps apart (a tab open over midnight, a phone changing networks).
 type VitalRow struct {
-	WebsiteID   string    `ch:"website_id"`
-	CreatedAt   time.Time `ch:"created_at"`
-	URLPath     string    `ch:"url_path"`
-	MetricName  string    `ch:"metric_name"`
-	MetricValue float64   `ch:"metric_value"`
-	Rating      string    `ch:"rating"`
-	DeviceType  string    `ch:"device_type"`
-	Browser     string    `ch:"browser"`
-	Country     string    `ch:"country"`
-	PageLoadID  string    `ch:"page_load_id"`
+	WebsiteID       string    `ch:"website_id"`
+	CreatedAt       time.Time `ch:"created_at"`
+	URLPath         string    `ch:"url_path"`
+	MetricName      string    `ch:"metric_name"`
+	MetricValue     float64   `ch:"metric_value"`
+	Rating          string    `ch:"rating"`
+	DeviceType      string    `ch:"device_type"`
+	Browser         string    `ch:"browser"`
+	Country         string    `ch:"country"`
+	PageLoadID      string    `ch:"page_load_id"`
+	Target          string    `ch:"target"`
+	TargetURL       string    `ch:"target_url"`
+	InteractionType string    `ch:"interaction_type"`
 }
 
 // ErrorRow has no visitor or visit id, for the same reason: errors repeat for as long as a page stays open.
@@ -85,7 +88,7 @@ const (
 		os, os_version, device_type, screen, language, country, region, city, engaged_ms, scroll_depth,
 		engaged_views)`
 	InsertVitals = `INSERT INTO analytics.web_vitals (website_id, created_at, url_path, metric_name,
-		metric_value, rating, device_type, browser, country, page_load_id)`
+		metric_value, rating, device_type, browser, country, page_load_id, target, target_url, interaction_type)`
 	InsertErrors = `INSERT INTO analytics.js_errors (website_id, created_at, page_load_id, url_path, message,
 		source, line, column, stack, browser, browser_version, os, device_type, country)`
 )

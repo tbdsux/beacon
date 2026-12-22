@@ -57,6 +57,13 @@
       "when": 1797936996525,
       "tag": "0007_tracker_signals",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797951051790,
+      "tag": "0008_vitals_regression_alert",
+      "breakpoints": true
     }
   ]
 }

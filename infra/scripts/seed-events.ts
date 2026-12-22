@@ -79,6 +79,21 @@ const VITAL_RANGES: Record<string, [number, number, number, number]> = {
   CLS: [0, 0.4, 0.1, 0.25],
   TTFB: [100, 2200, 800, 1800],
 };
+/** What the tracker reports behind each score; TTFB has no element. */
+const VITAL_CAUSES: Record<string, Row[]> = {
+  LCP: [
+    {
+      target: "main > section.hero > img.cover",
+      target_url: "https://example.com/images/hero.webp",
+    },
+    { target: "main > article.post > h1" },
+  ],
+  INP: [
+    { target: "Open menu", interaction_type: "pointer" },
+    { target: "form#search > input.query", interaction_type: "keyboard" },
+  ],
+  CLS: [{ target: "body > div.promo-banner" }, { target: "main > img.photo" }],
+};
 
 const JS_ERRORS: [string, string, number, number][] = [
   [
@@ -154,7 +169,9 @@ function vitalRows(base: Row, path: string, at: number): Row[] {
 
   return Object.entries(VITAL_RANGES).map(
     ([metric, [min, max, good, poor]]) => {
-      const value = min + Math.random() ** 2 * (max - min);
+      // Slower pages for the last 5 days: mark a deploy there to see a regression.
+      const slowdown = metric === "LCP" && at > now - 5 * 86_400_000 ? 1.4 : 1;
+      const value = (min + Math.random() ** 2 * (max - min)) * slowdown;
       const rating =
         value <= good ? "good" : value <= poor ? "needs-improvement" : "poor";
 
@@ -169,6 +186,7 @@ function vitalRows(base: Row, path: string, at: number): Row[] {
         device_type: base.device_type,
         browser: base.browser,
         country: base.country,
+        ...pick(VITAL_CAUSES[metric] ?? [{}]),
       };
     },
   );

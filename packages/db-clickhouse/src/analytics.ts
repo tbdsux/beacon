@@ -120,8 +120,12 @@ interface Condition {
  * (empty when unfiltered). Values and property names are always bound parameters.
  * `visits` is the range widened to whole UTC hours. Ingest starts a new visit id every UTC hour, so
  * it holds all events of each visit that an edge inside an hour (midnight in Kolkata) would cut.
+ * `perRow` matches negated filters on each row, for web_vitals: its rows belong to no visit.
  */
-export function where(q: RangeQuery): {
+export function where(
+  q: RangeQuery,
+  perRow = false,
+): {
   sql: string;
   range: string;
   visits: string;
@@ -161,7 +165,10 @@ export function where(q: RangeQuery): {
       conditions.push({
         sql: `visit_id IN (SELECT visit_id FROM analytics.events WHERE ${visits} AND event_type = ${EventType.Pageview} GROUP BY visit_id HAVING ${condition(`argMin(${column}, created_at)`, match.op, `f${i}`)})`,
       });
-    } else if (match.op === "isNot" || match.op === "notContains") {
+    } else if (
+      !perRow &&
+      (match.op === "isNot" || match.op === "notContains")
+    ) {
       // Per event, "is not" would keep almost every visit: its other pageviews lack the property,
       // and only its first carries a referrer. So a negated filter drops visits with any match.
       conditions.push({
@@ -561,6 +568,13 @@ type PageVital = { path: string; metric: string; p75: number; samples: number };
 // no visit context with vitals, so the other filters cannot apply.
 const VITALS_FILTERS = new Set(["path", "browser", "device", "country"]);
 
+/** False when an active filter is not one of VITALS_FILTERS. */
+export function canFilterVitals(filters: Filters = {}): boolean {
+  return Object.entries(filters).every(
+    ([key, value]) => value === undefined || VITALS_FILTERS.has(key),
+  );
+}
+
 export async function getWebVitals(
   ch: ClickHouseClient,
   q: RangeQuery,
@@ -570,16 +584,12 @@ export async function getWebVitals(
   /** Set when an active filter is not one of VITALS_FILTERS, so no samples are returned. */
   unsupportedFilter?: true;
 }> {
-  if (
-    Object.entries(q.filters ?? {}).some(
-      ([key, value]) => value !== undefined && !VITALS_FILTERS.has(key),
-    )
-  ) {
+  if (!canFilterVitals(q.filters)) {
     // Unfiltered numbers under an active filter would mislead; report no samples instead.
     return { summary: [], pages: [], unsupportedFilter: true };
   }
 
-  const w = where(q);
+  const w = where(q, true);
   // One sample per page load and metric. A page sends CLS and INP again when they grow, and they
   // only grow, so its largest value is the final one. Ratings rise with the value: the worst one
   // (as 1 good, 2 needs improvement, 3 poor) is the final value's.

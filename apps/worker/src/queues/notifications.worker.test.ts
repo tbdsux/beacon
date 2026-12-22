@@ -4,7 +4,7 @@ import type { WorkerDeps } from "../lib/deps";
 import { checkAnomalies } from "./notifications.worker";
 
 const HOUR = 3_600_000;
-const rule = (type: "spike" | "zero_traffic") => ({
+const rule = (type: "spike" | "zero_traffic" | "vitals_regression") => ({
   id: "00000000-0000-4000-8000-000000000001",
   websiteId: "w1",
   type,
@@ -68,6 +68,15 @@ describe("checkAnomalies", () => {
       checked: 1,
       fired: 0,
     });
+  });
+
+  it("leaves other alert types to their own check", async () => {
+    const quiet = { recent: 0, week: 10 };
+    const { deps, add, query } = fakeDeps(rule("vitals_regression"), quiet);
+
+    expect((await checkAnomalies(deps)).fired).toBe(0);
+    expect(query).not.toHaveBeenCalled();
+    expect(add).not.toHaveBeenCalled();
   });
 
   it("records paused sites and waits out a zero-traffic window after a resume", async () => {

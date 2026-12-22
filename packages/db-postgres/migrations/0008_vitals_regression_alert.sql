@@ -1,0 +1,1 @@
+ALTER TYPE "app"."alert_type" ADD VALUE 'vitals_regression';

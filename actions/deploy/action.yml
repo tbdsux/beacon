@@ -1,0 +1,31 @@
+name: Beacon deploy
+description: Mark a deploy in Beacon, to compare Web Vitals before and after it.
+
+inputs:
+  url:
+    description: Your Beacon URL, for example https://beacon.example.com
+    required: true
+  api-key:
+    description: An API key with the write:annotations scope. Keep it in a secret.
+    required: true
+  website-id:
+    description: The website's UUID.
+    required: true
+  title:
+    description: The deploy's name, up to 200 characters. Defaults to the short commit SHA.
+    required: false
+  description:
+    description: Up to 2,000 characters. Defaults to the first line of the commit message.
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: bash "$GITHUB_ACTION_PATH/annotate.sh"
+      env:
+        BEACON_URL: ${{ inputs.url }}
+        BEACON_API_KEY: ${{ inputs.api-key }}
+        BEACON_WEBSITE_ID: ${{ inputs.website-id }}
+        BEACON_TITLE: ${{ inputs.title }}
+        BEACON_DESCRIPTION: ${{ inputs.description }}

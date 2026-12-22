@@ -51,9 +51,11 @@ type Payload struct {
 	ID       string         `json:"id"`
 	Props    map[string]any `json:"props"`
 	// Vitals and errors only: the page load they belong to, the same in every report the page sends.
-	Load       string       `json:"load"`
-	Engagement *Engagement  `json:"engagement"`
-	Error      *ErrorReport `json:"error"`
+	Load string `json:"load"`
+	// Vitals only: what was behind each metric's score, by metric name.
+	Causes     map[string]VitalCause `json:"causes"`
+	Engagement *Engagement           `json:"engagement"`
+	Error      *ErrorReport          `json:"error"`
 	// Server-side (API key) requests may forward the end user's IP and user agent.
 	IP        string `json:"ip"`
 	UserAgent string `json:"user_agent"`

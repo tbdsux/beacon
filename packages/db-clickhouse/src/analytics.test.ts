@@ -333,4 +333,16 @@ describe("getWebVitals", () => {
     ).toEqual({ summary: [], pages: [], unsupportedFilter: true });
     expect(calls).toHaveLength(0);
   });
+
+  it("matches negated filters per row, since vitals belong to no visit", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    await getWebVitals(ch, {
+      ...range,
+      filters: { path: { op: "isNot", values: ["/a"] } },
+    });
+
+    expect(calls[0]?.query).toContain("url_path NOT IN {f0:Array(String)}");
+    expect(calls[0]?.query).not.toContain("visit_id");
+  });
 });

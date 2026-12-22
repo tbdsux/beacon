@@ -5,7 +5,7 @@ export const alertInputSchema = z
   .object({
     id: z.uuid().optional(),
     websiteId: z.uuid(),
-    type: z.enum(["digest", "spike", "zero_traffic"]),
+    type: z.enum(["digest", "spike", "zero_traffic", "vitals_regression"]),
     channel: z.enum(["email", "webhook"]),
     config: alertConfigSchema,
     isActive: z.boolean(),
