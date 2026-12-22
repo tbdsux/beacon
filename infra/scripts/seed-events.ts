@@ -46,6 +46,35 @@ const PAGES = [
   "/about",
   "/changelog",
 ];
+// Where people go next, so the Journeys tab has paths worth reading.
+const NEXT: Record<string, [string, number][]> = {
+  "/": [
+    ["/pricing", 35],
+    ["/docs", 25],
+    ["/blog", 20],
+    ["/changelog", 12],
+    ["/about", 8],
+  ],
+  "/pricing": [
+    ["/docs", 40],
+    ["/", 35],
+    ["/about", 25],
+  ],
+  "/blog": [
+    ["/blog/launch-week", 50],
+    ["/blog/clickhouse-tips", 40],
+    ["/", 10],
+  ],
+  "/docs": [
+    ["/docs/install", 70],
+    ["/pricing", 20],
+    ["/", 10],
+  ],
+  "/docs/install": [
+    ["/docs", 60],
+    ["/pricing", 40],
+  ],
+};
 const REFERRERS: [string, number][] = [
   ["", 40],
   ["google.com", 25],
@@ -116,8 +145,7 @@ const fmt = (ms: number) =>
 type Row = Record<string, unknown>;
 
 /** Diurnal pattern: more traffic during the afternoon (UTC). */
-function randomVisitStart(): number {
-  const day = Math.floor(Math.random() * days);
+function randomVisitStart(day = Math.floor(Math.random() * days)): number {
   const hour = Math.min(
     23,
     Math.max(
@@ -217,7 +245,8 @@ function pageRows(
   return out;
 }
 
-function visitRows(profile: Row): void {
+/** `user` signs in after the first page, like a site calling identify() once it has loaded. */
+function visitRows(profile: Row, user?: string, daysAgo?: number): void {
   const base: Row = { ...profile, visit_id: hex(16) };
   const referrer = weighted(REFERRERS);
   const pageviews = weighted([
@@ -227,7 +256,8 @@ function visitRows(profile: Row): void {
     [5, 10],
     [8, 5],
   ] as [number, number][]);
-  let at = randomVisitStart();
+  let at = randomVisitStart(daysAgo);
+  let path = Math.random() < 0.4 ? "/" : pick(PAGES);
 
   if (Math.random() < 0.15) {
     Object.assign(base, {
@@ -238,7 +268,14 @@ function visitRows(profile: Row): void {
   }
 
   for (let p = 0; p < pageviews; p++) {
-    const path = p === 0 && Math.random() < 0.4 ? "/" : pick(PAGES);
+    if (p > 0) {
+      path = weighted(
+        NEXT[path] ?? [
+          ["/", 60],
+          ["/blog", 40],
+        ],
+      );
+    }
 
     events.push(...pageRows(base, path, at, p === 0 ? referrer : ""));
 
@@ -246,7 +283,33 @@ function visitRows(profile: Row): void {
       vitals.push(...vitalRows(base, path, at));
     }
 
+    if (p === 0 && user) {
+      base.distinct_id = user;
+      events.push({
+        ...base,
+        created_at: fmt(at + 500),
+        event_type: EventType.Identify,
+        event_name: "identify",
+        event_props: {},
+        url_path: path,
+      });
+    }
+
     at += 20_000 + Math.random() * 120_000;
+  }
+}
+
+/** A signed-in user who comes back less and less often, for the Retention tab. */
+function userRows(profile: Row): void {
+  const user = `user_${hex(6)}`;
+  const signup = Math.floor(Math.random() * days);
+
+  visitRows(profile, user, signup);
+
+  for (let day = signup - 1; day >= 0; day--) {
+    if (Math.random() < 0.3 / (1 + (signup - day) / 5)) {
+      visitRows(profile, user, day);
+    }
   }
 }
 
@@ -269,6 +332,14 @@ for (let v = 0; v < visitorCount; v++) {
     region,
     city,
   };
+
+  // One in five is a signed-in user.
+  if (Math.random() < 0.2) {
+    userRows(profile);
+
+    continue;
+  }
+
   const visits = weighted([
     [1, 70],
     [2, 20],
