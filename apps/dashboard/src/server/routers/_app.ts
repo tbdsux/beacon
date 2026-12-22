@@ -7,6 +7,7 @@ import { exportsRouter } from "./exports/_route";
 import { funnelsRouter } from "./funnels/_route";
 import { googleRouter } from "./google/_route";
 import { importsRouter } from "./imports/_route";
+import { searchConsoleRouter } from "./search-console/_route";
 import { settingsRouter } from "./settings/_route";
 import { shareRouter } from "./share/_route";
 import { systemRouter } from "./system/_route";
@@ -28,6 +29,7 @@ export const appRouter = {
   users: usersRouter,
   google: googleRouter,
   imports: importsRouter,
+  searchConsole: searchConsoleRouter,
 };
 
 export type AppRouter = typeof appRouter;

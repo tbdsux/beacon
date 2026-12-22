@@ -71,5 +71,5 @@ pnpm --filter @beacon/scripts example-site
 This registers the `localhost` website that the [example sites](../examples/README.md) report
 to. Run it once, after finishing dashboard setup.
 
-`fake-sources` stands in for Google and Umami to try imports; see the
+`fake-sources` stands in for Google and Umami to try imports and Search Console; see the
 [worker's README](../apps/worker/README.md#without-real-accounts).

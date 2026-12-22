@@ -11,6 +11,7 @@ import { resolveSession, toSafeUser } from "@/server/auth/session";
 import { requireWebsite } from "@/server/auth/website-access";
 import { env } from "@/server/env";
 import { googleRedirectUri, loadGoogleApp } from "@/server/google";
+import { findLink, startSync } from "@/server/routers/search-console/_link";
 import { getServices } from "@/server/services";
 
 /** Google sends the browser here after the consent screen; it ends where the sign-in is used. */
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/api/google/callback")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const { db, redis } = getServices();
+        const { db, redis, queues } = getServices();
         const params = new URL(request.url).searchParams;
         const auth = await resolveSession(db, request);
         const pending = auth
@@ -106,6 +107,16 @@ export const Route = createFileRoute("/api/google/callback")({
           }
 
           throw error;
+        }
+
+        const link =
+          service === "search_console"
+            ? await findLink(db, websiteId)
+            : undefined;
+
+        // Reconnected: catch up on the days that were missed.
+        if (link) {
+          await startSync({ db, queues }, link.id);
         }
 
         return back("connected");

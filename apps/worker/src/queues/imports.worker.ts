@@ -1,10 +1,17 @@
 import { rm } from "node:fs/promises";
-import { imports } from "@beacon/db-postgres";
-import { parseJobData } from "@beacon/queue";
+import { dayIn, getSearchDays } from "@beacon/db-clickhouse";
+import {
+  googleConnections,
+  imports,
+  searchConsoleLinks,
+  systemSettings,
+  withGoogle,
+} from "@beacon/db-postgres";
+import { enqueueSearchConsoleSync, parseJobData } from "@beacon/queue";
 import { GoogleError } from "@beacon/shared/server";
 import { DelayedError, UnrecoverableError, Worker, type Job } from "bullmq";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { deleteImportData } from "../imports/cleanup";
+import { deleteImportData, deleteSearchData } from "../imports/cleanup";
 import { uploadPath, withReader } from "../imports/open";
 import {
   ImportError,
@@ -14,6 +21,7 @@ import {
 } from "../imports/reader";
 import type { WorkerDeps } from "../lib/deps";
 import { log } from "../lib/logger";
+import { syncSearchStats, type SearchStore } from "../search-console/sync";
 
 type ImportRecord = typeof imports.$inferSelect;
 
@@ -279,7 +287,137 @@ async function addIssues({ db }: WorkerDeps, id: string, issues: string[]) {
   return [...new Set([...(row?.issues ?? []), ...issues])].slice(0, MAX_ISSUES);
 }
 
-/** Imports from other tools. */
+async function dispatchSearchConsole({ db, queues }: WorkerDeps) {
+  const links = await db
+    .select({ id: searchConsoleLinks.id })
+    .from(searchConsoleLinks)
+    .innerJoin(
+      googleConnections,
+      and(
+        eq(googleConnections.websiteId, searchConsoleLinks.websiteId),
+        eq(googleConnections.service, "search_console"),
+        eq(googleConnections.needsReconnect, false),
+      ),
+    );
+
+  for (const { id } of links) {
+    await enqueueSearchConsoleSync(queues, id);
+  }
+
+  return { websites: links.length };
+}
+
+async function syncSearchConsole(
+  deps: WorkerDeps,
+  job: Job,
+  token: string | undefined,
+  shouldPause: () => boolean,
+) {
+  const { db, clickhouse } = deps;
+  const { linkId } = parseJobData("imports", "sync-search-console", job.data);
+  const update = (set: Partial<typeof searchConsoleLinks.$inferInsert>) =>
+    db
+      .update(searchConsoleLinks)
+      .set(set)
+      .where(eq(searchConsoleLinks.id, linkId))
+      .returning();
+  const [link] = await update({ progress: 0, resumeAt: null });
+
+  if (!link) {
+    return SETTLED_ELSEWHERE;
+  }
+
+  const ids = { websiteId: link.websiteId, linkId };
+
+  try {
+    const [settings] = await db
+      .select({ days: systemSettings.dataRetentionDays })
+      .from(systemSettings);
+    const store: SearchStore = {
+      days: () => getSearchDays(clickhouse, ids),
+      insert: async (rows) => {
+        await clickhouse.insert({
+          table: "analytics.search_stats",
+          format: "JSONEachRow",
+          values: rows.map((r) => ({
+            ...r,
+            synced_at: r.synced_at.getTime(),
+          })),
+        });
+      },
+      deleteOlder: async (date, syncedAt) => {
+        await clickhouse.command({
+          query: `DELETE FROM analytics.search_stats
+                    WHERE website_id = {websiteId:UUID} AND link_id = {linkId:UUID}
+                      AND date = {date:Date} AND synced_at < {syncedAt:DateTime64(3, 'UTC')}`,
+          query_params: { ...ids, date, syncedAt },
+        });
+      },
+      progress: async (progress) => (await update({ progress })).length > 0,
+    };
+    const outcome = await withGoogle(
+      { db, authSecret: deps.env.AUTH_SECRET },
+      link.websiteId,
+      "search_console",
+      (api) =>
+        syncSearchStats(
+          api,
+          store,
+          {
+            ...ids,
+            siteUrl: link.siteUrl,
+            today: dayIn("America/Los_Angeles", Date.now()),
+            retentionDays: settings?.days ?? 0,
+          },
+          shouldPause,
+        ),
+    );
+
+    if (outcome === "deleted") {
+      return await deleteSearchData(deps, ids);
+    }
+
+    if (outcome === "done") {
+      await update({ progress: null, error: null, lastSyncedAt: new Date() });
+
+      return ids;
+    }
+  } catch (error) {
+    const failure = classify(error);
+
+    // Tomorrow's sync starts over, so waiting for quota longer than a day has no use.
+    if (
+      failure.kind === "wait" &&
+      Date.now() - job.timestamp < 24 * 3600 * 1000
+    ) {
+      await update({ resumeAt: new Date(Date.now() + failure.ms) });
+
+      return postpone(job, token, failure.ms);
+    }
+
+    if (failure.kind !== "retry" || isLastAttempt(job)) {
+      await update({
+        progress: null,
+        resumeAt: null,
+        error:
+          failure.kind === "wait"
+            ? "Google's quota is used up. The next daily sync goes on where this one stopped."
+            : error instanceof GoogleError && error.kind === "reconnect"
+              ? // The connection itself says so, next to the button that fixes it.
+                null
+              : failure.message,
+      });
+
+      throw new UnrecoverableError(String(error));
+    }
+
+    throw error;
+  }
+
+  return postpone(job, token, 1000);
+}
+
+/** Imports from other tools and the daily Search Console sync. */
 export function createImportsWorker(deps: WorkerDeps) {
   const worker: Worker = new Worker(
     "imports",
@@ -291,10 +429,21 @@ export function createImportsWorker(deps: WorkerDeps) {
       switch (job.name) {
         case "run-import":
           return runImport(deps, job, token, shouldPause);
+        case "sync-search-console":
+          return syncSearchConsole(deps, job, token, shouldPause);
+        case "dispatch-search-console":
+          parseJobData("imports", "dispatch-search-console", job.data);
+
+          return dispatchSearchConsole(deps);
         case "delete-import-data":
           return deleteImportData(
             deps,
             parseJobData("imports", "delete-import-data", job.data),
+          );
+        case "delete-search-data":
+          return deleteSearchData(
+            deps,
+            parseJobData("imports", "delete-search-data", job.data),
           );
         default:
           throw new UnrecoverableError(`Unknown imports job ${job.name}`);

@@ -4,6 +4,7 @@ import {
   DashboardSquare01Icon,
   FilterIcon,
   LiveStreaming02Icon,
+  Search01Icon,
   Settings02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
@@ -26,6 +27,8 @@ import { WebVitalsPanel } from "@/features/analytics/web-vitals-panel";
 import { ExportDialog } from "@/features/exports/export-dialog";
 import { FunnelsPanel } from "@/features/funnels/funnels-panel";
 import { ImportsCard } from "@/features/imports/imports-card";
+import { SearchConsoleCard } from "@/features/search-console/search-console-card";
+import { SearchPanel } from "@/features/search-console/search-panel";
 import { SharingCard } from "@/features/sharing/sharing-card";
 import { SnippetPanel } from "@/features/websites/snippet-panel";
 import { WebsiteSettingsPanel } from "@/features/websites/website-settings-panel";
@@ -38,6 +41,7 @@ const TABS = [
   "funnels",
   "live",
   "vitals",
+  "search",
   "settings",
 ] as const;
 
@@ -47,6 +51,7 @@ const TAB_META: Record<(typeof TABS)[number], [string, IconSvgElement]> = {
   funnels: ["Funnels", FilterIcon],
   live: ["Live", LiveStreaming02Icon],
   vitals: ["Web Vitals", DashboardSpeed01Icon],
+  search: ["Search", Search01Icon],
   settings: ["Settings", Settings02Icon],
 };
 
@@ -168,6 +173,9 @@ function WebsitePage() {
         <TabsContent value="vitals">
           <WebVitalsPanel enabled={site.trackWebVitals} />
         </TabsContent>
+        <TabsContent value="search">
+          <SearchPanel canManage={site.canManage} />
+        </TabsContent>
         <TabsContent value="settings" className="mt-3">
           {site.canManage ? (
             <div className="grid items-start gap-6 @5xl:grid-cols-2">
@@ -178,6 +186,10 @@ function WebsitePage() {
                 {/* Nested to sit in the shorter column. */}
                 <SettingsSection title="Data from other tools">
                   <ImportsCard key={site.id} websiteId={site.id} />
+                  <SearchConsoleCard
+                    key={`search-${site.id}`}
+                    websiteId={site.id}
+                  />
                 </SettingsSection>
               </SettingsSection>
               <SettingsSection title="Configuration">

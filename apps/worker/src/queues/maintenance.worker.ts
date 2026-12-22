@@ -20,6 +20,7 @@ async function deleteWebsiteAnalytics(
     "web_vitals",
     "hourly_stats",
     "imported_stats",
+    "search_stats",
   ]) {
     await clickhouse.command({
       query: `ALTER TABLE analytics.${table} DELETE WHERE website_id = {websiteId:UUID}`,
@@ -71,6 +72,7 @@ async function enforceRetention(deps: WorkerDeps) {
       ["web_vitals", "created_at"],
       ["hourly_stats", "bucket_hour"],
       ["imported_stats", "date"],
+      ["search_stats", "date"],
     ];
 
     for (const [table, column] of tables) {
@@ -88,7 +90,8 @@ async function enforceRetention(deps: WorkerDeps) {
                 SELECT website_id FROM analytics.events
                 UNION DISTINCT SELECT website_id FROM analytics.web_vitals
                 UNION DISTINCT SELECT website_id FROM analytics.hourly_stats
-                UNION DISTINCT SELECT website_id FROM analytics.imported_stats)`,
+                UNION DISTINCT SELECT website_id FROM analytics.imported_stats
+                UNION DISTINCT SELECT website_id FROM analytics.search_stats)`,
       format: "JSONEachRow",
     })
     .then((r) => r.json<{ id: string }>());

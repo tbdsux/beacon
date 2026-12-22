@@ -1,4 +1,4 @@
-// A fake Google and Umami for trying imports without real accounts, plus a sample
+// A fake Google and Umami for trying imports and Search Console without real accounts, plus a sample
 // Plausible export. Set IMPORT_TEST_SERVER to the printed address for the dashboard and the worker.
 // Usage: pnpm --filter @beacon/scripts fake-sources [port] [zip path]
 import { writeFile } from "node:fs/promises";

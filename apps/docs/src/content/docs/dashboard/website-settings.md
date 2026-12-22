@@ -28,7 +28,8 @@ Turn on a read-only public link to the dashboard. See [Sharing](/dashboard/shari
 ## Data from other tools
 
 **Import history** brings daily totals from Google Analytics 4, Plausible or Umami. See
-[Import history](/dashboard/imports/).
+[Import history](/dashboard/imports/). **Google Search Console** connects the website to the
+[Search](/dashboard/search-console/) tab.
 
 ## Configuration
 
@@ -51,5 +52,5 @@ every other change within seconds.
 ## Deleting a website
 
 **Delete** at the bottom of the tab removes the website and, in the background, all of its
-analytics and imports. Beacon also gives up its access at Google. It can't be
+analytics, imports and Search Console data. Beacon also gives up its access at Google. It can't be
 undone.

@@ -37,3 +37,9 @@ export const importInputSchema = z.discriminatedUnion("source", [
     websiteId: z.uuid(),
   }),
 ]);
+
+/** A property as Search Console names it: `sc-domain:example.com` or a URL prefix. */
+export const searchPropertySchema = z.object({
+  websiteId: z.uuid(),
+  siteUrl: z.string().min(1, "Pick a property").max(2000),
+});

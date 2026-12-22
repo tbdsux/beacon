@@ -8,6 +8,7 @@ import {
   pickSpans,
   wholeDays,
 } from "./imported";
+import { getSearchRows } from "./search";
 
 const [newer, older] = ["newer", "older"];
 
@@ -150,5 +151,28 @@ describe("queries", () => {
     await getImportedTotals(ch, { websiteId: "w", spans: [] });
 
     expect(calls[0]?.query).toContain("AND (0)");
+  });
+
+  it("lists the pages of a query from the paired rows, weighing positions", async () => {
+    const { ch, calls } = recorder();
+
+    await getSearchRows(ch, {
+      websiteId: "w",
+      linkId: "l",
+      from: "2026-01-01",
+      to: "2026-01-31",
+      by: "page",
+      within: "beacon",
+      limit: 10,
+    });
+
+    expect(calls[0]?.query).toContain("AND query = {within:String}");
+    expect(calls[0]?.query).toContain(
+      "sum(t.position * t.impressions) / impressions",
+    );
+    expect(calls[0]?.query_params).toMatchObject({
+      report: "pair",
+      within: "beacon",
+    });
   });
 });

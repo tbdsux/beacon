@@ -52,6 +52,7 @@ Cron schedules run in UTC. Changes take effect on the next restart.
 | `RETENTION_CRON`       | `0 3 * * *`    | Deleting events older than the retention setting.   |
 | `DIGEST_CRON`          | `0 8 * * *`    | Sending the email and webhook digests that are due. |
 | `ANOMALY_CRON`         | `*/15 * * * *` | Checking spike and downtime alerts.                 |
+| `SEARCH_CONSOLE_CRON`  | `0 5 * * *`    | Reading new days from Google Search Console.        |
 
 ## Ingest
 

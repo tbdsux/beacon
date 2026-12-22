@@ -56,6 +56,7 @@ export default defineConfig({
             "dashboard/exports",
             "dashboard/alerts",
             "dashboard/imports",
+            "dashboard/search-console",
           ],
         },
         {

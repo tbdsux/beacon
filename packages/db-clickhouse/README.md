@@ -19,9 +19,10 @@ All tables are in the `analytics` database.
 | `web_vitals`     | LCP, INP, CLS and TTFB samples.                                                                                                   |
 | `hourly_stats`   | Hourly rollup for unfiltered KPIs and timeseries. Filtered queries, and timezones with a half-hour offset, read `events` instead. |
 | `imported_stats` | Daily totals per breakdown value from GA4, Plausible or Umami, tagged with their import.                                          |
+| `search_stats`   | Search Console clicks, impressions and position per day, for queries, pages and their pairs.                                      |
 
 The [ingest service](../../services/ingest/README.md) writes `events` and `web_vitals`, and the
-[worker](../../apps/worker/README.md) writes `imported_stats`.
+[worker](../../apps/worker/README.md) writes `imported_stats` and `search_stats`.
 
 ## Queries
 
@@ -30,7 +31,7 @@ properties, live events and realtime, web vitals, website summaries and funnels.
 in `analytics.test.ts`.
 
 `src/imported.ts` reads imported days and adds them to those results; `pickSpans` makes sure each
-day is read from one import only.
+day is read from one import only. `src/search.ts` holds the Search Console queries.
 
 ## Migrations
 

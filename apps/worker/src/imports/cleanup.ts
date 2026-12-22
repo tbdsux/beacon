@@ -1,6 +1,6 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { imports } from "@beacon/db-postgres";
+import { imports, searchConsoleLinks } from "@beacon/db-postgres";
 import { enqueue } from "@beacon/queue";
 import { and, eq, isNotNull, lt } from "drizzle-orm";
 import type { WorkerDeps } from "../lib/deps";
@@ -19,6 +19,19 @@ export async function deleteImportData(
     query_params: data,
   });
   await rm(uploadPath(env.EXPORTS_DIR, data.importId), { force: true });
+
+  return data;
+}
+
+export async function deleteSearchData(
+  { clickhouse }: WorkerDeps,
+  data: { websiteId: string; linkId: string },
+) {
+  await clickhouse.command({
+    query:
+      "ALTER TABLE analytics.search_stats DELETE WHERE website_id = {websiteId:UUID} AND link_id = {linkId:UUID}",
+    query_params: data,
+  });
 
   return data;
 }
@@ -61,20 +74,42 @@ export async function pruneImportFiles({ db, env }: WorkerDeps) {
   return removed;
 }
 
-/** Enqueues the deletion of rows whose import is gone, e.g. written by a job that was still running. */
+/** Enqueues the deletion of rows whose import or property is gone, e.g. written by a job that was still running. */
 export async function removeOrphans({ db, clickhouse, queues }: WorkerDeps) {
   // ClickHouse first: an import created after this read can't be mistaken for an orphan.
-  const result = await clickhouse.query({
-    query:
-      "SELECT DISTINCT toString(website_id) AS websiteId, toString(import_id) AS importId FROM analytics.imported_stats",
-    format: "JSONEachRow",
-  });
-  const stored = await result.json<{ websiteId: string; importId: string }>();
+  const stored = async (table: string, id: string) => {
+    const result = await clickhouse.query({
+      query: `SELECT DISTINCT toString(website_id) AS websiteId, toString(${id}) AS id FROM analytics.${table}`,
+      format: "JSONEachRow",
+    });
+
+    return result.json<{ websiteId: string; id: string }>();
+  };
+
+  const storedImports = await stored("imported_stats", "import_id");
+  const storedLinks = await stored("search_stats", "link_id");
   const known = new Set(
-    (await db.select({ id: imports.id }).from(imports)).map((r) => r.id),
+    [
+      ...(await db.select({ id: imports.id }).from(imports)),
+      ...(await db
+        .select({ id: searchConsoleLinks.id })
+        .from(searchConsoleLinks)),
+    ].map((r) => r.id),
   );
 
-  for (const row of stored.filter((r) => !known.has(r.importId))) {
-    await enqueue(queues, "imports", "delete-import-data", row);
+  for (const { websiteId, id } of storedImports.filter(
+    (r) => !known.has(r.id),
+  )) {
+    await enqueue(queues, "imports", "delete-import-data", {
+      websiteId,
+      importId: id,
+    });
+  }
+
+  for (const { websiteId, id } of storedLinks.filter((r) => !known.has(r.id))) {
+    await enqueue(queues, "imports", "delete-search-data", {
+      websiteId,
+      linkId: id,
+    });
   }
 }
