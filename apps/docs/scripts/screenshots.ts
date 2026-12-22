@@ -147,6 +147,12 @@ for (const [name, title] of [
   await shot(name, vitals);
 }
 
+await page.goto(`${site}?tab=journeys&range=30d`);
+await shot("journeys");
+
+await page.goto(`${site}?tab=retention&range=90d`);
+await shot("retention");
+
 await page.goto(`${site}?tab=settings`);
 await shot("website-settings");
 const shareUrl = await page

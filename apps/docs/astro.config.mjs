@@ -60,6 +60,8 @@ export default defineConfig({
             "dashboard/alerts",
             "dashboard/imports",
             "dashboard/search-console",
+            "dashboard/journeys",
+            "dashboard/retention",
           ],
         },
         {

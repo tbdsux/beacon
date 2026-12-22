@@ -15,6 +15,8 @@ databases you run yourself.
 - **Events and funnels:** custom events with properties, and funnels across pages and events.
 - **Goals and revenue:** conversion rates for the events and pages that matter, by page and source,
   and revenue per currency, channel, campaign and page.
+- **Journeys and retention:** the pages people view before and after each page, and how many of your
+  signed-in users come back.
 - **Live view:** the event stream as it arrives, and who is on the site right now.
 - **Web Vitals:** LCP, INP, CLS and TTFB from real visitors, per page, before and after each
   deploy, with the elements behind slow scores.

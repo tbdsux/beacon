@@ -6,6 +6,8 @@ import {
   DashboardSquare01Icon,
   FilterIcon,
   LiveStreaming02Icon,
+  RepeatIcon,
+  Route01Icon,
   Search01Icon,
   Settings02Icon,
   Target02Icon,
@@ -34,6 +36,8 @@ import { ExportDialog } from "@/features/exports/export-dialog";
 import { FunnelsPanel } from "@/features/funnels/funnels-panel";
 import { GoalsPanel } from "@/features/goals/goals-panel";
 import { ImportsCard } from "@/features/imports/imports-card";
+import { JourneysPanel } from "@/features/journeys/journeys-panel";
+import { RetentionPanel } from "@/features/retention/retention-panel";
 import { RevenuePanel } from "@/features/revenue/revenue-panel";
 import { SearchConsoleCard } from "@/features/search-console/search-console-card";
 import { SearchPanel } from "@/features/search-console/search-panel";
@@ -42,6 +46,7 @@ import { SnippetPanel } from "@/features/websites/snippet-panel";
 import { WebsiteSettingsPanel } from "@/features/websites/website-settings-panel";
 import { formatNumber } from "@/lib/format";
 import { orpc } from "@/lib/orpc-client";
+import { pagePathSchema, RETENTION_PERIODS } from "@/lib/schemas/analytics";
 
 const TABS = [
   "overview",
@@ -53,6 +58,8 @@ const TABS = [
   "vitals",
   "errors",
   "search",
+  "journeys",
+  "retention",
   "settings",
 ] as const;
 
@@ -66,6 +73,8 @@ const TAB_META: Record<(typeof TABS)[number], [string, IconSvgElement]> = {
   vitals: ["Web Vitals", DashboardSpeed01Icon],
   errors: ["Errors", Bug01Icon],
   search: ["Search", Search01Icon],
+  journeys: ["Journeys", Route01Icon],
+  retention: ["Retention", RepeatIcon],
   settings: ["Settings", Settings02Icon],
 };
 
@@ -77,6 +86,10 @@ const searchSchema = analyticsSearchSchema.extend({
   /** The deploy compared on the Web Vitals tab; `vitals_regression` alerts link to it. */
   deploy: z.uuid().optional().catch(undefined),
   google: z.enum(GOOGLE_RESULTS).optional().catch(undefined),
+  /** The Journeys tab's page. */
+  page: pagePathSchema.optional().catch(undefined),
+  /** The Retention tab's cohort length. */
+  cohort: z.enum(RETENTION_PERIODS).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/_authed/websites/$websiteId")({
@@ -212,6 +225,12 @@ function WebsitePage() {
         </TabsContent>
         <TabsContent value="search">
           <SearchPanel canManage={site.canManage} />
+        </TabsContent>
+        <TabsContent value="journeys">
+          <JourneysPanel page={search.page} />
+        </TabsContent>
+        <TabsContent value="retention">
+          <RetentionPanel period={search.cohort} />
         </TabsContent>
         <TabsContent value="settings" className="mt-3">
           {site.canManage ? (

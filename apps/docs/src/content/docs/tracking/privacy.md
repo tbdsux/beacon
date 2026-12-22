@@ -37,7 +37,8 @@ derived from `INGEST_SECRET`.
 per page, country, query and so on. They hold no visitor IDs and are kept apart from events.
 
 `identify()` attaches your own user id to events. It's opt-in, meant for your signed-in users,
-and kept in memory only in the browser.
+and kept in memory only in the browser. Beacon uses it to count how many of those users come back
+([Retention](/dashboard/retention/)) and never shows the ids in the dashboard.
 
 With [Web Vitals](/dashboard/web-vitals/#behind-the-slow-scores) on, the tracker describes the
 element behind a score by its tag, ids, classes and position, or by its `data-beacon-label`. For an
