@@ -19,6 +19,7 @@ databases you run yourself.
 - **Alerts and digests:** scheduled summaries, traffic spikes and downtime, by email or webhook.
 - **Sharing:** public read-only dashboards and a pageview badge.
 - **Exports:** raw events as CSV or NDJSON.
+- **AI agents:** ask an AI assistant about your traffic over [MCP](/reference/mcp/).
 - **Teams:** users with roles, per-website access, API keys, passkeys and two-factor sign-in.
 
 ## How it fits together

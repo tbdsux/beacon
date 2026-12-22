@@ -69,7 +69,11 @@ export default defineConfig({
         },
         {
           label: "Reference",
-          items: ["reference/http-api", "reference/environment"],
+          items: [
+            "reference/http-api",
+            "reference/environment",
+            "reference/mcp",
+          ],
         },
       ],
     }),
