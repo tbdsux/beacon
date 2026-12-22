@@ -25,7 +25,8 @@ The badge under each number compares it with the previous period of the same len
 The range picker offers the last 24 hours, 7 days, 30 days, 90 days and 12 months, or a custom
 range. Days start at midnight in the website's reporting timezone.
 
-Turn on **Compare to previous period** to draw the previous period on the chart as well.
+Turn on **Compare to previous period** to draw the previous period on the chart as well. Hours and
+days that are still to come stay empty on the chart.
 
 The range, comparison and filters live in the URL, so you can bookmark or share a view with
 other users.

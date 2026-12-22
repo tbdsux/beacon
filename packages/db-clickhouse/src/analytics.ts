@@ -261,10 +261,11 @@ export function isWholeHourOffset(
   return minutes(to) === "00";
 }
 
+/** The counts are null for a bucket that starts in the future. */
 export interface TimeseriesPoint {
   t: string;
-  pageviews: number;
-  visitors: number;
+  pageviews: number | null;
+  visitors: number | null;
 }
 
 /** Local-time buckets with gaps filled. Unfiltered queries read the `hourly_stats` rollup. */
@@ -301,9 +302,12 @@ export async function getTimeseries(
               uniq(visitor_id) AS visitors
        FROM analytics.events WHERE ${w.sql} GROUP BY bucket`;
 
+  const future = `bucket > ${local("now()")}`;
+
   return rows<TimeseriesPoint>(
     ch,
-    `SELECT formatDateTime(bucket, '%Y-%m-%dT%H:%i:%S') AS t, pageviews, visitors
+    `SELECT formatDateTime(bucket, '%Y-%m-%dT%H:%i:%S') AS t,
+            if(${future}, NULL, pageviews) AS pageviews, if(${future}, NULL, visitors) AS visitors
      FROM (${source} ${fill})`,
     params,
   );

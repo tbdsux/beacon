@@ -188,6 +188,16 @@ describe("getTimeseries", () => {
       "analytics.events",
     );
   });
+
+  it("returns no numbers for buckets that start in the future", async () => {
+    // Both sides are site-local wall-clock times.
+    const future =
+      "bucket > toDateTime(toUnixTimestamp(now()) + timeZoneOffset(toTimeZone(now(), {tz:String})), 'UTC')";
+
+    expect(await query("2026-06-01T10:00:00Z")).toContain(
+      `if(${future}, NULL, pageviews) AS pageviews, if(${future}, NULL, visitors) AS visitors`,
+    );
+  });
 });
 
 describe("isWholeHourOffset", () => {
