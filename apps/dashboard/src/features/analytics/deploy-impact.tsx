@@ -111,7 +111,8 @@ export function DeployImpact({
         {options.length > 0 && (
           <CardAction>
             <Select
-              value={selected ?? null}
+              // Deleted, or outside the range and still loading: there is no title to show.
+              value={options.find((d) => d.id === selected)?.id ?? null}
               items={options.map((d) => ({ value: d.id, label: d.title }))}
               onValueChange={(id) => id && onSelect(id)}
             >
@@ -120,7 +121,7 @@ export function DeployImpact({
                 aria-label="Deploy"
                 className="max-w-48 @2xl/card-header:max-w-80"
               >
-                <SelectValue />
+                <SelectValue placeholder="Choose a deploy" />
               </SelectTrigger>
               <SelectContent
                 align="end"
