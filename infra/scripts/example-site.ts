@@ -35,6 +35,7 @@ try {
       trackWebVitals: true,
       trackNotFound: true,
       trackForms: true,
+      trackErrors: true,
     })
     .onConflictDoNothing();
 

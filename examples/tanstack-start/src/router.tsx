@@ -14,6 +14,7 @@ export function getRouter() {
     webVitals: true,
     notFound: true,
     forms: true,
+    errors: true,
   });
 
   return router;

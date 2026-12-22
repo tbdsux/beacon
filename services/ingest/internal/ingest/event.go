@@ -2,6 +2,7 @@
 package ingest
 
 import (
+	"cmp"
 	"errors"
 	"math"
 	"net/url"
@@ -49,9 +50,10 @@ type Payload struct {
 	Language string         `json:"language"`
 	ID       string         `json:"id"`
 	Props    map[string]any `json:"props"`
-	// Vitals only: the page load they belong to, the same in every report the page sends.
-	Load       string      `json:"load"`
-	Engagement *Engagement `json:"engagement"`
+	// Vitals and errors only: the page load they belong to, the same in every report the page sends.
+	Load       string       `json:"load"`
+	Engagement *Engagement  `json:"engagement"`
+	Error      *ErrorReport `json:"error"`
 	// Server-side (API key) requests may forward the end user's IP and user agent.
 	IP        string `json:"ip"`
 	UserAgent string `json:"user_agent"`
@@ -69,6 +71,15 @@ type Engagement struct {
 	Age float64 `json:"age"`
 }
 
+// ErrorReport is an uncaught JavaScript error or an unhandled promise rejection, which has no source.
+type ErrorReport struct {
+	Message string `json:"message"`
+	Source  string `json:"source"`
+	Line    uint32 `json:"line"`
+	Column  uint32 `json:"column"`
+	Stack   string `json:"stack"`
+}
+
 var (
 	screenRe   = regexp.MustCompile(`^\d{1,5}x\d{1,5}$`)
 	loadRe     = regexp.MustCompile(`^[A-Za-z0-9_-]{8,64}$`)
@@ -82,6 +93,11 @@ var (
 		"notFound":   TypeNotFound,
 		"form":       TypeFormSubmit,
 	}
+	// The query and fragment of a URL inside an error message or stack, up to its `:line:column`. Keep in
+	// sync with URL_TAIL_RE in the SDK: other clients may not have stripped them.
+	urlTailRe = regexp.MustCompile(`(/[^\s?#"<>]*)[?#][^\s"<>]*?((?::\d{1,7}){0,2}[)']?(?:[\s"<>]|$))`)
+	// The first stack frame that names a file: `at fn (https://…/app.js:10:5)` or `fn@https://…/app.js:10:5`.
+	frameRe = regexp.MustCompile(`(https?://[^\s()]+?):(\d{1,9}):(\d{1,9})(?:\D|$)`)
 )
 
 const (
@@ -91,6 +107,7 @@ const (
 	maxText       = 500
 	maxEventName  = 100
 	maxShortField = 50
+	maxStack      = 2000
 	// A tab can stay open for days. Reports this long after the pageview are dropped, so a client cannot
 	// write further into the past.
 	maxPageAge = 24 * time.Hour
@@ -157,6 +174,34 @@ func (e *Engagement) pageAge() (time.Duration, error) {
 	default:
 		return time.Duration(max(e.Age, 0)) * time.Millisecond, nil
 	}
+}
+
+// clean strips the query and fragment from every URL in an error's text; they can hold tokens and emails.
+func clean(s string) string {
+	return urlTailRe.ReplaceAllString(clip(s, maxStack), "$1$2")
+}
+
+// normalize cleans an error's text and finds where a promise rejection came from.
+func (e ErrorReport) normalize() ErrorReport {
+	// Chrome alone adds the prefix, and not to promise rejections.
+	message := strings.TrimSpace(strings.TrimPrefix(clean(e.Message), "Uncaught "))
+	out := ErrorReport{
+		Message: cmp.Or(clip(message, maxText), "(no message)"),
+		Source:  clip(clean(e.Source), maxText),
+		Line:    e.Line,
+		Column:  e.Column,
+		Stack:   clean(e.Stack),
+	}
+
+	if frame := frameRe.FindStringSubmatch(out.Stack); out.Source == "" && frame != nil {
+		out.Source = clip(frame[1], maxText)
+		// At most 9 digits, which always fit.
+		line, _ := strconv.ParseUint(frame[2], 10, 32)
+		column, _ := strconv.ParseUint(frame[3], 10, 32)
+		out.Line, out.Column = uint32(line), uint32(column)
+	}
+
+	return out
 }
 
 type referrer struct {

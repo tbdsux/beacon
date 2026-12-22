@@ -40,10 +40,11 @@ forward, and `replaceState` to another path). The website id and event URL are o
 | `webVitals`     | `false`  | Send LCP, INP, CLS and TTFB when the page is hidden, and CLS and INP again if they grow.                     |
 | `notFound`      | `false`  | Record pages the server answers with a 404 or 410. See [404 pages](#404-pages).                              |
 | `forms`         | `false`  | Record form submits. See [Form submits](#form-submits).                                                      |
+| `errors`        | `false`  | Send uncaught [JavaScript errors](/dashboard/errors/) and unhandled promise rejections.                      |
 | `hashRouting`   | `false`  | The app routes in the URL hash (`/#/pricing`): record `/pricing` as the page.                                |
 
-`outbound`, `downloads`, `webVitals`, `notFound` and `forms` must also be on in the website's
-[settings](/dashboard/website-settings/): Beacon ignores what a website has turned off.
+`outbound`, `downloads`, `webVitals`, `notFound`, `forms` and `errors` must also be on in the
+website's [settings](/dashboard/website-settings/): Beacon ignores what a website has turned off.
 
 ## API
 

@@ -36,6 +36,7 @@ createApp(App)
     webVitals: true,
     notFound: true,
     forms: true,
+    errors: true,
     router,
   })
   .mount("#app");

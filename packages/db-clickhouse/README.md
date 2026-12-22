@@ -16,10 +16,11 @@ All tables are in the `analytics` database.
 | Table          | What it holds                                                                                                                                    |
 | :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `events`       | One row per event. `event_type`: 1 pageview, 2 custom event, 3 identify, 4 outbound click, 5 download, 6 engagement, 7 not found, 8 form submit. |
+| `js_errors`    | Uncaught JavaScript errors, with a random page-load id and no visitor or visit id.                                                               |
 | `web_vitals`   | LCP, INP, CLS and TTFB samples.                                                                                                                  |
 | `hourly_stats` | Hourly rollup for unfiltered KPIs and timeseries. Filtered queries, and timezones with a half-hour offset, read `events` instead.                |
 
-The [ingest service](../../services/ingest/README.md) writes `events` and `web_vitals`.
+The [ingest service](../../services/ingest/README.md) writes `events`, `web_vitals` and `js_errors`.
 
 ### Engagement rows
 
@@ -35,8 +36,8 @@ events, visits or visitors without its own `event_type` condition must add `NOT_
 
 `src/analytics.ts` holds the queries: overview, timeseries, breakdowns (`getMetric`), event
 properties, live events and realtime, web vitals, website summaries and funnels. Their tests are
-in `analytics.test.ts`. Time and scroll depth per page is in `src/engagement.ts`,
-tested in `signals.test.ts`.
+in `analytics.test.ts`. Time and scroll depth per page is in `src/engagement.ts` and JavaScript errors
+in `src/errors.ts`, tested in `signals.test.ts`.
 
 ## Migrations
 

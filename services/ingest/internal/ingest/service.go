@@ -43,6 +43,7 @@ type Service struct {
 	Geo      *enrich.GeoIP
 	Events   Sink[clickhouse.EventRow]
 	Vitals   Sink[clickhouse.VitalRow]
+	Errors   Sink[clickhouse.ErrorRow]
 }
 
 // visitor is the resolved, enriched identity of the request sender.
@@ -68,6 +69,10 @@ func (s *Service) Handle(req Request) error {
 
 	if p.Type == "vitals" {
 		return s.handleVitals(&req, v)
+	}
+
+	if p.Type == "error" {
+		return s.handleError(&req, v)
 	}
 
 	eventType, ok := eventTypes[p.Type]
@@ -138,6 +143,45 @@ func (s *Service) Handle(req Request) error {
 	}
 
 	if !s.Events.Enqueue(row) {
+		return ErrOverloaded
+	}
+
+	return nil
+}
+
+func (s *Service) handleError(req *Request, v *visitor) error {
+	if !v.site.TrackErrors {
+		return ErrIgnored
+	}
+
+	if req.Payload.Error == nil {
+		return ErrInvalidPayload
+	}
+
+	load := req.Payload.Load
+	if !loadRe.MatchString(load) {
+		load = rand.Text()
+	}
+
+	report := req.Payload.Error.normalize()
+	row := clickhouse.ErrorRow{
+		WebsiteID:      v.site.ID,
+		CreatedAt:      v.at,
+		PageLoadID:     load,
+		URLPath:        clip(v.page.Path, maxText),
+		Message:        report.Message,
+		Source:         report.Source,
+		Line:           report.Line,
+		Column:         report.Column,
+		Stack:          report.Stack,
+		Browser:        clip(v.device.Browser, maxShortField),
+		BrowserVersion: clip(v.device.BrowserVersion, maxShortField),
+		OS:             clip(v.device.OS, maxShortField),
+		DeviceType:     v.device.DeviceType,
+		Country:        v.geo.Country,
+	}
+
+	if !s.Errors.Enqueue(row) {
 		return ErrOverloaded
 	}
 

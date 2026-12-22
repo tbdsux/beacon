@@ -39,6 +39,7 @@ const SECTIONS: Record<
       "trackWebVitals",
       "trackNotFound",
       "trackForms",
+      "trackErrors",
     ],
   },
   filtering: {
@@ -91,7 +92,7 @@ export function WebsiteSettingsPanel({
           <ConfirmDialog
             trigger={<Button variant="destructive">Delete website</Button>}
             title={`Delete ${website.name}?`}
-            description={`All pageviews, events and Web Vitals for ${website.domain} will be permanently deleted. This cannot be undone.`}
+            description={`All pageviews, events, Web Vitals and JavaScript errors for ${website.domain} will be permanently deleted. This cannot be undone.`}
             action="Delete permanently"
             onConfirm={() => remove.mutateAsync({ websiteId: website.id })}
           />
@@ -124,6 +125,7 @@ function WebsiteSettingsCard({
       trackWebVitals: website.trackWebVitals,
       trackNotFound: website.trackNotFound,
       trackForms: website.trackForms,
+      trackErrors: website.trackErrors,
       respectDnt: website.respectDnt,
       isActive: website.isActive,
     },

@@ -31,6 +31,7 @@ website's settings.
 | `data-web-vitals`   | `"true"` sends LCP, INP, CLS and TTFB.                                             |
 | `data-not-found`    | `"true"` records pages that answer with a 404 or 410. See [404 pages](#404-pages). |
 | `data-forms`        | `"true"` records form submits. See [Form submits](/tracking/sdk/#form-submits).    |
+| `data-errors`       | `"true"` sends uncaught [JavaScript errors](/dashboard/errors/).                   |
 | `data-hash-routing` | `"true"` records `/#/pricing` as `/pricing`.                                       |
 
 ## Custom events

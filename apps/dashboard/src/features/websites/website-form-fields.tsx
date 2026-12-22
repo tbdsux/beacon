@@ -79,6 +79,14 @@ export const WebsiteFormFields = withForm({
               />
             )}
           </form.AppField>
+          <form.AppField name="trackErrors">
+            {(f) => (
+              <f.SwitchField
+                label="JavaScript errors"
+                description="Collect uncaught errors with their stack traces. An error message can contain whatever your code puts in it."
+              />
+            )}
+          </form.AppField>
         </>
       )}
       {sections.includes("filtering") && (

@@ -11,6 +11,7 @@ import {
   getWebsiteSummaries,
 } from "./analytics";
 import { getPageEngagement } from "./engagement";
+import { getJsErrors } from "./errors";
 
 /** Records each query instead of running it. */
 function fakeClickhouse() {
@@ -75,5 +76,38 @@ describe("engagement rows", () => {
     expect(calls[1]?.query).toMatch(
       /event_type = 6 AND \(visit_id, url_path\) IN\s+\(SELECT .* page_title IN \{f0:Array\(String\)\} AND event_type = 1\)/,
     );
+  });
+});
+
+describe("getJsErrors", () => {
+  it("filters each row on its own, since rows carry no visit", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    await getJsErrors(ch, {
+      ...range,
+      filters: {
+        browser: { op: "isNot", values: ["Safari"] },
+        path: is("/checkout"),
+      },
+    });
+
+    const { query = "", query_params: params } = calls[0] ?? {};
+
+    expect(query).toContain("browser NOT IN {f1:Array(String)}");
+    expect(query).toContain("url_path IN {f2:Array(String)}");
+    expect(query).not.toContain("visit_id");
+    expect(params).toEqual({ ...range, f1: ["Safari"], f2: ["/checkout"] });
+  });
+
+  it("reports nothing under a filter it cannot apply", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    expect(
+      await getJsErrors(ch, {
+        ...range,
+        filters: { referrer: is("google.com") },
+      }),
+    ).toEqual({ errors: [], unsupportedFilter: true });
+    expect(calls).toHaveLength(0);
   });
 });

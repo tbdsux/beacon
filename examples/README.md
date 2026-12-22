@@ -25,7 +25,7 @@ button, `identify()`, an outbound link and a file download. Every browser app al
 the right path, query and title. Web vitals are sent when the tab is hidden (again if CLS or INP
 grow after you come back).
 
-`html` also has a form and a button that calls `notFound()`.
+`html` also has a form, a button that throws an error and one that calls `notFound()`.
 
 `server` is different: its page loads no tracker. Its forms post to the server, which sends
 `identify` + `signup` or `purchase` from Node with `@tbdhdev/beacon-sdk/server`.
@@ -58,7 +58,8 @@ docker compose -f docker-compose.dev.yml exec -T clickhouse clickhouse-client -u
 ```
 
 `event_type`: 1 pageview, 2 custom event, 3 identify, 4 outbound, 5 download, 6 time and scroll depth
-of a pageview (sent when it is hidden or replaced), 7 not found, 8 form submit.
+of a pageview (sent when it is hidden or replaced), 7 not found, 8 form submit. JavaScript errors are in
+`analytics.js_errors`.
 
 **Local examples** has every tracking setting on, but an example site registered before a setting was
 added keeps what it had: turn the new ones on in its **Settings** tab.
@@ -83,6 +84,7 @@ init({
   webVitals: true,
   notFound: true,
   forms: true,
+  errors: true,
   autoPageviews: true, // false: call page() from your router instead
 });
 ```

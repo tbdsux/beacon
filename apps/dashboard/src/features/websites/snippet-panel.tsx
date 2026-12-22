@@ -25,6 +25,7 @@ interface SnippetWebsite {
   trackWebVitals: boolean;
   trackNotFound: boolean;
   trackForms: boolean;
+  trackErrors: boolean;
   tracker: { prefix: string; scriptName: string; eventPath: string };
 }
 
@@ -38,6 +39,7 @@ export function SnippetPanel({ website }: { website: SnippetWebsite }) {
     website.trackWebVitals && 'data-web-vitals="true"',
     website.trackNotFound && 'data-not-found="true"',
     website.trackForms && 'data-forms="true"',
+    website.trackErrors && 'data-errors="true"',
   ].filter(Boolean);
   const script = `<script defer src="${base}/${website.tracker.scriptName}"\n  ${attrs.join("\n  ")}></script>`;
   const endpoint = `${base}/${website.tracker.eventPath}`;
@@ -49,6 +51,7 @@ export function SnippetPanel({ website }: { website: SnippetWebsite }) {
     webVitals: website.trackWebVitals,
     notFound: website.trackNotFound,
     forms: website.trackForms,
+    errors: website.trackErrors,
   }).filter(([, value]) => value);
   // The SDK options as an object literal whose closing brace sits at `indent`.
   const config = (indent: string, extra: string[] = []) =>

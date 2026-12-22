@@ -11,7 +11,7 @@ tracker script. Nginx sends it every request under `INGEST_PREFIX` (default `/x`
 | `POST <prefix>/<event>`     | Receives events (default `e`). `OPTIONS` answers CORS preflights.                     |
 | `GET /healthz`              | Liveness.                                                                             |
 | `GET /readyz`               | Readiness: the settings copy has loaded and ClickHouse answers.                       |
-| `GET /metrics`              | Uptime, website count, and event and web-vitals writer stats as JSON. The dashboard's System page reads it. |
+| `GET /metrics`              | Uptime, website count, and event, web-vitals and JavaScript-error writer stats as JSON. The dashboard's System page reads it. |
 
 The script and event names are set in the dashboard under **Settings → Tracking**. Health and
 metrics live outside the prefix, so Nginx never exposes them.
@@ -36,7 +36,7 @@ Dropped events get the same `202` as stored ones.
 
 Engagement reports (time and scroll depth) say how old their pageview is, and ingest dates them back
 to it, so they get the pageview's visitor and visit ID even after a salt rotation. Reports older than
-24 hours are dropped.
+24 hours are dropped. JavaScript errors are stored in their own table without either ID.
 
 Server events sent with an API key (`createBeaconServer` in `@tbdhdev/beacon-sdk/server`) skip the host,
 bot and DNT checks. Events from a first-party proxy (`proxyBeacon`) keep them: the proxy passes the

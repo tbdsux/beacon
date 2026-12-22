@@ -85,6 +85,8 @@ func run(log *slog.Logger) error {
 		cfg.QueueCapacity, cfg.BatchSize, cfg.FlushInterval, log)
 	vitals := clickhouse.NewWriter("web_vitals", clickhouse.BatchSender[clickhouse.VitalRow](conn, clickhouse.InsertVitals),
 		cfg.QueueCapacity/4, cfg.BatchSize, cfg.FlushInterval, log)
+	jsErrors := clickhouse.NewWriter("js_errors", clickhouse.BatchSender[clickhouse.ErrorRow](conn, clickhouse.InsertErrors),
+		cfg.QueueCapacity/4, cfg.BatchSize, cfg.FlushInterval, log)
 
 	storeCtx, stopStore := context.WithCancel(ctx)
 	// Writers outlive the signal context so they can drain after the HTTP server stops.
@@ -94,6 +96,7 @@ func run(log *slog.Logger) error {
 
 	background.Go(func() { events.Run(writerCtx) })
 	background.Go(func() { vitals.Run(writerCtx) })
+	background.Go(func() { jsErrors.Run(writerCtx) })
 	background.Go(func() { store.Run(storeCtx) })
 
 	stopBackground := func() {
@@ -111,6 +114,7 @@ func run(log *slog.Logger) error {
 		Geo:      geo,
 		Events:   events,
 		Vitals:   vitals,
+		Errors:   jsErrors,
 	}
 	clientIP := handler.ClientIP(cfg.TrustedProxyHeader, cfg.TrustedProxies)
 	h := handler.New(cfg.Prefix, svc, store.Snapshot, clientIP)
@@ -140,6 +144,7 @@ func run(log *slog.Logger) error {
 				"websites":      websites,
 				"events":        events.Stats(),
 				"webVitals":     vitals.Stats(),
+				"jsErrors":      jsErrors.Stats(),
 			}
 		},
 	})

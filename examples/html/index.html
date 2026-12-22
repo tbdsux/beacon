@@ -25,6 +25,7 @@
       data-web-vitals="true"
       data-not-found="true"
       data-forms="true"
+      data-errors="true"
     ></script>
   </head>
   <body>
@@ -65,6 +66,9 @@
         <input name="email" type="email" aria-label="Email" />
         <button>Submit form</button>
       </form>
+      <button type="button" onclick="undefinedFunction()">
+        Throw an error
+      </button>
       <button type="button" onclick="beacon.notFound()">
         beacon.notFound()
       </button>

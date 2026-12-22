@@ -11,6 +11,7 @@ init({
   webVitals: true,
   notFound: true,
   forms: true,
+  errors: true,
 });
 
 mount(App, { target: document.querySelector("#app")! });

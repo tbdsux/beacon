@@ -61,7 +61,7 @@ localhost unless `POSTGRES_URL` and the `CLICKHOUSE_*` variables are set.
 pnpm --filter @beacon/scripts seed -- --days 30 --visitors 1500 [--website <uuid>]
 ```
 
-This inserts synthetic traffic and web vitals straight into ClickHouse, backdated over the
+This inserts synthetic traffic, web vitals and JavaScript errors straight into ClickHouse, backdated over the
 given number of days. Without `--website` it uses the first website in Postgres.
 
 ```bash

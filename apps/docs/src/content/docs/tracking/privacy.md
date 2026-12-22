@@ -30,9 +30,15 @@ derived from `INGEST_SECRET`.
 | Custom event names and properties you send                |                                      |
 | How long a page was in use, and how far it was scrolled   |                                      |
 | The id, name or action path of a submitted form, if on    | What was typed into a form           |
+| [JavaScript errors](/dashboard/errors/), if on            | Query strings in an error's URLs     |
 
 `identify()` attaches your own user id to events. It's opt-in, meant for your signed-in users,
 and kept in memory only in the browser.
+
+JavaScript errors are stored without a visitor ID, only with a random number for the page load, so
+they can't be traced to a visitor or linked to other visits. The message and stack trace are kept
+as your code wrote them, apart from the query strings and fragments of URLs. If your code puts
+personal data in error messages, it's stored too.
 
 ## What is dropped
 
@@ -48,7 +54,7 @@ All of these are set per website on its [Settings tab](/dashboard/website-settin
 
 ## Retention
 
-Raw events can be deleted after a number of days, set in
+Raw events and JavaScript errors can be deleted after a number of days, set in
 [Settings → Privacy & retention](/admin/instance-settings/#privacy--retention). The worker
 enforces it every night. Deleting a website deletes its analytics too.
 

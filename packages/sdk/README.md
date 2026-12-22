@@ -2,7 +2,8 @@
 
 Privacy-friendly Beacon analytics for apps built with a framework: React, Next.js, TanStack Router
 and Start, Vue, Nuxt, Svelte, SvelteKit, Solid, SolidStart and Astro. Pageviews, custom events, outbound
-links, downloads, time and scroll depth, 404 pages, form submits and Core Web Vitals, sent straight to your self-hosted Beacon instance.
+links, downloads, time and scroll depth, 404 pages, form submits, JavaScript errors and Core Web
+Vitals, sent straight to your self-hosted Beacon instance.
 Nothing is stored in cookies or localStorage.
 
 Not using a framework? Paste the zero-install `<script>` snippet from the dashboard instead.
@@ -48,6 +49,7 @@ the website's **Settings** tab under **Tracking code**.
 | `webVitals`     | `false`  | Send LCP, INP, CLS and TTFB when the page is hidden, and CLS and INP again if they grow.                                                                                             |
 | `notFound`      | `false`  | Record pages the server answers with a 404 or 410. Safari doesn't tell scripts the status: call `notFound()` there, and in single-page apps.                                         |
 | `forms`         | `false`  | Record form submits by the form's `id`, `name` or action path. Never reads the fields.                                                                                               |
+| `errors`        | `false`  | Send uncaught JavaScript errors and unhandled promise rejections, at most 10 different ones per page load.                                                                           |
 | `hashRouting`   | `false`  | The app routes in the URL hash (`/#/pricing`, e.g. Vue's `createWebHashHistory`, React Router's `HashRouter`): record `/pricing` as the page. Also set it in framework integrations. |
 
 ## API
@@ -81,6 +83,8 @@ Beacon ignores what a website has turned off.
 - **Time and scroll depth** are measured for every pageview, with no option. Time counts while the
   page is visible, its window has focus and there was input in the last 5 minutes. They are sent
   when the page is hidden or replaced by the next route, and again if the visitor comes back.
+- **Errors carry no visitor id**, and query strings and fragments are removed from every URL in
+  them. Error messages can still contain what your code puts in them.
 - **Web vitals belong to the page load.** In a single-page app they are filed under the page
   that loaded, not the route open when the tab is hidden. Good scores are reported too (a CLS
   of 0, an INP from a fast first interaction). If the visitor comes back and CLS or INP get

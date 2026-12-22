@@ -80,6 +80,17 @@ const VITAL_RANGES: Record<string, [number, number, number, number]> = {
   TTFB: [100, 2200, 800, 1800],
 };
 
+const JS_ERRORS: [string, string, number, number][] = [
+  [
+    "TypeError: Cannot read properties of undefined (reading 'plan')",
+    "app",
+    214,
+    17,
+  ],
+  ["ReferenceError: gtag is not defined", "legacy", 8, 3],
+  ["Error: Checkout failed: 502", "checkout", 91, 11],
+];
+
 const { db, pool } = createDb(
   env("POSTGRES_URL", "postgres://beacon:beacon@localhost:5432/beacon"),
   1,
@@ -109,6 +120,7 @@ const days = Number(args.days);
 const visitorCount = Number(args.visitors);
 const events: Record<string, unknown>[] = [];
 const vitals: Record<string, unknown>[] = [];
+const errors: Record<string, unknown>[] = [];
 const now = Date.now();
 const fmt = (ms: number) =>
   new Date(ms).toISOString().replace("T", " ").replace("Z", "");
@@ -159,6 +171,28 @@ function vitalRows(base: Row, path: string, at: number): Row[] {
       };
     },
   );
+}
+
+function errorRow(base: Row, path: string, at: number): Row {
+  const [message, file, line, column] = pick(JS_ERRORS);
+  const source = `https://${site!.domain}/assets/${file}.js`;
+
+  return {
+    website_id: base.website_id,
+    page_load_id: crypto.randomUUID(),
+    created_at: fmt(at),
+    url_path: path,
+    message,
+    source,
+    line,
+    column,
+    stack: `${message}\n    at ${source}:${line}:${column}`,
+    browser: base.browser,
+    browser_version: base.browser_version,
+    os: base.os,
+    device_type: base.device_type,
+    country: base.country,
+  };
 }
 
 /** Pageviews with their time and scroll depth, plus the occasional other event for one page. */
@@ -279,6 +313,10 @@ function visitRows(profile: Row): void {
       vitals.push(...vitalRows(base, path, at));
     }
 
+    if (Math.random() < 0.04) {
+      errors.push(errorRow(base, path, at));
+    }
+
     at += 20_000 + Math.random() * 120_000;
   }
 }
@@ -323,6 +361,7 @@ try {
   for (const [table, rows] of [
     ["analytics.events", events],
     ["analytics.web_vitals", vitals],
+    ["analytics.js_errors", errors],
   ] as const) {
     for (let i = 0; i < rows.length; i += 10_000) {
       await ch.insert({
@@ -337,5 +376,5 @@ try {
 }
 
 console.log(
-  `Seeded ${events.length} events and ${vitals.length} web vitals for website ${site.id}`,
+  `Seeded ${events.length} events, ${vitals.length} web vitals and ${errors.length} JavaScript errors for website ${site.id}`,
 );

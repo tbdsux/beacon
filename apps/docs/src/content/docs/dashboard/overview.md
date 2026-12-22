@@ -93,7 +93,8 @@ property** and its name), how to match and one or more values:
 
 Each filter appears as a chip next to the date range. Click it to change it, or its **×** to
 remove it. Filters stack, and the Events, Funnels and Web Vitals tabs respect them too. Web Vitals
-can only be filtered by page, browser, device and country.
+can only be filtered by page, browser, device and country. [Errors](/dashboard/errors/) can also be
+filtered by browser version and operating system.
 
 **is** and **contains** match single events: **Page is `/pricing`** keeps the `/pricing`
 pageviews, and the headline numbers count the visits that have one. **is not** and **does not

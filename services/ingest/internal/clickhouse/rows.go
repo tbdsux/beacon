@@ -60,6 +60,24 @@ type VitalRow struct {
 	PageLoadID  string    `ch:"page_load_id"`
 }
 
+// ErrorRow has no visitor or visit id, for the same reason: errors repeat for as long as a page stays open.
+type ErrorRow struct {
+	WebsiteID      string    `ch:"website_id"`
+	CreatedAt      time.Time `ch:"created_at"`
+	PageLoadID     string    `ch:"page_load_id"`
+	URLPath        string    `ch:"url_path"`
+	Message        string    `ch:"message"`
+	Source         string    `ch:"source"`
+	Line           uint32    `ch:"line"`
+	Column         uint32    `ch:"column"`
+	Stack          string    `ch:"stack"`
+	Browser        string    `ch:"browser"`
+	BrowserVersion string    `ch:"browser_version"`
+	OS             string    `ch:"os"`
+	DeviceType     string    `ch:"device_type"`
+	Country        string    `ch:"country"`
+}
+
 const (
 	InsertEvents = `INSERT INTO analytics.events (website_id, visitor_id, visit_id, distinct_id, created_at,
 		event_type, event_name, event_props, hostname, url_path, url_query, page_title, referrer_domain,
@@ -68,6 +86,8 @@ const (
 		engaged_views)`
 	InsertVitals = `INSERT INTO analytics.web_vitals (website_id, created_at, url_path, metric_name,
 		metric_value, rating, device_type, browser, country, page_load_id)`
+	InsertErrors = `INSERT INTO analytics.js_errors (website_id, created_at, page_load_id, url_path, message,
+		source, line, column, stack, browser, browser_version, os, device_type, country)`
 )
 
 type Options struct {

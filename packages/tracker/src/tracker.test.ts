@@ -28,6 +28,7 @@ describe("tracker", () => {
     script.dataset.websiteId = "site-1";
     script.dataset.outbound = "true";
     script.dataset.forms = "true";
+    script.dataset.errors = "true";
     Object.defineProperty(document, "currentScript", {
       value: script,
       configurable: true,
@@ -54,6 +55,7 @@ describe("tracker", () => {
     document
       .getElementById("contact")
       ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    window.dispatchEvent(new ErrorEvent("error", { message: "boom" }));
 
     const calls = post.mock.calls as unknown as [string, string][];
     const sent = calls.map(
@@ -71,6 +73,7 @@ describe("tracker", () => {
       ["outbound", "outbound"],
       ["event", "signup"],
       ["form", "form_submit"],
+      ["error", null],
     ]);
     expect(sent[0]).toMatchObject({
       website: "site-1",
@@ -82,6 +85,7 @@ describe("tracker", () => {
     });
     expect(sent[5]).toMatchObject({ props: { plan: "pro" } });
     expect(sent[6]).toMatchObject({ props: { form: "contact" } });
+    expect(sent[7]).toMatchObject({ error: { message: "boom" } });
   });
 
   it("records hash routes as page paths with data-hash-routing", () => {

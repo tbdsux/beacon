@@ -18,6 +18,8 @@ export interface IngestMetrics {
   websites: number;
   events: IngestWriterStats;
   webVitals: IngestWriterStats;
+  /** Missing while an older ingest service is still running. */
+  jsErrors?: IngestWriterStats;
 }
 
 async function ingestMetrics(): Promise<IngestMetrics | null> {

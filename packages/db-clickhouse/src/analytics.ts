@@ -15,7 +15,7 @@ export interface RangeQuery {
   filters?: Filters;
 }
 
-type Params = Record<string, unknown>;
+export type Params = Record<string, unknown>;
 
 /**
  * Engagement rows only add time and scroll depth to a pageview, and can arrive hours after it. Any
@@ -59,7 +59,7 @@ const BROWSER_VERSION =
   "if(browser_version = '', '', concat(browser, ' ', browser_version))";
 const OS_VERSION = "if(os_version = '', '', concat(os, ' ', os_version))";
 
-const FILTER_COLUMNS: Record<FilterKey, string> = {
+export const FILTER_COLUMNS: Record<FilterKey, string> = {
   path: "url_path",
   hostname: "hostname",
   title: "page_title",
@@ -86,7 +86,11 @@ const FILTER_COLUMNS: Record<FilterKey, string> = {
 
 const POSITIVE = { isNot: "is", notContains: "contains" } as const;
 
-function condition(expr: string, op: Filter["op"], param: string): string {
+export function condition(
+  expr: string,
+  op: Filter["op"],
+  param: string,
+): string {
   const values = `{${param}:Array(String)}`;
 
   switch (op) {
@@ -160,7 +164,7 @@ export function where(q: RangeQuery): {
 }
 
 // Above 256 MB a GROUP BY spills to disk instead of failing on a small server.
-const SPILL = "SETTINGS max_bytes_before_external_group_by = 268435456";
+export const SPILL = "SETTINGS max_bytes_before_external_group_by = 268435456";
 
 export async function rows<T>(
   ch: ClickHouseClient,

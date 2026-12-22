@@ -47,6 +47,7 @@ if (script && website) {
     webVitals: attr("web-vitals") === "true",
     notFound: attr("not-found") === "true",
     forms: attr("forms") === "true",
+    errors: attr("errors") === "true",
     hashRouting: attr("hash-routing") === "true",
   });
 }

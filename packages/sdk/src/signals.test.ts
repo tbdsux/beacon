@@ -391,3 +391,102 @@ describe("forms", () => {
     expect(off.sent("form")).toEqual([]);
   });
 });
+
+describe("errors", () => {
+  const throwError = (message: string, init: Partial<ErrorEventInit> = {}) =>
+    window.dispatchEvent(
+      new ErrorEvent("error", {
+        message,
+        filename: "https://example.com/app.js?v=9",
+        lineno: 10,
+        colno: 5,
+        ...init,
+      }),
+    );
+  const reject = (reason: unknown) =>
+    window.dispatchEvent(
+      Object.assign(new Event("unhandledrejection"), { reason }),
+    );
+  const errors = (sent: (type: string) => Payload[]) =>
+    sent("error").map((p) => p.error as Record<string, unknown>);
+
+  it("sends where it happened, without query strings or fragments", () => {
+    const { sent } = start({ errors: true });
+
+    throwError("Uncaught Error: GET https://api.example.com/me?token=abc#x", {
+      error: {
+        stack:
+          "Error: GET https://api.example.com/me?token=abc#x\n    at go (https://example.com/app.js?v=9:10:5)\nrun@https://example.com/b.js?v=9:1:2",
+      },
+    });
+
+    expect(errors(sent)).toEqual([
+      {
+        message: "Uncaught Error: GET https://api.example.com/me",
+        source: "https://example.com/app.js",
+        line: 10,
+        column: 5,
+        stack:
+          "Error: GET https://api.example.com/me\n    at go (https://example.com/app.js:10:5)\nrun@https://example.com/b.js:1:2",
+      },
+    ]);
+    expect(sent("error")[0]?.load).toMatch(/^[\d-]{8,64}$/);
+    expect(JSON.stringify(errors(sent))).not.toContain("abc");
+  });
+
+  it("describes whatever a promise was rejected with", () => {
+    const { sent } = start({ errors: true });
+
+    reject(new TypeError("no"));
+    reject("plain text");
+    reject({ message: "from an API" });
+    reject(undefined);
+    // Cannot be printed: skipped, not thrown.
+    reject(Object.create(null));
+
+    expect(errors(sent).map((e) => e.message)).toEqual([
+      "TypeError: no",
+      "plain text",
+      "from an API",
+      "undefined",
+    ]);
+    expect(errors(sent)[0]).toMatchObject({ source: "", line: 0 });
+  });
+
+  it("sends each error once and at most 10 per page load", () => {
+    const { sent } = start({ errors: true });
+    const off = start();
+
+    throwError("same");
+    throwError("same");
+    throwError("same", { lineno: 11 });
+    expect(errors(sent)).toHaveLength(2);
+
+    for (let i = 0; i < 20; i++) {
+      throwError(`error ${i}`);
+    }
+
+    expect(errors(sent)).toHaveLength(10);
+
+    // A back/forward cache restore is a new page load.
+    restore();
+    throwError("same");
+    expect(errors(sent)).toHaveLength(11);
+    expect(new Set(sent("error").map((p) => p.load)).size).toBe(2);
+    expect(errors(off.sent)).toEqual([]);
+  });
+
+  it("skips errors from browser extensions and clips long ones", () => {
+    const { sent } = start({ errors: true });
+
+    throwError("theirs", { filename: "chrome-extension://abc/content.js" });
+    reject({
+      message: "theirs too",
+      stack: "x@moz-extension://abc/content.js:1:1",
+    });
+    throwError("x".repeat(5000));
+
+    expect(errors(sent)).toHaveLength(1);
+    expect(errors(sent)[0]?.message).toHaveLength(2000);
+  });
+});

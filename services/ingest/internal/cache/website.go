@@ -22,6 +22,7 @@ type Website struct {
 	TrackWebVitals   bool
 	TrackNotFound    bool
 	TrackForms       bool
+	TrackErrors      bool
 	RespectDNT       bool
 }
 

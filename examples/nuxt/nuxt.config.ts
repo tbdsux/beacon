@@ -10,5 +10,6 @@ export default defineNuxtConfig({
     webVitals: true,
     notFound: true,
     forms: true,
+    errors: true,
   },
 });

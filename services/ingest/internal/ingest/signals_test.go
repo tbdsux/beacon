@@ -2,10 +2,12 @@ package ingest
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
 	"beacon/ingest/internal/cache"
+	"beacon/ingest/internal/clickhouse"
 )
 
 func site(s *Service) *cache.Website { return s.Snapshot().Websites[siteID] }
@@ -121,5 +123,74 @@ func TestNotFoundAndFormsNeedTheirSetting(t *testing.T) {
 
 	if row.EventType != TypeFormSubmit || len(row.EventProps) != 1 || row.EventProps["form"] != "contact" {
 		t.Errorf("a form row must hold the form's name and nothing else: %+v", row)
+	}
+}
+
+func TestErrors(t *testing.T) {
+	svc, events, _ := newService()
+	errs := &sink[clickhouse.ErrorRow]{}
+	svc.Errors = errs
+	req := browserRequest(Payload{
+		Type: "error", URL: "https://example.com/checkout?token=abc", Load: "12345678-90", ID: "user-42",
+		Error: &ErrorReport{
+			Message: "Uncaught TypeError: failed to load https://api.example.com/me?token=abc#x",
+			Source:  "https://example.com/app.js?v=9", Line: 10, Column: 5,
+			Stack: "TypeError: x\n    at go (https://example.com/app.js?v=9:10:5)",
+		},
+	})
+
+	if err := svc.Handle(req); !errors.Is(err, ErrIgnored) {
+		t.Fatalf("while off: got %v", err)
+	}
+
+	site(svc).TrackErrors = true
+
+	if err := svc.Handle(req); err != nil {
+		t.Fatal(err)
+	}
+
+	want := clickhouse.ErrorRow{
+		WebsiteID: siteID, CreatedAt: req.Now, PageLoadID: "12345678-90", URLPath: "/checkout",
+		Message: "TypeError: failed to load https://api.example.com/me", Source: "https://example.com/app.js",
+		Line: 10, Column: 5, Stack: "TypeError: x\n    at go (https://example.com/app.js:10:5)",
+		Browser: "Chrome", BrowserVersion: errs.rows[0].BrowserVersion, OS: "Windows", DeviceType: "desktop",
+	}
+
+	if errs.rows[0] != want || len(events.rows) != 0 {
+		t.Fatalf("got %+v\nwant %+v", errs.rows[0], want)
+	}
+
+	req.Payload.Error = nil
+
+	if err := svc.Handle(req); !errors.Is(err, ErrInvalidPayload) {
+		t.Errorf("no error in the payload: got %v", err)
+	}
+}
+
+func TestNormalizeError(t *testing.T) {
+	cases := map[string]struct{ in, want ErrorReport }{
+		"rejection takes its place from the stack": {
+			ErrorReport{Message: "Error: no", Stack: "Error: no\n    at https://example.com/a.js:3:14\n    at https://example.com/b.js:1:1"},
+			ErrorReport{Message: "Error: no", Source: "https://example.com/a.js", Line: 3, Column: 14, Stack: "Error: no\n    at https://example.com/a.js:3:14\n    at https://example.com/b.js:1:1"},
+		},
+		"port, Safari frame": {
+			ErrorReport{Message: "x", Stack: "go@http://localhost:3000/a.js?t=1:7:9\nglobal code@http://localhost:3000/a.js?t=1:9:1"},
+			ErrorReport{Message: "x", Source: "http://localhost:3000/a.js", Line: 7, Column: 9, Stack: "go@http://localhost:3000/a.js:7:9\nglobal code@http://localhost:3000/a.js:9:1"},
+		},
+		"no message": {ErrorReport{Message: "Uncaught "}, ErrorReport{Message: "(no message)"}},
+		"quoted and relative URLs": {
+			ErrorReport{Message: `GET "/api/me?email=a@b.c" and '/x?q=o'brien' failed? yes`},
+			ErrorReport{Message: `GET "/api/me" and '/x' failed? yes`},
+		},
+		"clipped": {
+			ErrorReport{Message: strings.Repeat("é", 9000)},
+			ErrorReport{Message: strings.Repeat("é", maxText)},
+		},
+	}
+
+	for name, tc := range cases {
+		if got := tc.in.normalize(); got != tc.want {
+			t.Errorf("%s:\n got %+v\nwant %+v", name, got, tc.want)
+		}
 	}
 }

@@ -30,6 +30,7 @@ It looks like this:
 | `data-web-vitals`   | `"true"` sends LCP, INP, CLS and TTFB.          |
 | `data-not-found`    | `"true"` records pages answered with a 404.     |
 | `data-forms`        | `"true"` records form submits, not the fields.  |
+| `data-errors`       | `"true"` sends uncaught JavaScript errors.      |
 | `data-hash-routing` | `"true"` records `/#/pricing` as `/pricing`.    |
 
 Pageviews, including client-side navigations, are recorded automatically. Calls to

@@ -47,6 +47,8 @@ export interface BeaconConfig {
   notFound?: boolean;
   /** Track form submits: the form's id, name or action path, never what was typed into it. */
   forms?: boolean;
+  /** Send uncaught JavaScript errors and unhandled promise rejections. */
+  errors?: boolean;
 }
 
 /** What happened on a page since its last report, so reports can be added up. */
@@ -59,6 +61,14 @@ interface Engagement {
   first: boolean;
   /** Milliseconds since the pageview, which tells ingest the visit this belongs to. */
   age: number;
+}
+
+interface ErrorReport {
+  message: string;
+  source: string;
+  line: number;
+  column: number;
+  stack: string;
 }
 
 interface LayoutShift extends PerformanceEntry {
@@ -75,8 +85,13 @@ const DOWNLOAD_RE =
   /\.(pdf|zip|gz|tgz|rar|7z|dmg|pkg|exe|msi|deb|rpm|apk|csv|xlsx?|docx?|pptx?|txt|mp3|mp4|mov|avi|wav|iso|epub)$/i;
 // Campaign and click-id params that sites strip after landing; removing them is not a new page.
 const CAMPAIGN_PARAM_RE = /^(utm_\w+|gclid|fbclid|msclkid)$/i;
+// The query and fragment of a URL inside an error message or stack, up to its `:line:column`. Keep
+// in sync with urlTailRe in the ingest service.
+const URL_TAIL_RE =
+  /(\/[^\s?#"<>]*)[?#][^\s"<>]*?((?::\d{1,7}){0,2}[)']?(?:[\s"<>]|$))/g;
 // A page left open without any input counts as in use for this long.
 const IDLE_MS = 300_000;
+const MAX_ERRORS = 10;
 
 // Identifies a page for deduplication: path and query, minus campaign params.
 function pageKey(url: URL) {
@@ -403,6 +418,12 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
     );
   }
 
+  if (config.errors) {
+    observeErrors((error, load) =>
+      send("error", { title: undefined, error, load }),
+    );
+  }
+
   if (config.webVitals) {
     // Vitals describe the page load, so they belong to the first page recorded (after any redirect
     // the router made before its first page() call), not the route open when the tab is hidden.
@@ -558,6 +579,54 @@ function formLabel(form: HTMLFormElement, pagePath: string) {
   }
 
   return pagePath;
+}
+
+// Reports each distinct uncaught error once per page load, without query strings or fragments.
+function observeErrors(report: (error: ErrorReport, load: string) => void) {
+  const newLoad = () => crypto.getRandomValues(new Uint32Array(2)).join("-");
+  const clean = (text = "") => text.slice(0, 2000).replace(URL_TAIL_RE, "$1$2");
+  const seen = new Set<string>();
+  let load = newLoad();
+
+  const onError = (event: ErrorEvent | PromiseRejectionEvent) => {
+    try {
+      const rejected = "reason" in event;
+      const error = (rejected ? event.reason : event.error) as
+        | { message?: unknown; stack?: string }
+        | null
+        | undefined;
+      const source = clean(rejected ? "" : event.filename);
+      const line = rejected ? 0 : event.lineno;
+      const column = rejected ? 0 : event.colno;
+      const stack = clean(error?.stack);
+      // An Error prints as "TypeError: …"; a plain object with a message would not.
+      const thrown: unknown = stack ? error : (error?.message ?? error);
+      const message = clean(rejected ? String(thrown) : event.message);
+      const key = [message, source, line, column].join();
+
+      // Browser extensions run in the page too, but their errors are not the site's.
+      if (
+        seen.size < MAX_ERRORS &&
+        !seen.has(key) &&
+        !/-extension:\/\//.test(source || stack)
+      ) {
+        seen.add(key);
+        report({ message, source, line, column, stack }, load);
+      }
+    } catch {
+      // A thrown value that cannot be read or printed.
+    }
+  };
+
+  addEventListener("error", onError);
+  addEventListener("unhandledrejection", onError);
+  // A back/forward cache restore is a new page load.
+  addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      load = newLoad();
+      seen.clear();
+    }
+  });
 }
 
 function observeVitals(

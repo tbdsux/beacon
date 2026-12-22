@@ -15,6 +15,7 @@ databases you run yourself.
 - **Events and funnels:** custom events with properties, and funnels across pages and events.
 - **Live view:** the event stream as it arrives, and who is on the site right now.
 - **Web Vitals:** LCP, INP, CLS and TTFB from real visitors, per page.
+- **Errors:** uncaught JavaScript errors, with the pages and browsers they happen in.
 - **Annotations:** markers on the chart for deploys and launches, from the dashboard or from CI.
 - **Alerts and digests:** scheduled summaries, traffic spikes and downtime, by email or webhook.
 - **Sharing:** public read-only dashboards and a pageview badge.
