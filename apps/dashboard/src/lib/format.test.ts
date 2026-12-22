@@ -3,6 +3,7 @@ import {
   countryLabel,
   delta,
   formatDuration,
+  formatMoney,
   formatNumber,
   formatPercent,
 } from "./format";
@@ -18,6 +19,10 @@ describe("format", () => {
     expect(formatDuration(3720)).toBe("1h 2m");
     expect(delta(150, 100)).toBe(0.5);
     expect(delta(5, 0)).toBeNull();
+    // More refunds than sales before: getting back above zero is an increase.
+    expect(delta(50, -100)).toBe(1.5);
+    expect(formatMoney(1234.5, "EUR")).toBe("€1,234.50");
+    expect(formatMoney(-1200, "JPY")).toBe("-¥1,200");
     expect(countryLabel("DE")).toBe("🇩🇪 Germany");
     expect(countryLabel("")).toBe("Unknown");
   });

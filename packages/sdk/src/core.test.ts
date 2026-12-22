@@ -798,4 +798,185 @@ describe("web vitals", () => {
 
     expect(vitalsOf(sent)?.props).toEqual({ LCP: 12 });
   });
+
+  describe("causes", () => {
+    const entry = (fields: Record<string, unknown>) =>
+      ({ startTime: 1, ...fields }) as unknown as PerformanceEntry;
+    const causesOf = (sent: () => Record<string, unknown>[]) =>
+      vitalsOf(sent)?.causes;
+
+    it("names the element, the image without its query and the input type", () => {
+      stubObserver(["largest-contentful-paint", "layout-shift", "event"]);
+      document.body.innerHTML = `
+        <main>
+          <section class="intro"></section>
+          <section class="promo css-1x2y3z"><img class="hero lazy extra"></section>
+        </main>
+        <div id="cookie-bar"><p>Hello <b>you</b></p></div>
+        <form id="signup"><input value="secret" type="email"></form>`;
+      const { sent } = start({ webVitals: true });
+
+      deliver.get("largest-contentful-paint")?.([
+        entry({
+          element: document.querySelector("img"),
+          url: "https://cdn.example.com/hero.webp?sig=secret#x",
+        }),
+      ]);
+      deliver.get("layout-shift")?.([
+        entry({
+          value: 0.2,
+          hadRecentInput: false,
+          // A source removed from the page has no node; a text node is named by its element.
+          sources: [
+            { node: null },
+            { node: document.querySelector("p")?.firstChild },
+          ],
+        }),
+      ]);
+      deliver.get("event")?.([
+        entry({
+          name: "keydown",
+          interactionId: 1,
+          duration: 300,
+          target: document.querySelector("input"),
+        }),
+      ]);
+      hide();
+
+      expect(causesOf(sent)).toEqual({
+        LCP: {
+          target: "main > section.promo:nth-of-type(2) > img.hero.lazy",
+          url: "https://cdn.example.com/hero.webp",
+        },
+        CLS: { target: "div#cookie-bar > p" },
+        INP: { target: "form#signup > input", type: "keyboard" },
+      });
+      expect(JSON.stringify(vitalsOf(sent))).not.toMatch(/secret|Hello|you/);
+    });
+
+    it("prefers data-beacon-label, on the element or around it", () => {
+      stubObserver(["largest-contentful-paint", "event"]);
+      document.body.innerHTML = `
+        <div data-beacon-label="Hero"><img></div>
+        <button data-beacon-label="Apply coupon"><span>Apply</span></button>`;
+      const { sent } = start({ webVitals: true });
+
+      deliver.get("largest-contentful-paint")?.([
+        entry({
+          element: document.querySelector("img"),
+          url: "data:image/png;base64,AAAA",
+        }),
+      ]);
+      deliver.get("event")?.([
+        entry({
+          name: "pointerup",
+          interactionId: 1,
+          duration: 80,
+          target: document.querySelector("span"),
+        }),
+      ]);
+      hide();
+
+      expect(causesOf(sent)).toEqual({
+        LCP: { target: "Hero" },
+        INP: { target: "Apply coupon", type: "pointer" },
+      });
+    });
+
+    it("keeps names of elements that are gone when the page is hidden", () => {
+      stubObserver(["largest-contentful-paint", "event"]);
+      document.body.innerHTML = `<img class="hero"><button id="close"></button>`;
+      const { sent } = start({ webVitals: true });
+      const button = document.querySelector("button")!;
+
+      deliver.get("largest-contentful-paint")?.([
+        entry({ element: document.querySelector("img"), url: "" }),
+      ]);
+      const press = new Event("pointerdown", { bubbles: true });
+
+      button.dispatchEvent(press);
+      // The click handler closed the dialog, so the browser reports no target.
+      document.body.innerHTML = "";
+      deliver.get("event")?.([
+        entry({
+          name: "click",
+          startTime: press.timeStamp + 1,
+          interactionId: 1,
+          duration: 250,
+          target: null,
+        }),
+      ]);
+      hide();
+
+      expect(causesOf(sent)).toEqual({
+        LCP: { target: "html > body > img.hero" },
+        INP: { target: "button#close", type: "pointer" },
+      });
+    });
+
+    it("keeps the cause of the worst value, and starts over on a restore", () => {
+      stubObserver(["layout-shift", "event"]);
+      document.body.innerHTML = `<i id="ad"></i><i id="banner"></i><i id="chat"></i>`;
+      const { sent } = start({ webVitals: true });
+      const shift = (startTime: number, value: number, id: string) =>
+        entry({
+          startTime,
+          value,
+          hadRecentInput: false,
+          sources: [{ node: document.getElementById(id) }],
+        });
+      const press = (duration: number, id: string) =>
+        entry({
+          name: "click",
+          interactionId: 1,
+          duration,
+          target: document.getElementById(id),
+        });
+
+      // The banner moved most in the worst burst; the later, smaller burst does not count.
+      deliver.get("layout-shift")?.([
+        shift(100, 0.05, "ad"),
+        shift(300, 0.2, "banner"),
+        shift(500, 0.04, "chat"),
+        shift(9000, 0.1, "chat"),
+      ]);
+      deliver.get("event")?.([press(300, "banner"), press(120, "ad")]);
+      hide();
+      Reflect.deleteProperty(document, "visibilityState");
+      dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+      deliver.get("layout-shift")?.([shift(20_000, 0.01, "ad")]);
+      hide();
+
+      expect(
+        sent()
+          .filter((p) => p.type === "vitals")
+          .map((p) => p.causes),
+      ).toEqual([
+        {
+          CLS: { target: "i#banner" },
+          INP: { target: "i#banner", type: "pointer" },
+        },
+        { CLS: { target: "i#ad" } },
+      ]);
+    });
+
+    it("keeps names short, dropping the far end first", () => {
+      stubObserver(["largest-contentful-paint"]);
+      const long = "x".repeat(29);
+      const tag = `x-${"y".repeat(60)}`;
+
+      document.body.innerHTML = `<${tag} class="${long}"><${tag} class="${long}"><${tag} class="${long}"></${tag}></${tag}></${tag}>`;
+      const { sent } = start({ webVitals: true });
+
+      deliver.get("largest-contentful-paint")?.([
+        entry({ element: document.querySelector(`${tag} ${tag} ${tag}`) }),
+      ]);
+      hide();
+
+      const { target } = (causesOf(sent) as { LCP: { target: string } }).LCP;
+
+      expect(target).toHaveLength(200);
+      expect(target.endsWith(`> ${tag}.${long}`)).toBe(true);
+    });
+  });
 });

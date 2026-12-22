@@ -108,6 +108,32 @@ const VITAL_RANGES: Record<string, [number, number, number, number]> = {
   CLS: [0, 0.4, 0.1, 0.25],
   TTFB: [100, 2200, 800, 1800],
 };
+/** What the tracker reports behind each score; TTFB has no element. */
+const VITAL_CAUSES: Record<string, Row[]> = {
+  LCP: [
+    {
+      target: "main > section.hero > img.cover",
+      target_url: "https://example.com/images/hero.webp",
+    },
+    { target: "main > article.post > h1" },
+  ],
+  INP: [
+    { target: "Open menu", interaction_type: "pointer" },
+    { target: "form#search > input.query", interaction_type: "keyboard" },
+  ],
+  CLS: [{ target: "body > div.promo-banner" }, { target: "main > img.photo" }],
+};
+
+const JS_ERRORS: [string, string, number, number][] = [
+  [
+    "TypeError: Cannot read properties of undefined (reading 'plan')",
+    "app",
+    214,
+    17,
+  ],
+  ["ReferenceError: gtag is not defined", "legacy", 8, 3],
+  ["Error: Checkout failed: 502", "checkout", 91, 11],
+];
 
 const { db, pool } = createDb(
   env("POSTGRES_URL", "postgres://beacon:beacon@localhost:5432/beacon"),
@@ -138,9 +164,11 @@ const days = Number(args.days);
 const visitorCount = Number(args.visitors);
 const events: Record<string, unknown>[] = [];
 const vitals: Record<string, unknown>[] = [];
+const errors: Record<string, unknown>[] = [];
 const now = Date.now();
+// Every created_at goes through here: a visit that starts just before now must not run past it.
 const fmt = (ms: number) =>
-  new Date(ms).toISOString().replace("T", " ").replace("Z", "");
+  new Date(Math.min(ms, now)).toISOString().replace("T", " ").replace("Z", "");
 
 type Row = Record<string, unknown>;
 
@@ -169,7 +197,9 @@ function vitalRows(base: Row, path: string, at: number): Row[] {
 
   return Object.entries(VITAL_RANGES).map(
     ([metric, [min, max, good, poor]]) => {
-      const value = min + Math.random() ** 2 * (max - min);
+      // Slower pages for the last 5 days: mark a deploy there to see a regression.
+      const slowdown = metric === "LCP" && at > now - 5 * 86_400_000 ? 1.4 : 1;
+      const value = (min + Math.random() ** 2 * (max - min)) * slowdown;
       const rating =
         value <= good ? "good" : value <= poor ? "needs-improvement" : "poor";
 
@@ -184,12 +214,35 @@ function vitalRows(base: Row, path: string, at: number): Row[] {
         device_type: base.device_type,
         browser: base.browser,
         country: base.country,
+        ...pick(VITAL_CAUSES[metric] ?? [{}]),
       };
     },
   );
 }
 
-/** Pageviews plus the occasional custom, download and outbound event for one page. */
+function errorRow(base: Row, path: string, at: number): Row {
+  const [message, file, line, column] = pick(JS_ERRORS);
+  const source = `https://${site!.domain}/assets/${file}.js`;
+
+  return {
+    website_id: base.website_id,
+    page_load_id: crypto.randomUUID(),
+    created_at: fmt(at),
+    url_path: path,
+    message,
+    source,
+    line,
+    column,
+    stack: `${message}\n    at ${source}:${line}:${column}`,
+    browser: base.browser,
+    browser_version: base.browser_version,
+    os: base.os,
+    device_type: base.device_type,
+    country: base.country,
+  };
+}
+
+/** Pageviews with their time and scroll depth, plus the occasional other event for one page. */
 function pageRows(
   base: Row,
   path: string,
@@ -224,9 +277,38 @@ function pageRows(
       url_path: path,
     });
 
+  // The tracker reports as the page is hidden; a few browsers never get to.
+  if (Math.random() < 0.95) {
+    out.push({
+      ...base,
+      created_at: fmt(at),
+      event_type: EventType.Engagement,
+      url_path: path,
+      engaged_ms: Math.round(2_000 + Math.random() ** 2 * 110_000),
+      scroll_depth: Math.round(20 + Math.random() * 80),
+      engaged_views: 1,
+    });
+  }
+
+  if (path === "/about" && Math.random() < 0.3) {
+    extra(12_000, EventType.FormSubmit, "form_submit", {
+      form: pick(["contact", "newsletter"]),
+    });
+  }
+
   if (path === "/pricing" && Math.random() < 0.3) {
     extra(5_000, EventType.Custom, "signup_clicked", {
       plan: pick(["free", "pro", "team"]),
+    });
+  }
+
+  if (path === "/pricing" && Math.random() < 0.08) {
+    extra(15_000, EventType.Custom, "purchase", {
+      revenue: String(pick([19, 49.9, 199])),
+      currency: weighted([
+        ["EUR", 7],
+        ["USD", 3],
+      ]),
     });
   }
 
@@ -267,6 +349,20 @@ function visitRows(profile: Row, user?: string, daysAgo?: number): void {
     });
   }
 
+  // Some visits start on a dead link.
+  if (Math.random() < 0.04) {
+    const path = pick(["/old-pricing", "/blog/removed-post", "/wp-login.php"]);
+
+    events.push(...pageRows(base, path, at, referrer), {
+      ...base,
+      created_at: fmt(at),
+      event_type: EventType.NotFound,
+      event_name: "not_found",
+      url_path: path,
+    });
+    at += 5_000;
+  }
+
   for (let p = 0; p < pageviews; p++) {
     if (p > 0) {
       path = weighted(
@@ -293,6 +389,10 @@ function visitRows(profile: Row, user?: string, daysAgo?: number): void {
         event_props: {},
         url_path: path,
       });
+    }
+
+    if (Math.random() < 0.04) {
+      errors.push(errorRow(base, path, at));
     }
 
     at += 20_000 + Math.random() * 120_000;
@@ -361,6 +461,7 @@ try {
   for (const [table, rows] of [
     ["analytics.events", events],
     ["analytics.web_vitals", vitals],
+    ["analytics.js_errors", errors],
   ] as const) {
     for (let i = 0; i < rows.length; i += 10_000) {
       await ch.insert({
@@ -375,5 +476,5 @@ try {
 }
 
 console.log(
-  `Seeded ${events.length} events and ${vitals.length} web vitals for website ${site.id}`,
+  `Seeded ${events.length} events, ${vitals.length} web vitals and ${errors.length} JavaScript errors for website ${site.id}`,
 );

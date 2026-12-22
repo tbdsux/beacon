@@ -258,4 +258,38 @@ describe.skipIf(!testUrl)("retention in ClickHouse", () => {
       }),
     ).toEqual({ cohorts: [], listedFrom: null, identified: true });
   });
+
+  it("counts 404 pages and form submits as activity, but not engagement reports", async () => {
+    const own = testSite();
+    const back = (visit: string, event_type: EventType) => [
+      { visit, at: "2026-11-17T10:00:00Z", distinct_id: visit },
+      {
+        visit: `${visit}2`,
+        at: "2026-11-24T10:00:00Z",
+        distinct_id: visit,
+        event_type,
+      },
+    ];
+
+    try {
+      await own.insert([
+        ...back("lost", EventType.NotFound),
+        ...back("form", EventType.FormSubmit),
+        ...back("idle", EventType.Engagement),
+      ]);
+
+      const { cohorts } = await getRetention(own.ch, {
+        websiteId: own.websiteId,
+        from: new Date("2026-11-16T00:00:00Z"),
+        to: new Date("2026-11-23T00:00:00Z"),
+        timeZone: "UTC",
+        period: "week",
+        now: new Date("2026-11-25T00:00:00Z"),
+      });
+
+      expect(cohorts).toMatchObject([{ users: 3, returned: [2] }]);
+    } finally {
+      await own.close();
+    }
+  });
 });

@@ -21,6 +21,7 @@ const SECTIONS = [
   { to: "/settings/general/tracking", label: "Tracking" },
   { to: "/settings/general/privacy", label: "Privacy & retention" },
   { to: "/settings/general/email", label: "Email" },
+  { to: "/settings/general/google", label: "Google" },
 ] as const;
 
 function SettingsLayout() {
@@ -28,7 +29,7 @@ function SettingsLayout() {
     <>
       <PageHeader
         title="Settings"
-        description="Instance-wide tracking, privacy, retention and email."
+        description="Instance-wide tracking, privacy, retention, email and Google."
       />
       <div className="grid gap-6 md:grid-cols-[180px_minmax(0,1fr)] md:gap-10 xl:grid-cols-[minmax(220px,1fr)_minmax(0,4fr)] xl:gap-16">
         <nav

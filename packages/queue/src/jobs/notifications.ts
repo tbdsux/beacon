@@ -5,6 +5,8 @@ export const notificationJobs = {
   "dispatch-digests": z.object({}),
   "send-digest-email": z.object({ alertRuleId: z.uuid() }),
   "check-traffic-anomalies": z.object({}),
+  /** Compares Web Vitals around recent deploys for each vitals_regression rule. */
+  "check-vitals-regressions": z.object({}),
   /** Delivers one alert through the rule's channel (email or webhook). */
   "deliver-alert": z.object({
     alertRuleId: z.uuid(),

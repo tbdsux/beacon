@@ -56,3 +56,19 @@ export const emailSettingsInputSchema = z
   });
 
 export type EmailSettingsInput = z.input<typeof emailSettingsInputSchema>;
+
+export const googleSettingsInputSchema = z.object({
+  /** Empty turns Google off. */
+  googleClientId: z
+    .string()
+    .trim()
+    .max(300)
+    .regex(
+      /^([\w.-]+\.apps\.googleusercontent\.com)?$/,
+      "Enter a client ID ending in .apps.googleusercontent.com",
+    ),
+  /** Empty keeps the saved secret. */
+  googleClientSecret: z.string().trim().max(500),
+});
+
+export type GoogleSettingsInput = z.input<typeof googleSettingsInputSchema>;

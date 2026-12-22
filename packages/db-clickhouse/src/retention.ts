@@ -1,6 +1,12 @@
 import { EventType } from "@beacon/shared";
 import type { ClickHouseClient } from "@clickhouse/client";
-import { rows, SPILL, where, type RangeQuery } from "./analytics";
+import {
+  NOT_ENGAGEMENT,
+  rows,
+  SPILL,
+  where,
+  type RangeQuery,
+} from "./analytics";
 
 export type RetentionPeriod = "day" | "week" | "month";
 
@@ -26,6 +32,8 @@ const ACTIVITY = [
   EventType.Identify,
   EventType.OutboundClick,
   EventType.FileDownload,
+  EventType.NotFound,
+  EventType.FormSubmit,
 ].join(", ");
 
 /** The start of the period `n` after the one starting on `date` (`YYYY-MM-DD`). */
@@ -165,7 +173,7 @@ function cohortCells(
   const picked = w.filter
     ? ` AND first_visit IN (
          SELECT visit_id FROM analytics.events WHERE ${w.range}
-         GROUP BY visit_id HAVING countIf(distinct_id != '') > 0 AND countIf(${w.filter}) > 0)`
+         GROUP BY visit_id HAVING countIf(distinct_id != '') > 0 AND countIf(${NOT_ENGAGEMENT} AND ${w.filter}) > 0)`
     : "";
 
   return rows<{ start: string; later: number; users: number }>(

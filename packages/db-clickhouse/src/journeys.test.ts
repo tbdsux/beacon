@@ -172,6 +172,29 @@ describe.skipIf(!testUrl)("journeys in ClickHouse", () => {
     });
   });
 
+  it("follows a visit across a local midnight inside a UTC hour", async () => {
+    await site.insert([
+      { visit: "midnight", at: "2026-07-01T18:20:00Z", url_path: "/start" },
+      { visit: "midnight", at: "2026-07-01T18:40:00Z", url_path: "/docs" },
+      { visit: "before", at: "2026-07-01T18:10:00Z", url_path: "/docs" },
+    ]);
+
+    // A day in Kolkata starts at 18:30 UTC.
+    const journey = await getPageJourney(site.ch, {
+      websiteId: site.websiteId,
+      from: new Date("2026-07-01T18:30:00Z"),
+      to: new Date("2026-07-02T18:30:00Z"),
+      page: "/docs",
+      limit: 10,
+    });
+
+    expect(journey).toMatchObject({
+      visits: 1,
+      entered: 0,
+      before: [{ path: "/start", visits: 1 }],
+    });
+  });
+
   it("lists the pages of the visits that filters pick, matching ones first", async () => {
     const pagesOf = (filters?: Filters, limit = 10) =>
       getJourneyPages(site.ch, {

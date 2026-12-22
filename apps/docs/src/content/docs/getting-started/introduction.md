@@ -13,15 +13,21 @@ databases you run yourself.
   breakdowns by page, referrer, UTM tag, location, browser, OS and device, and filters on any of
   them. See [Overview](/dashboard/overview/).
 - **Events and funnels:** custom events with properties, and funnels across pages and events.
+- **Goals and revenue:** conversion rates for the events and pages that matter, by page and source,
+  and revenue per currency, channel, campaign and page.
 - **Journeys and retention:** the pages people view before and after each page, and how many of your
   signed-in users come back.
 - **Live view:** the event stream as it arrives, and who is on the site right now.
-- **Web Vitals:** LCP, INP, CLS and TTFB from real visitors, per page.
+- **Web Vitals:** LCP, INP, CLS and TTFB from real visitors, per page, before and after each
+  deploy, with the elements behind slow scores.
+- **Errors:** uncaught JavaScript errors, with the pages and browsers they happen in.
 - **Annotations:** markers on the chart for deploys and launches, from the dashboard or from CI.
-- **Alerts and digests:** scheduled summaries, traffic spikes and downtime, by email or webhook.
-- **Sharing:** public read-only dashboards and a pageview badge.
+- **Alerts and digests:** scheduled summaries, and alerts on traffic spikes, downtime or any metric,
+  by email or webhook.
+- **Sharing:** public read-only dashboards, also embedded in your own pages, and a pageview badge.
 - **Exports:** raw events as CSV or NDJSON.
-- **Teams:** users with roles, per-website access, API keys, passkeys and two-factor sign-in.
+- **Teams:** users with roles, invite links, per-website access, API keys, passkeys and two-factor
+  sign-in.
 
 ## How it fits together
 

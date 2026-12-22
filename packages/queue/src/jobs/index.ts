@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { exportJobs } from "./exports";
+import { importJobs } from "./imports";
 import { maintenanceJobs } from "./maintenance";
 import { notificationJobs } from "./notifications";
 
@@ -7,6 +8,7 @@ export const JOB_SCHEMAS = {
   maintenance: maintenanceJobs,
   exports: exportJobs,
   notifications: notificationJobs,
+  imports: importJobs,
 };
 
 export type QueueName = keyof typeof JOB_SCHEMAS;

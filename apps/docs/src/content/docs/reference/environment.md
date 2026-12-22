@@ -11,17 +11,17 @@ Use URL-safe random secrets, for example `openssl rand -hex 24`.
 
 ## Required
 
-| Variable              | Used by                   | Notes                                                                                        |
-| :-------------------- | :------------------------ | :------------------------------------------------------------------------------------------- |
-| `APP_URL`             | dashboard, worker         | The public URL of your Beacon instance, used in snippets, emails, links and passkeys.        |
-| `POSTGRES_PASSWORD`   | compose                   | Password for the bundled Postgres.                                                           |
-| `CLICKHOUSE_PASSWORD` | dashboard, worker, ingest | Password for the bundled ClickHouse.                                                         |
-| `REDIS_PASSWORD`      | compose                   | Password for the bundled Redis.                                                              |
-| `AUTH_SECRET`         | dashboard, worker         | At least 16 characters. Encrypts two-factor and SMTP secrets. Both apps need the same value. |
-| `INGEST_SECRET`       | ingest                    | At least 16 characters. Root of the rotating visitor salts.                                  |
+| Variable              | Used by                   | Notes                                                                                                          |
+| :-------------------- | :------------------------ | :------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`             | dashboard, worker         | The public URL of your Beacon instance, used in snippets, emails, links, passkeys and the Google redirect URI. |
+| `POSTGRES_PASSWORD`   | compose                   | Password for the bundled Postgres.                                                                             |
+| `CLICKHOUSE_PASSWORD` | dashboard, worker, ingest | Password for the bundled ClickHouse.                                                                           |
+| `REDIS_PASSWORD`      | compose                   | Password for the bundled Redis.                                                                                |
+| `AUTH_SECRET`         | dashboard, worker         | At least 16 characters. Encrypts two-factor, SMTP and Google secrets. Both apps need the same value.           |
+| `INGEST_SECRET`       | ingest                    | At least 16 characters. Root of the rotating visitor salts.                                                    |
 
 Don't change `AUTH_SECRET` or `INGEST_SECRET` once Beacon is running: a new `AUTH_SECRET` makes
-stored two-factor and SMTP secrets unreadable, and a new `INGEST_SECRET` counts every visitor as
+stored two-factor, SMTP and Google secrets unreadable, and a new `INGEST_SECRET` counts every visitor as
 new. A new hostname in `APP_URL` stops every passkey from working.
 
 ## Ports and routing
@@ -34,12 +34,12 @@ new. A new hostname in `APP_URL` stops every passkey from working.
 
 ## Dashboard
 
-| Variable              | Default              | Notes                                                         |
-| :-------------------- | :------------------- | :------------------------------------------------------------ |
-| `COOKIE_SECURE`       | `true`               | Set `false` only for plain HTTP with no TLS in front.         |
-| `TRUST_PROXY`         | `false`              | Trust `X-Forwarded-For` and `X-Real-IP` from the proxy.       |
-| `INGEST_INTERNAL_URL` | `http://ingest:8080` | Where the [System](/admin/system/) page reads ingest metrics. |
-| `EXPORTS_DIR`         | system temp dir      | Shared with the worker for CSV/JSON exports.                  |
+| Variable              | Default              | Notes                                                             |
+| :-------------------- | :------------------- | :---------------------------------------------------------------- |
+| `COOKIE_SECURE`       | `true`               | Set `false` only for plain HTTP with no TLS in front.             |
+| `TRUST_PROXY`         | `false`              | Trust `X-Forwarded-For` and `X-Real-IP` from the proxy.           |
+| `INGEST_INTERNAL_URL` | `http://ingest:8080` | Where the [System](/admin/system/) page reads ingest metrics.     |
+| `EXPORTS_DIR`         | system temp dir      | Shared with the worker for CSV/JSON exports and uploaded imports. |
 
 ## Worker
 
@@ -48,10 +48,11 @@ Cron schedules run in UTC. Changes take effect on the next restart.
 | Variable               | Default        | What it schedules                                   |
 | :--------------------- | :------------- | :-------------------------------------------------- |
 | `WORKER_CONCURRENCY`   | `5`            | Jobs run at once.                                   |
-| `SESSION_CLEANUP_CRON` | `0 */6 * * *`  | Deleting expired sessions and old exports.          |
+| `SESSION_CLEANUP_CRON` | `0 */6 * * *`  | Deleting expired sessions, invites and old exports. |
 | `RETENTION_CRON`       | `0 3 * * *`    | Deleting events older than the retention setting.   |
 | `DIGEST_CRON`          | `0 8 * * *`    | Sending the email and webhook digests that are due. |
-| `ANOMALY_CRON`         | `*/15 * * * *` | Checking spike and downtime alerts.                 |
+| `ANOMALY_CRON`         | `*/15 * * * *` | Checking every alert except digests.                |
+| `SEARCH_CONSOLE_CRON`  | `0 5 * * *`    | Reading new days from Google Search Console.        |
 
 ## Ingest
 

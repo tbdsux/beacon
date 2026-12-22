@@ -21,5 +21,6 @@ What to look for:
 - **Buffered** near its limit means the queue is full, and new events get `503`. Raise
   `QUEUE_CAPACITY` or lower `FLUSH_INTERVAL_MS`.
 - **Failed** jobs are retried 5 times with backoff. Ones that keep failing usually mean SMTP or a
-  webhook is misconfigured.
+  webhook is misconfigured. A failed [import](/dashboard/imports/) isn't listed here: the website's
+  **Settings** tab says why it failed and has the **Retry** button.
 - The Redis eviction policy should be `noeviction`, so queued jobs are never dropped.

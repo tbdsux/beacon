@@ -26,9 +26,16 @@ export function formatDuration(seconds: number): string {
     : `${Math.floor(m / 60)}h ${m % 60}m`;
 }
 
+/** `currency` must look like an ISO 4217 code; one Intl has no symbol for shows as the code. */
+export function formatMoney(amount: number, currency: string): string {
+  return new Intl.NumberFormat("en", { style: "currency", currency }).format(
+    amount,
+  );
+}
+
 /** Relative change, or null when there is no baseline. */
 export function delta(current: number, previous: number): number | null {
-  return previous === 0 ? null : (current - previous) / previous;
+  return previous === 0 ? null : (current - previous) / Math.abs(previous);
 }
 
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
@@ -43,4 +50,12 @@ export function countryLabel(code: string): string {
   );
 
   return `${flag} ${regionNames.of(code) ?? code}`;
+}
+
+/** A calendar day (`YYYY-MM-DD`), read as is: it belongs to no timezone. */
+export function formatDay(day: string): string {
+  return new Date(day).toLocaleDateString("en", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
 }

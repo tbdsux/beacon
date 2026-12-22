@@ -1,6 +1,12 @@
 import { EventType } from "@beacon/shared";
 import type { ClickHouseClient } from "@clickhouse/client";
-import { rows, SPILL, where, type RangeQuery } from "./analytics";
+import {
+  NOT_ENGAGEMENT,
+  rows,
+  SPILL,
+  where,
+  type RangeQuery,
+} from "./analytics";
 
 /** Pageviews read per visit, so one runaway visit cannot hold unbounded memory. */
 export const MAX_PATH_PAGES = 100;
@@ -13,15 +19,15 @@ const ORDER = "(created_at, url_path)";
 /** A visit's pages in order; reloads and repeats of one page in a row count once. */
 const PATH = `arrayCompact(tupleElement(groupArraySortedIf(${MAX_PATH_PAGES})(${ORDER}, ${PAGEVIEW}), 2))`;
 
-/** Like getOverview: filters pick the visits with a matching event, and their whole path counts. */
+/** Like getOverview: range and filters pick the visits with a matching event, and their whole path counts. */
 function visits(q: RangeQuery) {
   const w = where(q);
 
   return {
     params: w.params,
     // Only a filter can match other events, so without one just the pageviews are read.
-    from: `FROM analytics.events WHERE ${w.range}${w.filter ? "" : ` AND ${PAGEVIEW}`} GROUP BY visit_id`,
-    matched: w.filter ? ` AND countIf(${w.filter}) > 0` : "",
+    from: `FROM analytics.events WHERE ${w.visits}${w.filter ? "" : ` AND ${PAGEVIEW}`} GROUP BY visit_id`,
+    matched: ` AND countIf(${NOT_ENGAGEMENT} AND ${w.sql}) > 0`,
   };
 }
 
@@ -38,7 +44,7 @@ export async function getJourneyPages(
     ch,
     `SELECT url_path AS path
      FROM analytics.events
-     WHERE ${w.range} AND ${PAGEVIEW}${w.filter ? ` AND visit_id IN (SELECT visit_id FROM analytics.events WHERE ${w.sql})` : ""}
+     WHERE ${w.range} AND ${PAGEVIEW}${w.filter ? ` AND visit_id IN (SELECT visit_id FROM analytics.events WHERE ${w.sql} AND ${NOT_ENGAGEMENT})` : ""}
      GROUP BY path
      ORDER BY ${w.filter ? `countIf(${w.filter}) > 0 DESC, ` : ""}uniq(visit_id) DESC, path LIMIT {limit:UInt32} ${SPILL}`,
     { ...w.params, limit: q.limit },

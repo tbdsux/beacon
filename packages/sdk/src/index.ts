@@ -56,3 +56,7 @@ export function identify(id: string, traits?: BeaconProps): void {
 export function page(url?: string): void {
   call("page", [url]);
 }
+
+export function notFound(): void {
+  call("notFound", []);
+}

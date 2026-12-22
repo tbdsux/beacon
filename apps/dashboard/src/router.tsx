@@ -30,7 +30,8 @@ export function getRouter() {
     defaultNotFoundComponent: () => (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-2">
         <h1 className="text-xl font-semibold">Page not found</h1>
-        <Link to="/" className="text-brand text-sm underline">
+        {/* A document load, so that leaving an embedded share page meets the target's frame policy. */}
+        <Link to="/" reloadDocument className="text-brand text-sm underline">
           Back to dashboard
         </Link>
       </main>
@@ -39,7 +40,7 @@ export function getRouter() {
       <main className="flex min-h-dvh flex-col items-center justify-center gap-2 p-4 text-center">
         <h1 className="text-xl font-semibold">Something went wrong</h1>
         <p className="text-muted-foreground text-sm">{errorMessage(error)}</p>
-        <Link to="/" className="text-brand text-sm underline">
+        <Link to="/" reloadDocument className="text-brand text-sm underline">
           Back to dashboard
         </Link>
       </main>
