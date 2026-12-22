@@ -79,6 +79,25 @@ describe("engagement rows", () => {
   });
 });
 
+describe("event filter on a share link", () => {
+  it("cannot single out 404s or form submits, whatever the operator", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    for (const op of ["is", "isNot", "contains", "notContains"] as const) {
+      const filters = { event: { op, values: ["form_submit"] } };
+
+      await getOverview(ch, { ...range, filters, shared: true });
+      await getOverview(ch, { ...range, filters });
+    }
+
+    const custom = "if(event_type IN (7, 8), '', event_name)";
+
+    expect(calls.map(({ query }) => query.includes(custom))).toEqual(
+      ["is", "isNot", "contains", "notContains"].flatMap(() => [true, false]),
+    );
+  });
+});
+
 describe("getJsErrors", () => {
   it("filters each row on its own, since rows carry no visit", async () => {
     const { ch, calls } = fakeClickhouse();

@@ -21,7 +21,7 @@ export const metrics = optionalAuthProcedure
     }
 
     return getMetric(context.clickhouse, {
-      ...toRange(input),
+      ...toRange(input, shared),
       type: input.type,
       limit: input.limit,
     });

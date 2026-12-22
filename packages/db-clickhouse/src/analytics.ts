@@ -13,6 +13,8 @@ export interface RangeQuery {
   from: Date;
   to: Date;
   filters?: Filters;
+  /** A share link asks: an event filter must not single out 404s and form submits, which it hides. */
+  shared?: boolean;
 }
 
 export type Params = Record<string, unknown>;
@@ -84,6 +86,8 @@ export const FILTER_COLUMNS: Record<FilterKey, string> = {
   event: "event_name",
 };
 
+const SHARED_EVENT = `if(event_type IN (${EventType.NotFound}, ${EventType.FormSubmit}), '', event_name)`;
+
 const POSITIVE = { isNot: "is", notContains: "contains" } as const;
 
 export function condition(
@@ -130,7 +134,10 @@ export function where(q: RangeQuery): {
       column = `event_props[{fk${i}:String}]`;
       params[`fk${i}`] = key.slice(PROP_FILTER_PREFIX.length);
     } else if (Object.hasOwn(FILTER_COLUMNS, key)) {
-      column = FILTER_COLUMNS[key as FilterKey];
+      column =
+        q.shared && key === "event"
+          ? SHARED_EVENT
+          : FILTER_COLUMNS[key as FilterKey];
     } else {
       continue;
     }
