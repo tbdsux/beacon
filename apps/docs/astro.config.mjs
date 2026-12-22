@@ -51,6 +51,7 @@ export default defineConfig({
             "dashboard/funnels",
             "dashboard/live",
             "dashboard/web-vitals",
+            "dashboard/errors",
             "dashboard/website-settings",
             "dashboard/sharing",
             "dashboard/exports",

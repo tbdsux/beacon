@@ -1,5 +1,7 @@
 import { deployImpact } from "./deploy-impact";
+import { engagement } from "./engagement";
 import { events } from "./events";
+import { jsErrors } from "./js-errors";
 import { liveStream } from "./live-stream";
 import { metrics } from "./metrics";
 import { overview } from "./overview";
@@ -18,4 +20,6 @@ export const analyticsRouter = {
   webVitals,
   vitalCauses,
   deployImpact,
+  engagement,
+  jsErrors,
 };

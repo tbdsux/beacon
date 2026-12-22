@@ -36,7 +36,8 @@ func (h *Hasher) VisitorID(mode Mode, websiteID, ip, userAgent string, now time.
 	return sum(h.salt("visitor", period), websiteID, ip, userAgent)
 }
 
-// VisitID groups a visitor's events into hourly UTC buckets.
+// VisitID groups a visitor's events into hourly UTC buckets. The dashboard's queries rely on that to find
+// all events of a visit (`visits` in packages/db-clickhouse/src/analytics.ts).
 func (h *Hasher) VisitID(visitorID string, now time.Time) string {
 	now = now.UTC()
 

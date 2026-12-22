@@ -8,9 +8,12 @@ import { toRange } from "./_range";
 export const overview = optionalAuthProcedure
   .input(rangeInputSchema)
   .handler(async ({ input, context }) => {
-    await requireAnalyticsAccess(context, input.websiteId, input.filters);
-
-    const range = toRange(input);
+    const { shared } = await requireAnalyticsAccess(
+      context,
+      input.websiteId,
+      input.filters,
+    );
+    const range = toRange(input, shared);
     const span = range.to.getTime() - range.from.getTime();
     const [current, previous] = await Promise.all([
       getOverview(context.clickhouse, range),

@@ -1,5 +1,5 @@
 {
-  "id": "93a832fd-2555-4952-bb09-b3530da482eb",
+  "id": "bb1e611d-d11b-419d-ba1f-14beac401d61",
   "prevId": "7dbadf93-3b47-4483-9702-2afa88580c07",
   "version": "7",
   "dialect": "postgresql",
@@ -1100,8 +1100,36 @@
           "notNull": true,
           "default": false
         },
+        "track_not_found": {
+          "name": "track_not_found",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "track_forms": {
+          "name": "track_forms",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "track_errors": {
+          "name": "track_errors",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "respect_dnt": {
           "name": "respect_dnt",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "exclude_datacenters": {
+          "name": "exclude_datacenters",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -1197,8 +1225,7 @@
       "values": [
         "digest",
         "spike",
-        "zero_traffic",
-        "vitals_regression"
+        "zero_traffic"
       ]
     },
     "app.member_role": {
