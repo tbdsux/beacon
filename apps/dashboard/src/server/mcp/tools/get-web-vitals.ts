@@ -16,10 +16,17 @@ export const getWebVitalsTool = defineWebsiteTool({
   name: "get_web_vitals",
   title: "Get Web Vitals",
   description:
-    "Get loading speed and responsiveness as real visitors had them: LCP, INP, CLS and TTFB at the 75th percentile, with the share of page loads rated good, needs improvement and poor, then the same per page. Can only be filtered by path, browser, device and country.",
+    "Get loading speed and responsiveness as real visitors had them: LCP, INP, CLS and TTFB at the 75th percentile, with the share of page loads rated good, needs improvement and poor, then the same per page. Can only be filtered by path, browser, device and country, with is or contains.",
   input: z.strictObject({ ...websiteInput, ...rangeInput, ...filtersInput }),
   untrusted: "The paths in pages",
   run: async (args, website, { clickhouse }) => {
+    // Vitals are stored without a visit, and negated filters drop whole visits.
+    if (args.filters?.some((f) => f.op === "isNot" || f.op === "notContains")) {
+      throw new ToolError(
+        "Web Vitals can only be filtered with is and contains. List the values to keep instead.",
+      );
+    }
+
     const { query, period } = toQuery(website, args);
     const vitals = await getWebVitals(clickhouse, query);
 

@@ -437,6 +437,24 @@ describe("the MCP endpoint", () => {
 
       await expect(compare()).resolves.toBeNull();
     });
+
+    it("refuses the filters that Web Vitals would ignore", async () => {
+      const vitals = (op: string) =>
+        callTool("get_web_vitals", {
+          websiteId: MINE,
+          filters: [{ field: "country", op, values: ["US"] }],
+        });
+
+      for (const op of ["isNot", "notContains"]) {
+        const refused = await vitals(op);
+
+        expect(refused.isError).toBe(true);
+        expect(refused.content[0]?.text).toMatch(/only be filtered with is/);
+      }
+
+      expect(getWebVitals).not.toHaveBeenCalled();
+      expect((await vitals("is")).isError).toBeUndefined();
+    });
   });
 
   describe("rate limiting", () => {
