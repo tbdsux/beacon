@@ -126,6 +126,69 @@ describe("GA4", () => {
     );
   });
 
+  it("leaves out the site's own pages as referrers, and nobody else's", async () => {
+    const real = api();
+    // The report filter at work, which the fake server doesn't know.
+    const sent = {
+      runGa4Report: async (
+        id: string,
+        body: Parameters<typeof real.runGa4Report>[1],
+      ) => {
+        if (body.dimensions[1]?.name !== "pageReferrer") {
+          return real.runGa4Report(id, { ...body, limit: 0 });
+        }
+
+        const { value } = (
+          body.dimensionFilter as {
+            notExpression: { filter: { stringFilter: { value: string } } };
+          }
+        ).notExpression.filter.stringFilter;
+
+        expect(body.dimensions[2]?.name).toBe("hostName");
+
+        const rows = [
+          ["https://box.com/", "box.com"],
+          ["https://www.box.com/files", "box.com"],
+          ["http://box.com?a=1", "box.com"],
+          ["https://app.box.com/files", "app.box.com"],
+          ["https://app.box.com/files", "box.com"],
+          ["https://dropbox.com/", "box.com"],
+          ["https://google.com/url?url=https://box.com/", "box.com"],
+          ["https://boxxcom.example/", "box.com"],
+        ]
+          .filter(([referrer]) => !new RegExp(value, "i").test(referrer!))
+          .map((values) => ({
+            dimensionValues: ["20260101", ...values].map((v) => ({ value: v })),
+            metricValues: [{ value: "1" }, { value: "2" }],
+          }));
+
+        return {
+          rows,
+          rowCount: rows.length,
+          metadata: {
+            dataLossFromOtherRow: false,
+            subjectToThresholding: false,
+          },
+        };
+      },
+    };
+    const read = await readAll(
+      ga4Reader(sent, {
+        propertyId: FAKE_PROPERTY.replace("properties/", ""),
+        startDate: yesterday,
+        endDate: yesterday,
+        domain: "box.com",
+      }),
+    );
+
+    expect(read.of("referrers").map((r) => r.value)).toEqual([
+      "app.box.com",
+      "dropbox.com",
+      "google.com",
+      "boxxcom.example",
+    ]);
+  });
+
   it("goes on without a report Google refuses, but not without the totals", async () => {
     const real = api();
     const refusing = (field: string) => ({

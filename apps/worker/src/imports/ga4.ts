@@ -75,21 +75,28 @@ function reports(domain: string): Report[] {
     ),
     {
       label: "referrers",
-      dimensions: ["pageReferrer"],
+      dimensions: ["pageReferrer", "hostName"],
       count: "screenPageViews",
-      // Most referrers are the site's own pages; leave them at Google.
+      // Most referrers are the site's own pages; leave them at Google. Only the host counts:
+      // "box.com" is also in "dropbox.com" and in the query of a redirect.
       filter: {
         notExpression: {
           filter: {
             fieldName: "pageReferrer",
-            stringFilter: { matchType: "CONTAINS", value: own },
+            stringFilter: {
+              matchType: "PARTIAL_REGEXP",
+              value: `^https?://(www\\.)?${own.replaceAll(".", "\\.")}([:/?#]|$)`,
+            },
           },
         },
       },
-      values: ([referrer = ""]) => {
+      values: ([referrer = "", hostName = ""]) => {
         const parts = referrerParts(referrer);
 
-        return parts && parts.host !== own
+        // Like ingest: a move within one of the site's other hosts is no referral either.
+        return parts &&
+          parts.host !== own &&
+          parts.host !== hostName.toLowerCase().replace(/^www\./, "")
           ? [
               ["referrers", parts.host],
               ["referrerUrls", parts.url],
