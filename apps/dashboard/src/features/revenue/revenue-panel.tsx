@@ -37,6 +37,8 @@ const CARDS: [RevenueTab, ...RevenueTab[]][] = [
 export function RevenuePanel() {
   const { queryInput, previousRange, search } = useAnalyticsFilters();
   const [picked, setPicked] = useState<string | null>(null);
+  // Held here because the cards unmount while a new range or filter loads.
+  const [active, setActive] = useState(() => CARDS.map((tabs) => tabs[0].type));
   const { data, error } = useQuery(
     orpc.revenue.totals.queryOptions({ input: queryInput }),
   );
@@ -120,8 +122,14 @@ export function RevenuePanel() {
         </Tabs>
       )}
       <div className="grid gap-6 @4xl:grid-cols-2 @[110rem]:grid-cols-3">
-        {CARDS.map((tabs) => (
-          <RevenueCard key={tabs[0].type} tabs={tabs} currency={currency} />
+        {CARDS.map((tabs, i) => (
+          <RevenueCard
+            key={tabs[0].type}
+            tabs={tabs}
+            tab={tabs.find((t) => t.type === active[i]) ?? tabs[0]}
+            onTabChange={(type) => setActive((prev) => prev.with(i, type))}
+            currency={currency}
+          />
         ))}
       </div>
     </div>
@@ -130,13 +138,15 @@ export function RevenuePanel() {
 
 function RevenueCard({
   tabs,
+  tab,
+  onTabChange,
   currency,
 }: {
-  tabs: [RevenueTab, ...RevenueTab[]];
+  tabs: RevenueTab[];
+  tab: RevenueTab;
+  onTabChange: (type: RevenueMetricType) => void;
   currency: string;
 }) {
-  const [active, setActive] = useState(tabs[0].type);
-  const tab = tabs.find((t) => t.type === active) ?? tabs[0];
   const { queryInput } = useAnalyticsFilters();
   const { data, isPending, error } = useQuery(
     orpc.revenue.breakdown.queryOptions({
@@ -148,7 +158,7 @@ function RevenueCard({
     <BreakdownRows
       tabs={tabs}
       tab={tab}
-      onTabChange={setActive}
+      onTabChange={onTabChange}
       rows={data}
       isPending={isPending}
       error={error}
