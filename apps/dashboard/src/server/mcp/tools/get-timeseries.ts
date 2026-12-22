@@ -1,7 +1,7 @@
 import { getTimeseries } from "@beacon/db-clickhouse";
 import { z } from "zod";
 import { granularityFor } from "../../routers/analytics/_range";
-import { filtersInput, rangeInput, toQuery } from "../inputs";
+import { filtersInput, localTime, rangeInput, toQuery } from "../inputs";
 import { defineWebsiteTool, ToolError, websiteInput } from "../tool";
 
 const MAX_HOURLY_DAYS = 14;
@@ -10,7 +10,7 @@ export const getTimeseriesTool = defineWebsiteTool({
   name: "get_timeseries",
   title: "Get timeseries",
   description:
-    "Get pageviews and unique visitors over time, to find when a change began. Each point's t is when its hour, day or month starts on the website's clock. Hours and days without traffic are included as zeros. Visitors are unique within a point, so don't add them up: use get_overview for a total.",
+    "Get pageviews and unique visitors over time, to find when a change began. Each point's t is when its hour, day or month starts on the website's clock. Points without traffic are included as zeros, and points still to come are left out. When period.complete is false, the last point is still filling up. Visitors are unique within a point, so don't add them up: use get_overview for a total.",
   input: z.strictObject({
     ...websiteInput,
     ...rangeInput,
@@ -23,7 +23,8 @@ export const getTimeseriesTool = defineWebsiteTool({
     ...filtersInput,
   }),
   run: async (args, website, { clickhouse }) => {
-    const { query, period } = toQuery(website, args);
+    const now = Date.now();
+    const { query, period, timeZone } = toQuery(website, args, now);
     const granularity = args.granularity ?? granularityFor(query);
     const days = (query.to.getTime() - query.from.getTime()) / 86_400_000;
 
@@ -34,14 +35,18 @@ export const getTimeseriesTool = defineWebsiteTool({
       );
     }
 
+    const points = await getTimeseries(clickhouse, {
+      ...query,
+      timeZone,
+      granularity,
+    });
+    const clock = localTime(now, timeZone).slice(0, 19);
+
     return {
       period,
       granularity,
-      points: await getTimeseries(clickhouse, {
-        ...query,
-        timeZone: website.timezone,
-        granularity,
-      }),
+      // The query fills the whole period, and zeros for hours to come would look like an outage.
+      points: points.filter((p) => p.t <= clock),
     };
   },
 });

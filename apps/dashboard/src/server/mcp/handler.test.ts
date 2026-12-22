@@ -387,6 +387,32 @@ describe("the MCP endpoint", () => {
       await expect(breakdown("pages", "isNot")).resolves.toBeUndefined();
       await expect(breakdown("countries", "is")).resolves.toBeUndefined();
     });
+
+    it("leaves out the hours that are still to come", async () => {
+      // 10:30 in Berlin.
+      vi.useFakeTimers({
+        now: Date.UTC(2026, 11, 15, 9, 30),
+        toFake: ["Date"],
+      });
+      vi.mocked(getTimeseries).mockResolvedValue(
+        ["09", "10", "11"].map((hour) => ({
+          t: `2026-12-15T${hour}:00:00`,
+          pageviews: 0,
+          visitors: 0,
+        })),
+      );
+
+      const { structuredContent } = await callTool("get_timeseries", {
+        websiteId: MINE,
+        range: "today",
+      });
+
+      vi.useRealTimers();
+      expect(structuredContent?.points).toEqual([
+        expect.objectContaining({ t: "2026-12-15T09:00:00" }),
+        expect.objectContaining({ t: "2026-12-15T10:00:00" }),
+      ]);
+    });
   });
 
   describe("rate limiting", () => {
