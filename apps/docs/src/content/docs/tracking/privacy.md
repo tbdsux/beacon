@@ -29,6 +29,9 @@ derived from `INGEST_SECRET`.
 | Screen size and language                                  |                                      |
 | Custom event names and properties you send                |                                      |
 
+[Imports](/dashboard/imports/) add daily totals
+per page, country, query and so on. They hold no visitor IDs and are kept apart from events.
+
 `identify()` attaches your own user id to events. It's opt-in, meant for your signed-in users,
 and kept in memory only in the browser.
 
@@ -48,7 +51,8 @@ All of these are set per website on its [Settings tab](/dashboard/website-settin
 
 Raw events can be deleted after a number of days, set in
 [Settings → Privacy & retention](/admin/instance-settings/#privacy--retention). The worker
-enforces it every night. Deleting a website deletes its analytics too.
+enforces it every night, for imported days too. Deleting a website deletes its
+analytics too.
 
 ## Excluding your own visits
 

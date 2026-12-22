@@ -36,11 +36,20 @@ const KPIS: {
   { key: "avgDuration", label: "Visit duration", format: formatDuration },
 ];
 
+/** The day the clocks go back has 25 hours. */
+const LONGEST_DAY_MS = 25 * 3_600_000;
+
 export function KpiCards() {
-  const { queryInput } = useAnalyticsFilters();
+  const { overviewInput, range } = useAnalyticsFilters();
   const { data, error } = useQuery(
-    orpc.analytics.overview.queryOptions({ input: queryInput }),
+    orpc.analytics.overview.queryOptions({ input: overviewInput }),
   );
+
+  // Imported days only have their own visitor counts, so more than one of them can only be added up.
+  const summed =
+    data?.imported?.included === true &&
+    data.imported.days !== null &&
+    Date.parse(range.to) - Date.parse(range.from) > LONGEST_DAY_MS;
 
   if (!data && error) {
     return (
@@ -70,7 +79,15 @@ export function KpiCards() {
             </div>
             {data ? (
               <div className="mt-1.5 flex flex-col items-start gap-1 @6xl:flex-row @6xl:items-center @6xl:gap-2">
-                <span className="tabular text-2xl font-semibold tracking-tight whitespace-nowrap @5xl:text-3xl">
+                <span
+                  className="tabular text-2xl font-semibold tracking-tight whitespace-nowrap @5xl:text-3xl"
+                  title={
+                    summed && kpi.key === "visitors"
+                      ? "At most this many: imported days are added up, so people who came back on another day count again."
+                      : undefined
+                  }
+                >
+                  {summed && kpi.key === "visitors" && "≤ "}
                   {kpi.format(data.current[kpi.key])}
                 </span>
                 {change !== null && Math.abs(change) >= 0.005 && (

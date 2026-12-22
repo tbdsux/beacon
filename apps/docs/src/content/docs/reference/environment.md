@@ -34,12 +34,12 @@ new. A new hostname in `APP_URL` stops every passkey from working.
 
 ## Dashboard
 
-| Variable              | Default              | Notes                                                         |
-| :-------------------- | :------------------- | :------------------------------------------------------------ |
-| `COOKIE_SECURE`       | `true`               | Set `false` only for plain HTTP with no TLS in front.         |
-| `TRUST_PROXY`         | `false`              | Trust `X-Forwarded-For` and `X-Real-IP` from the proxy.       |
-| `INGEST_INTERNAL_URL` | `http://ingest:8080` | Where the [System](/admin/system/) page reads ingest metrics. |
-| `EXPORTS_DIR`         | system temp dir      | Shared with the worker for CSV/JSON exports.                  |
+| Variable              | Default              | Notes                                                             |
+| :-------------------- | :------------------- | :---------------------------------------------------------------- |
+| `COOKIE_SECURE`       | `true`               | Set `false` only for plain HTTP with no TLS in front.             |
+| `TRUST_PROXY`         | `false`              | Trust `X-Forwarded-For` and `X-Real-IP` from the proxy.           |
+| `INGEST_INTERNAL_URL` | `http://ingest:8080` | Where the [System](/admin/system/) page reads ingest metrics.     |
+| `EXPORTS_DIR`         | system temp dir      | Shared with the worker for CSV/JSON exports and uploaded imports. |
 
 ## Worker
 

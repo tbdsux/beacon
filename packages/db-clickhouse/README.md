@@ -13,19 +13,24 @@ const clickhouse = createClickhouse({ url, username, password });
 
 All tables are in the `analytics` database.
 
-| Table          | What it holds                                                                                                                     |
-| :------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
-| `events`       | One row per event. `event_type`: 1 pageview, 2 custom event, 3 identify, 4 outbound click, 5 download.                            |
-| `web_vitals`   | LCP, INP, CLS and TTFB samples.                                                                                                   |
-| `hourly_stats` | Hourly rollup for unfiltered KPIs and timeseries. Filtered queries, and timezones with a half-hour offset, read `events` instead. |
+| Table            | What it holds                                                                                                                     |
+| :--------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| `events`         | One row per event. `event_type`: 1 pageview, 2 custom event, 3 identify, 4 outbound click, 5 download.                            |
+| `web_vitals`     | LCP, INP, CLS and TTFB samples.                                                                                                   |
+| `hourly_stats`   | Hourly rollup for unfiltered KPIs and timeseries. Filtered queries, and timezones with a half-hour offset, read `events` instead. |
+| `imported_stats` | Daily totals per breakdown value from GA4, Plausible or Umami, tagged with their import.                                          |
 
-The [ingest service](../../services/ingest/README.md) writes `events` and `web_vitals`.
+The [ingest service](../../services/ingest/README.md) writes `events` and `web_vitals`, and the
+[worker](../../apps/worker/README.md) writes `imported_stats`.
 
 ## Queries
 
 `src/analytics.ts` holds the queries: overview, timeseries, breakdowns (`getMetric`), event
 properties, live events and realtime, web vitals, website summaries and funnels. Their tests are
 in `analytics.test.ts`.
+
+`src/imported.ts` reads imported days and adds them to those results; `pickSpans` makes sure each
+day is read from one import only.
 
 ## Migrations
 

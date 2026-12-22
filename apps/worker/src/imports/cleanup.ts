@@ -1,0 +1,80 @@
+import { readdir, rm, stat } from "node:fs/promises";
+import { join } from "node:path";
+import { imports } from "@beacon/db-postgres";
+import { enqueue } from "@beacon/queue";
+import { and, eq, isNotNull, lt } from "drizzle-orm";
+import type { WorkerDeps } from "../lib/deps";
+import { uploadPath } from "./open";
+
+/** How long a failed import can still be retried with its uploaded file or API key. */
+const RETRY_MS = 7 * 24 * 3600 * 1000;
+
+export async function deleteImportData(
+  { clickhouse, env }: WorkerDeps,
+  data: { websiteId: string; importId: string },
+) {
+  await clickhouse.command({
+    query:
+      "ALTER TABLE analytics.imported_stats DELETE WHERE website_id = {websiteId:UUID} AND import_id = {importId:UUID}",
+    query_params: data,
+  });
+  await rm(uploadPath(env.EXPORTS_DIR, data.importId), { force: true });
+
+  return data;
+}
+
+/** Drops uploads and API keys that no import needs any more. */
+export async function pruneImportFiles({ db, env }: WorkerDeps) {
+  const dir = join(env.EXPORTS_DIR, "imports");
+  const files = await readdir(dir).catch(() => []);
+  const known = new Set(
+    (await db.select({ id: imports.id }).from(imports)).map((r) => r.id),
+  );
+  const old = new Date(Date.now() - RETRY_MS);
+  // An upload has no import yet while it is being written.
+  const abandoned = new Date(Date.now() - 3600 * 1000);
+  let removed = 0;
+
+  for (const name of files) {
+    const file = join(dir, name);
+    const info = await stat(file).catch(() => null);
+
+    const limit = known.has(name.replace(/\.zip$/, "")) ? old : abandoned;
+
+    if (info && info.mtime < limit) {
+      await rm(file, { force: true });
+      removed++;
+    }
+  }
+
+  await db
+    .update(imports)
+    .set({ secretEncrypted: null })
+    .where(
+      and(
+        eq(imports.status, "failed"),
+        isNotNull(imports.secretEncrypted),
+        lt(imports.finishedAt, old),
+      ),
+    );
+
+  return removed;
+}
+
+/** Enqueues the deletion of rows whose import is gone, e.g. written by a job that was still running. */
+export async function removeOrphans({ db, clickhouse, queues }: WorkerDeps) {
+  // ClickHouse first: an import created after this read can't be mistaken for an orphan.
+  const result = await clickhouse.query({
+    query:
+      "SELECT DISTINCT toString(website_id) AS websiteId, toString(import_id) AS importId FROM analytics.imported_stats",
+    format: "JSONEachRow",
+  });
+  const stored = await result.json<{ websiteId: string; importId: string }>();
+  const known = new Set(
+    (await db.select({ id: imports.id }).from(imports)).map((r) => r.id),
+  );
+
+  for (const row of stored.filter((r) => !known.has(r.importId))) {
+    await enqueue(queues, "imports", "delete-import-data", row);
+  }
+}

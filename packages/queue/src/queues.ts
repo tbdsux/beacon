@@ -33,6 +33,7 @@ export function createQueues(connection: Redis): Queues {
       connection,
       defaultJobOptions,
     }),
+    imports: new Queue("imports", { connection, defaultJobOptions }),
   };
 }
 

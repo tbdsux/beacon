@@ -55,6 +55,7 @@ export default defineConfig({
             "dashboard/sharing",
             "dashboard/exports",
             "dashboard/alerts",
+            "dashboard/imports",
           ],
         },
         {

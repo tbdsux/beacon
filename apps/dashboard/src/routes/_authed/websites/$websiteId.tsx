@@ -25,6 +25,7 @@ import { AnalyticsToolbar } from "@/features/analytics/toolbar";
 import { WebVitalsPanel } from "@/features/analytics/web-vitals-panel";
 import { ExportDialog } from "@/features/exports/export-dialog";
 import { FunnelsPanel } from "@/features/funnels/funnels-panel";
+import { ImportsCard } from "@/features/imports/imports-card";
 import { SharingCard } from "@/features/sharing/sharing-card";
 import { SnippetPanel } from "@/features/websites/snippet-panel";
 import { WebsiteSettingsPanel } from "@/features/websites/website-settings-panel";
@@ -174,6 +175,10 @@ function WebsitePage() {
                 <SnippetPanel website={site} />
                 {/* Keyed so switching sites never submits one site's form state to another. */}
                 <SharingCard key={site.id} website={site} />
+                {/* Nested to sit in the shorter column. */}
+                <SettingsSection title="Data from other tools">
+                  <ImportsCard key={site.id} websiteId={site.id} />
+                </SettingsSection>
               </SettingsSection>
               <SettingsSection title="Configuration">
                 <WebsiteSettingsPanel key={site.id} website={site} />

@@ -5,7 +5,8 @@
   "scripts": {
     "typecheck": "tsc -p .",
     "seed": "tsx seed-events.ts",
-    "example-site": "tsx example-site.ts"
+    "example-site": "tsx example-site.ts",
+    "fake-sources": "tsx fake-sources.ts"
   },
   "dependencies": {
     "@beacon/db-clickhouse": "workspace:*",

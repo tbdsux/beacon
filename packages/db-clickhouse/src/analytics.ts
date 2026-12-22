@@ -15,7 +15,7 @@ export interface RangeQuery {
   filters?: Filters;
 }
 
-type Params = Record<string, unknown>;
+export type Params = Record<string, unknown>;
 
 // Source as GA4 reads it: the UTM source when the link is tagged, else the referring domain.
 const SOURCE = "lower(if(utm_source = '', referrer_domain, utm_source))";
@@ -156,7 +156,7 @@ function where(q: RangeQuery): {
 // Above 256 MB a GROUP BY spills to disk instead of failing on a small server.
 const SPILL = "SETTINGS max_bytes_before_external_group_by = 268435456";
 
-async function rows<T>(
+export async function rows<T>(
   ch: ClickHouseClient,
   query: string,
   params: Params,

@@ -5,7 +5,8 @@ links, downloads and Core Web Vitals without cookies or localStorage. Data goes 
 Postgres, ClickHouse and Redis.
 
 The dashboard covers overview, breakdowns, events, live visitors, web vitals, funnels,
-annotations, alerts, email digests, CSV/JSON exports, public share links, API keys, users with
+annotations, alerts, email digests, imports from Google Analytics 4, Plausible and Umami,
+CSV/JSON exports, public share links, API keys, users with
 roles, and two-factor sign-in.
 
 ## How it fits together
@@ -13,13 +14,13 @@ roles, and two-factor sign-in.
 ```
 browser / server ──► nginx ──► /x/*  ingest (Go) ──► ClickHouse
                           └──► /*    dashboard (TanStack Start) ──► Postgres, ClickHouse, Redis
-                                     worker (BullMQ) ◄── Redis: exports, digests, alerts, retention
+                                     worker (BullMQ) ◄── Redis: exports, imports, digests, alerts, retention
 ```
 
 | Path                                                         | What it is                                                                                                              |
 | :----------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
 | [`apps/dashboard`](apps/dashboard/README.md)                 | Web UI and API (TanStack Start, oRPC). Also serves `/api/v1` stats and badges.                                          |
-| [`apps/worker`](apps/worker/README.md)                       | Background jobs: exports, digests, anomaly alerts, webhooks, session cleanup, retention.                                |
+| [`apps/worker`](apps/worker/README.md)                       | Background jobs: exports, imports, digests, alerts, webhooks, cleanup, retention.                                       |
 | [`apps/docs`](apps/docs/README.md)                           | The user documentation site (Astro Starlight), with screenshots of the dashboard.                                       |
 | [`services/ingest`](services/ingest/README.md)               | Go service that receives events, enriches them, and batch-writes them to ClickHouse. It also serves the tracker script. |
 | [`packages/sdk`](packages/sdk/README.md)                     | `@tbdhdev/beacon-sdk`: framework integrations and a server client.                                                      |

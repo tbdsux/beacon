@@ -97,8 +97,11 @@ export function isPublicIp(ip: string): boolean {
   );
 }
 
-/** Why the worker must not call this webhook URL, or null when it is acceptable. */
-export function webhookUrlIssue(target: string): string | null {
+/** Why the worker must not call this user-entered URL, or null when it is acceptable. */
+export function webhookUrlIssue(
+  target: string,
+  kind = "Webhook",
+): string | null {
   let url: URL;
 
   try {
@@ -108,7 +111,7 @@ export function webhookUrlIssue(target: string): string | null {
   }
 
   if (url.protocol !== "https:") {
-    return "Webhook URLs must use https://";
+    return `${kind} URLs must use https://`;
   }
 
   if (url.username || url.password) {

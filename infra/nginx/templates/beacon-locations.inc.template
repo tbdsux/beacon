@@ -27,6 +27,22 @@ location ^~ ${INGEST_PREFIX}/ {
   proxy_pass http://beacon_ingest;
 }
 
+# Plausible export uploads. The dashboard checks who is asking before it reads the body, so pass
+# it on as it arrives. Keep the size in step with MAX_UPLOAD_BYTES in the dashboard.
+location = /api/imports/plausible {
+  client_max_body_size 200m;
+  proxy_request_buffering off;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection $connection_upgrade;
+  proxy_set_header Host $http_host;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-For $remote_addr;
+  proxy_set_header X-Forwarded-Host $http_host;
+  proxy_set_header X-Forwarded-Proto $beacon_forwarded_proto;
+  proxy_pass http://beacon_dashboard;
+}
+
 # Google returns here with a one-time code in the query string, which must not reach the logs.
 location = /api/google/callback {
   access_log off;

@@ -24,6 +24,7 @@ import { Route as AuthedSettingsUsersRouteImport } from './routes/_authed/settin
 import { Route as AuthedWebsitesWebsiteIdRouteImport } from './routes/_authed/websites/$websiteId'
 import { Route as ApiExportsJobIdRouteImport } from './routes/api/exports/$jobId'
 import { Route as ApiGoogleCallbackRouteImport } from './routes/api/google/callback'
+import { Route as ApiImportsPlausibleRouteImport } from './routes/api/imports/plausible'
 import { Route as ApiRpcSplatRouteImport } from './routes/api/rpc.$'
 import { Route as ApiV1AnnotationsRouteImport } from './routes/api/v1/annotations'
 import { Route as ApiV1StatsRouteImport } from './routes/api/v1/stats'
@@ -109,6 +110,11 @@ const ApiGoogleCallbackRoute = ApiGoogleCallbackRouteImport.update({
   path: '/api/google/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiImportsPlausibleRoute = ApiImportsPlausibleRouteImport.update({
+  id: '/api/imports/plausible',
+  path: '/api/imports/plausible',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiRpcSplatRoute = ApiRpcSplatRouteImport.update({
   id: '/api/rpc/$',
   path: '/api/rpc/$',
@@ -175,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/websites/$websiteId': typeof AuthedWebsitesWebsiteIdRoute
   '/api/exports/$jobId': typeof ApiExportsJobIdRoute
   '/api/google/callback': typeof ApiGoogleCallbackRoute
+  '/api/imports/plausible': typeof ApiImportsPlausibleRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/v1/annotations': typeof ApiV1AnnotationsRoute
   '/api/v1/stats': typeof ApiV1StatsRoute
@@ -199,6 +206,7 @@ export interface FileRoutesByTo {
   '/websites/$websiteId': typeof AuthedWebsitesWebsiteIdRoute
   '/api/exports/$jobId': typeof ApiExportsJobIdRoute
   '/api/google/callback': typeof ApiGoogleCallbackRoute
+  '/api/imports/plausible': typeof ApiImportsPlausibleRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/v1/annotations': typeof ApiV1AnnotationsRoute
   '/api/v1/stats': typeof ApiV1StatsRoute
@@ -226,6 +234,7 @@ export interface FileRoutesById {
   '/_authed/websites/$websiteId': typeof AuthedWebsitesWebsiteIdRoute
   '/api/exports/$jobId': typeof ApiExportsJobIdRoute
   '/api/google/callback': typeof ApiGoogleCallbackRoute
+  '/api/imports/plausible': typeof ApiImportsPlausibleRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/v1/annotations': typeof ApiV1AnnotationsRoute
   '/api/v1/stats': typeof ApiV1StatsRoute
@@ -253,6 +262,7 @@ export interface FileRouteTypes {
     | '/websites/$websiteId'
     | '/api/exports/$jobId'
     | '/api/google/callback'
+    | '/api/imports/plausible'
     | '/api/rpc/$'
     | '/api/v1/annotations'
     | '/api/v1/stats'
@@ -277,6 +287,7 @@ export interface FileRouteTypes {
     | '/websites/$websiteId'
     | '/api/exports/$jobId'
     | '/api/google/callback'
+    | '/api/imports/plausible'
     | '/api/rpc/$'
     | '/api/v1/annotations'
     | '/api/v1/stats'
@@ -303,6 +314,7 @@ export interface FileRouteTypes {
     | '/_authed/websites/$websiteId'
     | '/api/exports/$jobId'
     | '/api/google/callback'
+    | '/api/imports/plausible'
     | '/api/rpc/$'
     | '/api/v1/annotations'
     | '/api/v1/stats'
@@ -322,6 +334,7 @@ export interface RootRouteChildren {
   ShareShareIdRoute: typeof ShareShareIdRoute
   ApiExportsJobIdRoute: typeof ApiExportsJobIdRoute
   ApiGoogleCallbackRoute: typeof ApiGoogleCallbackRoute
+  ApiImportsPlausibleRoute: typeof ApiImportsPlausibleRoute
   ApiRpcSplatRoute: typeof ApiRpcSplatRoute
   ApiV1AnnotationsRoute: typeof ApiV1AnnotationsRoute
   ApiV1StatsRoute: typeof ApiV1StatsRoute
@@ -433,6 +446,13 @@ declare module '@tanstack/react-router' {
       path: '/api/google/callback'
       fullPath: '/api/google/callback'
       preLoaderRoute: typeof ApiGoogleCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/imports/plausible': {
+      id: '/api/imports/plausible'
+      path: '/api/imports/plausible'
+      fullPath: '/api/imports/plausible'
+      preLoaderRoute: typeof ApiImportsPlausibleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/rpc/$': {
@@ -556,6 +576,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShareShareIdRoute: ShareShareIdRoute,
   ApiExportsJobIdRoute: ApiExportsJobIdRoute,
   ApiGoogleCallbackRoute: ApiGoogleCallbackRoute,
+  ApiImportsPlausibleRoute: ApiImportsPlausibleRoute,
   ApiRpcSplatRoute: ApiRpcSplatRoute,
   ApiV1AnnotationsRoute: ApiV1AnnotationsRoute,
   ApiV1StatsRoute: ApiV1StatsRoute,

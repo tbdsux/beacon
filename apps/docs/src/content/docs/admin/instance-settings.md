@@ -29,7 +29,7 @@ it off.
   and counts returning visitors again each day. See
   [How visitors are counted](/tracking/privacy/#how-visitors-are-counted).
 - **Delete raw events after:** days to keep events, or `0` to keep them forever. The worker
-  deletes older events every night.
+  deletes older events every night, and imported days with them.
 
 ## Email
 

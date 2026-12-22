@@ -31,10 +31,10 @@ export function BreakdownCard({
 }) {
   const [active, setActive] = useState(tabs[0].type);
   const tab = tabs.find((t) => t.type === active) ?? tabs[0];
-  const { queryInput, shared, setFilter } = useAnalyticsFilters();
+  const { overviewInput, shared, setFilter } = useAnalyticsFilters();
   const { data, isPending, error } = useQuery(
     orpc.analytics.metrics.queryOptions({
-      input: { ...queryInput, type: tab.type, limit: 10 },
+      input: { ...overviewInput, type: tab.type, limit: 10 },
     }),
   );
   const max = Math.max(1, ...(data ?? []).map((r) => r.visitors));

@@ -3,7 +3,7 @@
 The BullMQ queues and job definitions shared by the dashboard (which adds jobs) and the
 [worker](../../apps/worker/README.md) (which runs them).
 
-There are three queues: `maintenance`, `exports` and `notifications`. Each job has a Zod schema
+There are four queues: `maintenance`, `exports`, `notifications` and `imports`. Each job has a Zod schema
 for its data in `src/jobs`, so adding and reading a job are both type-checked.
 
 ```ts

@@ -7,6 +7,7 @@ import type { WorkerDeps } from "./lib/deps";
 import { env } from "./lib/env";
 import { log } from "./lib/logger";
 import { createExportsWorker } from "./queues/exports.worker";
+import { createImportsWorker } from "./queues/imports.worker";
 import { createMaintenanceWorker } from "./queues/maintenance.worker";
 import { createNotificationsWorker } from "./queues/notifications.worker";
 
@@ -26,6 +27,7 @@ const workers: Worker[] = [
   createMaintenanceWorker(deps),
   createExportsWorker(deps),
   createNotificationsWorker(deps),
+  createImportsWorker(deps),
 ];
 
 // Redis outages surface here; log them as JSON instead of BullMQ's console fallback.
