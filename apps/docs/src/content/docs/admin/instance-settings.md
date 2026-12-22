@@ -35,7 +35,8 @@ it off.
 
 ![The Email tab with SMTP host, port, security, username, password and from address.](../../../assets/screenshots/settings-email.png)
 
-Email digests and email alerts need an SMTP server; webhooks work without one. Any SMTP server
+Email digests, email alerts and emailed [invites](/admin/users/#inviting-a-user) need an SMTP
+server; webhooks and invite links work without one. Any SMTP server
 works. For Resend, click **Fill in Resend** and use your API key as the password. Leave the host
 empty to turn email off.
 

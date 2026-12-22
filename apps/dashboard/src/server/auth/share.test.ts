@@ -1,9 +1,19 @@
 import type { Db, websites } from "@beacon/db-postgres";
 import type { Redis } from "ioredis";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SHARE_TOKEN_HEADER } from "@/lib/schemas/sharing";
+import type * as Env from "../env";
 import type { SafeUser } from "./session";
-import { hasShareAccess, shareAccessCookie } from "./share";
+import { hasShareAccess, shareAccessCookie, shareAccessToken } from "./share";
 import { requireAnalyticsAccess } from "./website-access";
+
+let secure = true;
+
+vi.mock("../env", async (original) => {
+  const actual = await original<typeof Env>();
+
+  return { env: () => ({ ...actual.env(), COOKIE_SECURE: secure }) };
+});
 
 type Website = typeof websites.$inferSelect;
 
@@ -65,6 +75,64 @@ describe("hasShareAccess", () => {
         ),
       ).toBe(false);
     }
+  });
+});
+
+describe("shareAccessCookie", () => {
+  afterEach(() => {
+    secure = true;
+  });
+
+  /** The attributes only, lower-cased. */
+  const attributes = (cookie: string) =>
+    cookie
+      .toLowerCase()
+      .split("; ")
+      .slice(1)
+      .filter((a) => !a.startsWith("max-age"))
+      .sort();
+
+  it("is sent to other sites for an embed only, and per framing site", () => {
+    expect(attributes(shareAccessCookie(site()))).toEqual([
+      "httponly",
+      "path=/",
+      "samesite=lax",
+      "secure",
+    ]);
+    expect(attributes(shareAccessCookie(site(), true))).toEqual([
+      "httponly",
+      "partitioned",
+      "path=/",
+      "samesite=none",
+      "secure",
+    ]);
+  });
+
+  it("stays Lax over plain HTTP, where browsers refuse SameSite=None", () => {
+    secure = false;
+
+    expect(attributes(shareAccessCookie(site(), true))).toEqual([
+      "httponly",
+      "path=/",
+      "samesite=lax",
+    ]);
+  });
+
+  it("opens the dashboard as the embed's cookie or, without cookies, as a header", () => {
+    const withToken = (token: string) =>
+      new Request("http://localhost/", {
+        headers: { [SHARE_TOKEN_HEADER]: token },
+      });
+    const token = shareAccessToken(site());
+
+    expect(
+      hasShareAccess(withCookie(shareAccessCookie(site(), true)), site()),
+    ).toBe(true);
+    expect(hasShareAccess(withToken(token), site())).toBe(true);
+    expect(hasShareAccess(withToken(`${token}x`), site())).toBe(false);
+    expect(
+      hasShareAccess(withToken(token), site({ publicSharePasswordHash: "h" })),
+    ).toBe(false);
   });
 });
 

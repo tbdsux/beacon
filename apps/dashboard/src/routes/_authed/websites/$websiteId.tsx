@@ -136,7 +136,7 @@ function WebsitePage() {
         </div>
         {search.tab !== "live" && search.tab !== "settings" && (
           <div className="bg-background/80 sticky top-0 z-20 -mx-4 px-4 py-3 backdrop-blur md:-mx-8 md:px-8">
-            <AnalyticsToolbar />
+            <AnalyticsToolbar canManage={site.canManage} />
           </div>
         )}
         <TabsContent value="overview">

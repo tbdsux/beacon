@@ -224,11 +224,23 @@ internet ─► host Nginx (:80, :443, TLS for every domain)
 </Steps>
 
 <Aside type="caution">
-  Without step 3, every visitor arrives from the gateway: they count as one visitor, have no
-  location and share one rate limit. Trusting the gateway is safe only while step 1 binds the
-  ports to `127.0.0.1`, since anyone reaching Beacon's Nginx directly would also arrive from it.
-  `docker compose down` can recreate the network with a new gateway, so check it again after.
+  Without step 3, every visitor arrives from the gateway: they count as one
+  visitor, have no location and share one rate limit. Trusting the gateway is
+  safe only while step 1 binds the ports to `127.0.0.1`, since anyone reaching
+  Beacon's Nginx directly would also arrive from it. `docker compose down` can
+  recreate the network with a new gateway, so check it again after.
 </Aside>
+
+## Framing headers
+
+Beacon stops other sites from showing its pages in a frame, except for a share link
+[embedded in a page](/dashboard/sharing/#embed-it-in-a-page). The dashboard sends the rule itself, as
+a `Content-Security-Policy: frame-ancestors` header, so it holds with every set-up on this page and
+with a proxy of your own.
+
+A proxy in front may add `X-Frame-Options` to every site it serves: browsers follow Beacon's rule
+instead. It must not add its own `Content-Security-Policy` with `frame-ancestors`, or replace
+Beacon's: browsers apply both, so embeds stay blocked.
 
 ## Upgrading
 
@@ -267,8 +279,9 @@ the ingest container and set `GEOIP_DB_PATH` to its path; the ingest service in
 
 ## Email
 
-Digests and email alerts need SMTP. A superadmin sets it up in the dashboard under
-[Settings → Email](/admin/instance-settings/#email). Webhook alerts work without it.
+Digests, email alerts and emailed [invites](/admin/users/#inviting-a-user) need SMTP. A superadmin
+sets it up in the dashboard under [Settings → Email](/admin/instance-settings/#email). Webhook
+alerts and invite links work without it.
 
 ## Backups
 

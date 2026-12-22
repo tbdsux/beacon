@@ -8,7 +8,7 @@ schedules its own recurring ones each time it starts.
 
 | Queue           | Job                            | Started by             | What it does                                                                                |
 | :-------------- | :----------------------------- | :--------------------- | :------------------------------------------------------------------------------------------ |
-| `maintenance`   | `prune-expired-sessions`       | `SESSION_CLEANUP_CRON` | Deletes expired sign-in sessions and exports older than a day.                              |
+| `maintenance`   | `prune-expired-sessions`       | `SESSION_CLEANUP_CRON` | Deletes expired sign-in sessions, expired invites, and exports older than a day.            |
 | `maintenance`   | `enforce-clickhouse-retention` | `RETENTION_CRON`       | Deletes analytics older than the data retention setting, and data left by deleted websites. |
 | `maintenance`   | `delete-website-analytics`     | Dashboard              | Deletes a website's ClickHouse data.                                                        |
 | `exports`       | `export-website-report`        | Dashboard              | Writes a CSV/JSON export to `EXPORTS_DIR`.                                                  |

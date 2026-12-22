@@ -29,12 +29,13 @@ The production stack puts Nginx in front. It sends `INGEST_PREFIX` (default `/x`
 and everything else to the dashboard. The templates are rendered with environment variables
 when the container starts.
 
-| File                                      | What it does                                                                                                             |
-| :---------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- |
-| `templates/00-beacon-http.conf.template`  | Shared http-level config. Enable its trusted-proxy block when Beacon runs behind Cloudflare Tunnel or another TLS proxy. |
-| `templates/default.conf.template`         | The plain HTTP server on port 80.                                                                                        |
-| `templates/beacon-locations.inc.template` | Security headers and the two proxy locations, shared by both servers.                                                    |
-| `tls.conf.template`                       | HTTPS. The comment at its top explains how to turn it on.                                                                |
+| File                                           | What it does                                                                                                             |
+| :--------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- |
+| `templates/00-beacon-http.conf.template`       | Shared http-level config. Enable its trusted-proxy block when Beacon runs behind Cloudflare Tunnel or another TLS proxy. |
+| `templates/default.conf.template`              | The plain HTTP server on port 80.                                                                                        |
+| `templates/beacon-frame-options.conf.template` | Drops `X-Frame-Options` for the share page that other sites may embed.                                                   |
+| `templates/beacon-locations.inc.template`      | Security headers and the two proxy locations, shared by both servers.                                                    |
+| `tls.conf.template`                            | HTTPS. The comment at its top explains how to turn it on.                                                                |
 
 ## scripts
 

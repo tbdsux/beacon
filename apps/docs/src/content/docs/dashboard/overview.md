@@ -120,6 +120,20 @@ line still count matching events only, so they are 0. Clicking a row in **Outbou
 
 ![The Overview filtered to google.com referrals with the previous period compared on the chart.](../../../assets/screenshots/overview-filtered.png)
 
+### Segments
+
+A segment is a set of filters saved under a name, so you can come back to it in two clicks. Each
+website has its own.
+
+- **Apply:** click **Segments** and pick one. Its filters replace the current ones; the date range
+  stays. The button shows the segment's name while exactly its filters are applied.
+- **Save:** set the filters you want, then choose **Save current filters** in the same menu.
+- **Edit or delete:** choose **Manage segments**. You can rename a segment, or replace its filters
+  with the current ones.
+
+Everyone who can see the website can apply its segments. Only its admins can save, change and
+delete them. [Shared dashboards](/dashboard/sharing/) don't show segments.
+
 ## Annotations
 
 Annotations mark moments such as deploys, launches or campaigns as dashed lines on the chart.

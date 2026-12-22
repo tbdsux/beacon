@@ -1,6 +1,11 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { sessions, systemSettings, websites } from "@beacon/db-postgres";
+import {
+  invites,
+  sessions,
+  systemSettings,
+  websites,
+} from "@beacon/db-postgres";
 import { enqueue, parseJobData } from "@beacon/queue";
 import { UnrecoverableError, Worker } from "bullmq";
 import { lt } from "drizzle-orm";
@@ -28,6 +33,9 @@ async function pruneExpired(deps: WorkerDeps) {
   const { rowCount } = await deps.db
     .delete(sessions)
     .where(lt(sessions.expiresAt, new Date()));
+  const expiredInvites = await deps.db
+    .delete(invites)
+    .where(lt(invites.expiresAt, new Date()));
   const entries = await readdir(deps.env.EXPORTS_DIR, {
     withFileTypes: true,
   }).catch(() => []);
@@ -44,7 +52,11 @@ async function pruneExpired(deps: WorkerDeps) {
     }
   }
 
-  return { sessions: rowCount ?? 0, exports };
+  return {
+    sessions: rowCount ?? 0,
+    invites: expiredInvites.rowCount ?? 0,
+    exports,
+  };
 }
 
 /** Applies data_retention_days and removes analytics left behind by deleted websites. */

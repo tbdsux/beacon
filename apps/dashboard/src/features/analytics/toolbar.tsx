@@ -11,12 +11,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { SegmentsMenu } from "@/features/segments/segments-menu";
 import { useNow } from "@/hooks/use-now";
 import { RANGE_PRESETS, todayIn, type RangePreset } from "./date-range";
 import { FilterList } from "./filter-list";
 import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
 
-export function AnalyticsToolbar() {
+export function AnalyticsToolbar({
+  canManage = false,
+}: {
+  canManage?: boolean;
+}) {
   const { search, shared, timeZone, setRange, setCompare, setFilter } =
     useAnalyticsFilters();
   const today = todayIn(timeZone, useNow());
@@ -92,6 +97,7 @@ export function AnalyticsToolbar() {
         // The server refuses event property filters from share links.
         only={shared ? FILTER_KEYS : undefined}
       />
+      {!shared && <SegmentsMenu canManage={canManage} />}
     </div>
   );
 }

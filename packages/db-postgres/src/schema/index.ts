@@ -11,3 +11,5 @@ export * from "./system-settings";
 export * from "./users";
 export * from "./website-members";
 export * from "./websites";
+export * from "./segments";
+export * from "./invites";
