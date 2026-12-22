@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { QueryError } from "@/components/query-error";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,7 +16,7 @@ import { orpc } from "@/lib/orpc-client";
 import { cn } from "@/lib/utils";
 import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
 
-const METRICS = {
+export const METRICS = {
   LCP: {
     label: "Largest Contentful Paint",
     good: 2500,
@@ -27,13 +28,13 @@ const METRICS = {
   TTFB: { label: "Time to First Byte", good: 800, poor: 1800, unit: "ms" },
 } as const;
 
-type Metric = keyof typeof METRICS;
+export type Metric = keyof typeof METRICS;
 
-function formatVital(metric: Metric, value: number): string {
+export function formatVital(metric: Metric, value: number): string {
   return metric === "CLS" ? value.toFixed(3) : `${Math.round(value)} ms`;
 }
 
-function ratingClass(metric: string, value: number): string {
+export function ratingClass(metric: string, value: number): string {
   const thresholds = (
     METRICS as Partial<Record<string, (typeof METRICS)[Metric]>>
   )[metric];
@@ -52,7 +53,14 @@ function ratingClass(metric: string, value: number): string {
       : "text-destructive";
 }
 
-export function WebVitalsPanel({ enabled }: { enabled: boolean }) {
+/** `children` go between the scores and the pages: the share page passes none. */
+export function WebVitalsPanel({
+  enabled,
+  children,
+}: {
+  enabled: boolean;
+  children?: ReactNode;
+}) {
   const { queryInput } = useAnalyticsFilters();
   const { data, isPending, error } = useQuery(
     orpc.analytics.webVitals.queryOptions({ input: queryInput }),
@@ -126,6 +134,7 @@ export function WebVitalsPanel({ enabled }: { enabled: boolean }) {
           );
         })}
       </div>
+      {children}
       <Card>
         <CardHeader>
           <CardTitle>p75 by page</CardTitle>

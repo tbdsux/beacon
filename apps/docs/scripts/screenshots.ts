@@ -127,6 +127,19 @@ await shot("live");
 await page.goto(`${site}?tab=vitals&range=30d`);
 await shot("web-vitals");
 
+for (const [name, title] of [
+  ["web-vitals-causes", "Behind the slow scores"],
+] as const) {
+  const vitals = card.filter({ hasText: title });
+
+  await vitals.evaluate((el) => {
+    // Room for the sticky date-range toolbar.
+    el.style.scrollMarginTop = "112px";
+    el.scrollIntoView({ block: "start" });
+  });
+  await shot(name, vitals);
+}
+
 await page.goto(`${site}?tab=settings`);
 await shot("website-settings");
 const shareUrl = await page

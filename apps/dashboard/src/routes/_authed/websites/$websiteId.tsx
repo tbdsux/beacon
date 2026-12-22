@@ -21,6 +21,7 @@ import { LivePanel } from "@/features/analytics/live-panel";
 import { OverviewPanel } from "@/features/analytics/overview-panel";
 import { analyticsSearchSchema } from "@/features/analytics/search-schema";
 import { AnalyticsToolbar } from "@/features/analytics/toolbar";
+import { VitalCauses } from "@/features/analytics/vital-causes";
 import { WebVitalsPanel } from "@/features/analytics/web-vitals-panel";
 import { ExportDialog } from "@/features/exports/export-dialog";
 import { FunnelsPanel } from "@/features/funnels/funnels-panel";
@@ -136,7 +137,9 @@ function WebsitePage() {
           <LivePanel websiteId={websiteId} />
         </TabsContent>
         <TabsContent value="vitals">
-          <WebVitalsPanel enabled={site.trackWebVitals} />
+          <WebVitalsPanel enabled={site.trackWebVitals}>
+            <VitalCauses />
+          </WebVitalsPanel>
         </TabsContent>
         <TabsContent value="settings" className="mt-3">
           {site.canManage ? (

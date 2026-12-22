@@ -100,7 +100,7 @@ function condition(expr: string, op: Filter["op"], param: string): string {
  * (empty when unfiltered). Values and property names are always bound parameters.
  * `perRow` matches negated filters on each row, for web_vitals: its rows belong to no visit.
  */
-function where(
+export function where(
   q: RangeQuery,
   perRow = false,
 ): {
@@ -161,9 +161,9 @@ function where(
 }
 
 // Above 256 MB a GROUP BY spills to disk instead of failing on a small server.
-const SPILL = "SETTINGS max_bytes_before_external_group_by = 268435456";
+export const SPILL = "SETTINGS max_bytes_before_external_group_by = 268435456";
 
-async function rows<T>(
+export async function rows<T>(
   ch: ClickHouseClient,
   query: string,
   params: Params,
@@ -506,6 +506,13 @@ type PageVital = { path: string; metric: string; p75: number; samples: number };
 // no visit context with vitals, so the other filters cannot apply.
 const VITALS_FILTERS = new Set(["path", "browser", "device", "country"]);
 
+/** False when an active filter is not one of VITALS_FILTERS. */
+export function canFilterVitals(filters: Filters = {}): boolean {
+  return Object.entries(filters).every(
+    ([key, value]) => value === undefined || VITALS_FILTERS.has(key),
+  );
+}
+
 export async function getWebVitals(
   ch: ClickHouseClient,
   q: RangeQuery,
@@ -515,11 +522,7 @@ export async function getWebVitals(
   /** Set when an active filter is not one of VITALS_FILTERS, so no samples are returned. */
   unsupportedFilter?: true;
 }> {
-  if (
-    Object.entries(q.filters ?? {}).some(
-      ([key, value]) => value !== undefined && !VITALS_FILTERS.has(key),
-    )
-  ) {
+  if (!canFilterVitals(q.filters)) {
     // Unfiltered numbers under an active filter would mislead; report no samples instead.
     return { summary: [], pages: [], unsupportedFilter: true };
   }
