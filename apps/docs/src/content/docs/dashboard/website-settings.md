@@ -52,5 +52,7 @@ every other change within seconds.
 ## Deleting a website
 
 **Delete** at the bottom of the tab removes the website and, in the background, all of its
-analytics, imports and Search Console data. Beacon also gives up its access at Google. It can't be
-undone.
+analytics, imports and Search Console data. It can't be undone.
+
+If the website was connected to Google, Beacon also gives up its access there. Google does this for
+the whole Google account: other websites connected with the same account have to connect again.
