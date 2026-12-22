@@ -1,5 +1,5 @@
 {
-  "id": "838c6735-fd92-4da0-b328-6770d7426e88",
+  "id": "bb1e611d-d11b-419d-ba1f-14beac401d61",
   "prevId": "7dbadf93-3b47-4483-9702-2afa88580c07",
   "version": "7",
   "dialect": "postgresql",
@@ -1100,8 +1100,36 @@
           "notNull": true,
           "default": false
         },
+        "track_not_found": {
+          "name": "track_not_found",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "track_forms": {
+          "name": "track_forms",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "track_errors": {
+          "name": "track_errors",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "respect_dnt": {
           "name": "respect_dnt",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "exclude_datacenters": {
+          "name": "exclude_datacenters",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -1179,190 +1207,6 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "app.segments": {
-      "name": "segments",
-      "schema": "app",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "website_id": {
-          "name": "website_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "filters": {
-          "name": "filters",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "segments_website_id_index": {
-          "name": "segments_website_id_index",
-          "columns": [
-            {
-              "expression": "website_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "segments_website_id_websites_id_fk": {
-          "name": "segments_website_id_websites_id_fk",
-          "tableFrom": "segments",
-          "tableTo": "websites",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "website_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "app.invites": {
-      "name": "invites",
-      "schema": "app",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "token_hash": {
-          "name": "token_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "role": {
-          "name": "role",
-          "type": "user_role",
-          "typeSchema": "app",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "websites": {
-          "name": "websites",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "invited_by": {
-          "name": "invited_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "invites_invited_by_index": {
-          "name": "invites_invited_by_index",
-          "columns": [
-            {
-              "expression": "invited_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "invites_invited_by_users_id_fk": {
-          "name": "invites_invited_by_users_id_fk",
-          "tableFrom": "invites",
-          "tableTo": "users",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "invited_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "invites_tokenHash_unique": {
-          "name": "invites_tokenHash_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "invites_email_lowercase": {
-          "name": "invites_email_lowercase",
-          "value": "\"app\".\"invites\".\"email\" = lower(\"app\".\"invites\".\"email\")"
-        }
-      },
       "isRLSEnabled": false
     }
   },

@@ -24,7 +24,7 @@ Admins and viewers see only the websites they created or were given. Click **Web
 on a user's row to set their access to each website:
 
 - **Viewer:** sees the website's analytics.
-- **Admin:** also edits its settings, funnels, annotations and alerts.
+- **Admin:** also edits its settings, goals, funnels, annotations and alerts.
 
 ## Inviting a user
 

@@ -1,12 +1,6 @@
-import type { FilterField } from "@beacon/shared";
-import {
-  Calendar03Icon,
-  Cancel01Icon,
-  FilterAddIcon,
-} from "@hugeicons/core-free-icons";
+import { FILTER_KEYS } from "@beacon/shared";
+import { Calendar03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -20,8 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { SegmentsMenu } from "@/features/segments/segments-menu";
 import { useNow } from "@/hooks/use-now";
 import { RANGE_PRESETS, todayIn, type RangePreset } from "./date-range";
-import { FilterDialog } from "./filter-dialog";
-import { describeFilter, fieldLabel } from "./filter-labels";
+import { FilterList } from "./filter-list";
 import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
 
 export function AnalyticsToolbar({
@@ -98,55 +91,11 @@ export function AnalyticsToolbar({
           Compare to previous period
         </Label>
       </div>
-      {Object.entries(search.filters).map(([key, filter]) => {
-        const field = key as FilterField;
-
-        return (
-          filter && (
-            <Badge
-              key={field}
-              variant="outline"
-              className="bg-brand/10 border-brand/30 gap-1 py-1 pr-1.5"
-            >
-              <FilterDialog
-                field={field}
-                trigger={
-                  <button
-                    type="button"
-                    className="max-w-80 truncate hover:underline"
-                    aria-label={`Edit filter: ${describeFilter(field, filter)}`}
-                  >
-                    {describeFilter(field, filter)}
-                  </button>
-                }
-              />
-              <button
-                type="button"
-                aria-label={`Remove ${fieldLabel(field)} filter`}
-                className="hover:bg-foreground/10 rounded-full p-0.5"
-                onClick={() => setFilter(field, undefined)}
-              >
-                <HugeiconsIcon
-                  strokeWidth={2}
-                  icon={Cancel01Icon}
-                  className="size-3"
-                />
-              </button>
-            </Badge>
-          )
-        );
-      })}
-      <FilterDialog
-        trigger={
-          <Button variant="outline" size="sm">
-            <HugeiconsIcon
-              strokeWidth={2}
-              icon={FilterAddIcon}
-              className="size-4"
-            />
-            Filter
-          </Button>
-        }
+      <FilterList
+        filters={search.filters}
+        setFilter={setFilter}
+        // The server refuses event property filters from share links.
+        only={shared ? FILTER_KEYS : undefined}
       />
       {!shared && <SegmentsMenu canManage={canManage} />}
     </div>

@@ -15,6 +15,7 @@ export interface AnalyticsSearch {
   to?: string;
   compare: boolean;
   filters: Filters;
+  goal?: string;
 }
 
 export interface AnalyticsFilters {
@@ -32,6 +33,9 @@ export interface AnalyticsFilters {
   setFilter: (field: FilterField, filter: Filter | undefined) => void;
   /** Replaces every filter, to apply a segment. */
   setFilters: (filters: Filters) => void;
+  /** Goal whose conversions the breakdowns show; never set on the share page. */
+  goalId: string | undefined;
+  setGoal: (goalId: string | undefined) => void;
 }
 
 export const AnalyticsFilterContext = createContext<AnalyticsFilters | null>(
@@ -98,6 +102,8 @@ export function AnalyticsFilterProvider({
           return { ...prev, filters };
         }),
       setFilters: (filters) => update((prev) => ({ ...prev, filters })),
+      goalId: shared ? undefined : search.goal,
+      setGoal: (goal) => update((prev) => ({ ...prev, goal })),
     };
   }, [
     websiteId,

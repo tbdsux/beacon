@@ -1,10 +1,13 @@
 import {
+  Bug01Icon,
+  Coins01Icon,
   CursorPointer01Icon,
   DashboardSpeed01Icon,
   DashboardSquare01Icon,
   FilterIcon,
   LiveStreaming02Icon,
   Settings02Icon,
+  Target02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -16,14 +19,19 @@ import { QueryError } from "@/components/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AnalyticsFilterProvider } from "@/features/analytics/analytics-filter-context";
+import { DeployImpact } from "@/features/analytics/deploy-impact";
+import { ErrorsPanel } from "@/features/analytics/errors-panel";
 import { EventsPanel } from "@/features/analytics/events-panel";
 import { LivePanel } from "@/features/analytics/live-panel";
 import { OverviewPanel } from "@/features/analytics/overview-panel";
 import { analyticsSearchSchema } from "@/features/analytics/search-schema";
 import { AnalyticsToolbar } from "@/features/analytics/toolbar";
+import { VitalCauses } from "@/features/analytics/vital-causes";
 import { WebVitalsPanel } from "@/features/analytics/web-vitals-panel";
 import { ExportDialog } from "@/features/exports/export-dialog";
 import { FunnelsPanel } from "@/features/funnels/funnels-panel";
+import { GoalsPanel } from "@/features/goals/goals-panel";
+import { RevenuePanel } from "@/features/revenue/revenue-panel";
 import { SharingCard } from "@/features/sharing/sharing-card";
 import { SnippetPanel } from "@/features/websites/snippet-panel";
 import { WebsiteSettingsPanel } from "@/features/websites/website-settings-panel";
@@ -33,23 +41,31 @@ import { orpc } from "@/lib/orpc-client";
 const TABS = [
   "overview",
   "events",
+  "goals",
+  "revenue",
   "funnels",
   "live",
   "vitals",
+  "errors",
   "settings",
 ] as const;
 
 const TAB_META: Record<(typeof TABS)[number], [string, IconSvgElement]> = {
   overview: ["Overview", DashboardSquare01Icon],
   events: ["Events", CursorPointer01Icon],
+  goals: ["Goals", Target02Icon],
+  revenue: ["Revenue", Coins01Icon],
   funnels: ["Funnels", FilterIcon],
   live: ["Live", LiveStreaming02Icon],
   vitals: ["Web Vitals", DashboardSpeed01Icon],
+  errors: ["Errors", Bug01Icon],
   settings: ["Settings", Settings02Icon],
 };
 
 const searchSchema = analyticsSearchSchema.extend({
   tab: z.enum(TABS).catch("overview").default("overview"),
+  /** The deploy compared on the Web Vitals tab; `vitals_regression` alerts link to it. */
+  deploy: z.uuid().optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/_authed/websites/$websiteId")({
@@ -129,6 +145,12 @@ function WebsitePage() {
         <TabsContent value="events">
           <EventsPanel />
         </TabsContent>
+        <TabsContent value="goals">
+          <GoalsPanel canManage={site.canManage} />
+        </TabsContent>
+        <TabsContent value="revenue">
+          <RevenuePanel />
+        </TabsContent>
         <TabsContent value="funnels">
           <FunnelsPanel canManage={site.canManage} />
         </TabsContent>
@@ -136,7 +158,22 @@ function WebsitePage() {
           <LivePanel websiteId={websiteId} />
         </TabsContent>
         <TabsContent value="vitals">
-          <WebVitalsPanel enabled={site.trackWebVitals} />
+          {/* Keyed so one site's numbers never show while another's load. */}
+          <WebVitalsPanel key={websiteId} enabled={site.trackWebVitals}>
+            <DeployImpact
+              deployId={search.deploy}
+              onSelect={(deploy) =>
+                void navigate({
+                  search: (prev) => ({ ...prev, deploy }),
+                  replace: true,
+                })
+              }
+            />
+            <VitalCauses />
+          </WebVitalsPanel>
+        </TabsContent>
+        <TabsContent value="errors">
+          <ErrorsPanel enabled={site.trackErrors} />
         </TabsContent>
         <TabsContent value="settings" className="mt-3">
           {site.canManage ? (

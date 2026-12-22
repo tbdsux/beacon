@@ -5,7 +5,9 @@ import { apiKeysRouter } from "./api-keys/_route";
 import { authRouter } from "./auth/_route";
 import { exportsRouter } from "./exports/_route";
 import { funnelsRouter } from "./funnels/_route";
+import { goalsRouter } from "./goals/_route";
 import { invitesRouter } from "./invites/_route";
+import { revenueRouter } from "./revenue/_route";
 import { segmentsRouter } from "./segments/_route";
 import { settingsRouter } from "./settings/_route";
 import { shareRouter } from "./share/_route";
@@ -26,6 +28,8 @@ export const appRouter = {
   system: systemRouter,
   settings: settingsRouter,
   users: usersRouter,
+  goals: goalsRouter,
+  revenue: revenueRouter,
   segments: segmentsRouter,
   invites: invitesRouter,
 };

@@ -63,6 +63,30 @@ export const WebsiteFormFields = withForm({
               />
             )}
           </form.AppField>
+          <form.AppField name="trackNotFound">
+            {(f) => (
+              <f.SwitchField
+                label="404 pages"
+                description="Record visits to pages that do not exist."
+              />
+            )}
+          </form.AppField>
+          <form.AppField name="trackForms">
+            {(f) => (
+              <f.SwitchField
+                label="Form submits"
+                description="Record which form was submitted, never what was typed into it."
+              />
+            )}
+          </form.AppField>
+          <form.AppField name="trackErrors">
+            {(f) => (
+              <f.SwitchField
+                label="JavaScript errors"
+                description="Collect uncaught errors with their stack traces. An error message can contain whatever your code puts in it."
+              />
+            )}
+          </form.AppField>
         </>
       )}
       {sections.includes("filtering") && (
@@ -72,6 +96,14 @@ export const WebsiteFormFields = withForm({
               <f.SwitchField
                 label="Respect Do Not Track / GPC"
                 description="Drop events from browsers that send DNT: 1 or Sec-GPC: 1."
+              />
+            )}
+          </form.AppField>
+          <form.AppField name="excludeDatacenters">
+            {(f) => (
+              <f.SwitchField
+                label="Exclude datacenter traffic"
+                description="Drop visits from cloud provider IPs, which are mostly bots. Also drops people on a VPN hosted there. Events sent with an API key are kept."
               />
             )}
           </form.AppField>

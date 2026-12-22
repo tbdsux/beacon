@@ -47,4 +47,6 @@ export const analyticsSearchSchema = z.object({
     .catch({})
     .default({})
     .transform(readFilters),
+  /** Goal whose conversions the breakdowns show. */
+  goal: z.uuid().optional().catch(undefined),
 });

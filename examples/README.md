@@ -25,6 +25,8 @@ button, `identify()`, an outbound link and a file download. Every browser app al
 the right path, query and title. Web vitals are sent when the tab is hidden (again if CLS or INP
 grow after you come back).
 
+`html` also has a form, a button that throws an error and one that calls `notFound()`.
+
 `server` is different: its page loads no tracker. Its forms post to the server, which sends
 `identify` + `signup` or `purchase` from Node with `@tbdhdev/beacon-sdk/server`.
 
@@ -55,7 +57,12 @@ Then open **Local examples** in the dashboard, or query ClickHouse directly:
 docker compose -f docker-compose.dev.yml exec -T clickhouse clickhouse-client -u beacon --password beacon -q "SELECT event_type, event_name, url_path, url_query, page_title FROM analytics.events WHERE website_id = '00000000-0000-4000-8000-00000000beac' AND created_at > now() - INTERVAL 15 MINUTE ORDER BY created_at"
 ```
 
-`event_type`: 1 pageview, 2 custom event, 3 identify, 4 outbound, 5 download.
+`event_type`: 1 pageview, 2 custom event, 3 identify, 4 outbound, 5 download, 6 time and scroll depth
+of a pageview (sent when it is hidden or replaced), 7 not found, 8 form submit. JavaScript errors are in
+`analytics.js_errors`.
+
+**Local examples** has every tracking setting on, but an example site registered before a setting was
+added keeps what it had: turn the new ones on in its **Settings** tab.
 
 ## Two ways to install
 
@@ -75,6 +82,9 @@ init({
   outbound: true,
   downloads: true,
   webVitals: true,
+  notFound: true,
+  forms: true,
+  errors: true,
   autoPageviews: true, // false: call page() from your router instead
 });
 ```
