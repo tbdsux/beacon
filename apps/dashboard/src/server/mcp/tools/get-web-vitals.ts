@@ -36,6 +36,13 @@ export const getWebVitalsTool = defineWebsiteTool({
       );
     }
 
+    const notes = [
+      vitals.pages.length >= PAGE_LIMIT &&
+        `pages lists the ${PAGE_LIMIT} rows with the most page loads. Filter by path to see another page.`,
+      !website.trackWebVitals &&
+        "Web Vitals collection is off for this website, so there may be no recent page loads.",
+    ].filter(Boolean);
+
     return {
       period,
       summary: vitals.summary.map((v) => ({
@@ -52,12 +59,7 @@ export const getWebVitalsTool = defineWebsiteTool({
         ...p75(v.metric, v.p75),
         pageLoads: v.samples,
       })),
-      ...(vitals.pages.length >= PAGE_LIMIT && {
-        note: `pages lists the ${PAGE_LIMIT} rows with the most page loads. Filter by path to see another page.`,
-      }),
-      ...(!website.trackWebVitals && {
-        note: "Web Vitals collection is off for this website, so there may be no recent page loads.",
-      }),
+      ...(notes.length > 0 && { note: notes.join(" ") }),
     };
   },
 });

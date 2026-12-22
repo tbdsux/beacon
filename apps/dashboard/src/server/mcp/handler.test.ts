@@ -455,6 +455,25 @@ describe("the MCP endpoint", () => {
       expect(getWebVitals).not.toHaveBeenCalled();
       expect((await vitals("is")).isError).toBeUndefined();
     });
+
+    it("keeps both notes about Web Vitals", async () => {
+      sites = [{ ...website(MINE), trackWebVitals: false }];
+      vi.mocked(getWebVitals).mockResolvedValue({
+        summary: [],
+        pages: Array.from({ length: 40 }, (_, i) => ({
+          path: `/${i}`,
+          metric: "LCP",
+          p75: 1,
+          samples: 1,
+        })),
+      });
+
+      const { structuredContent } = await callTool("get_web_vitals", {
+        websiteId: MINE,
+      });
+
+      expect(structuredContent?.note).toMatch(/40 rows.*collection is off/);
+    });
   });
 
   describe("rate limiting", () => {
