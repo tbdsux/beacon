@@ -33,6 +33,11 @@ const range = {
 
 const is = (...values: string[]) => ({ op: "is" as const, values });
 
+const WEBSITE = "website_id = {websiteId:UUID}";
+const IN_RANGE = `${WEBSITE} AND created_at >= {from:DateTime64(3, 'UTC')} AND created_at < {to:DateTime64(3, 'UTC')}`;
+/** The UTC hours the range touches: ids of visits change on the UTC hour, so no visit is cut. */
+const WHOLE_VISITS = `${WEBSITE} AND created_at >= toStartOfHour({from:DateTime64(3, 'UTC')}) AND toStartOfHour(created_at) < {to:DateTime64(3, 'UTC')}`;
+
 describe("filters", () => {
   it("binds known filter keys and ignores inherited ones", async () => {
     const { ch, calls } = fakeClickhouse();
@@ -69,7 +74,7 @@ describe("filters", () => {
 
     const query = calls[0]?.query ?? "";
     const visitsWith = (match: string) =>
-      `visit_id NOT IN (SELECT visit_id FROM analytics.events WHERE ${/WHERE (website_id = .*?created_at < \{to:DateTime64\(3, 'UTC'\)\})/.exec(query)?.[1]} AND ${match})`;
+      `visit_id NOT IN (SELECT visit_id FROM analytics.events WHERE ${WHOLE_VISITS} AND ${match})`;
 
     // Negated filters drop the visits that have a matching event.
     expect(query).toContain(visitsWith("url_path IN {f0:Array(String)}"));
@@ -127,37 +132,45 @@ describe("getMetric", () => {
     expect(calls[0]?.query).toContain("WHERE path != ''");
   });
 
-  it("attributes channels per visit and picks visits by filter", async () => {
-    const { ch, calls } = fakeClickhouse();
+  it("describes whole visits in channels, entry and exit pages, picked by range and filter", async () => {
+    for (const [type, value] of [
+      ["channels", "argMinIf(multiIf("],
+      ["entry", "argMinIf(url_path, created_at, event_type = 1)"],
+      ["exit", "argMaxIf(url_path, created_at, event_type = 1)"],
+    ] as const) {
+      const { ch, calls } = fakeClickhouse();
 
-    await getMetric(ch, {
-      ...range,
-      filters: { path: is("/pricing") },
-      type: "channels",
-      limit: 10,
-    });
+      await getMetric(ch, {
+        ...range,
+        filters: { path: is("/pricing") },
+        type,
+        limit: 10,
+      });
 
-    const query = calls[0]?.query ?? "";
+      const query = calls[0]?.query ?? "";
 
-    expect(query).toContain("argMinIf(multiIf(");
-    expect(/WHERE (.*?) GROUP BY/s.exec(query)?.[1]).not.toContain("url_path");
-    expect(query).toContain("countIf(url_path IN {f0:Array(String)}) > 0");
+      expect(query).toContain(value);
+      expect(/WHERE (.*?)\s+GROUP BY/s.exec(query)?.[1]).toBe(WHOLE_VISITS);
+      expect(query).toContain(
+        `countIf(${IN_RANGE} AND url_path IN {f0:Array(String)}) > 0`,
+      );
+    }
   });
 });
 
 describe("getOverview", () => {
-  it("picks visits by filter but measures bounce and duration on whole visits", async () => {
+  it("picks visits by range and filter but measures bounce and duration on whole visits", async () => {
     const { ch, calls } = fakeClickhouse();
 
     await getOverview(ch, { ...range, filters: { path: is("/pricing") } });
 
     const query = calls[0]?.query ?? "";
-    const where = /WHERE (.*?) GROUP BY/s.exec(query)?.[1];
+    const matched = `${IN_RANGE} AND url_path IN {f0:Array(String)}`;
 
-    expect(where).toContain("created_at <");
-    expect(where).not.toContain("url_path");
+    expect(/WHERE (.*?) GROUP BY/s.exec(query)?.[1]).toBe(WHOLE_VISITS);
+    expect(query).toContain(`HAVING countIf(${matched}) > 0`);
     expect(query).toContain(
-      "HAVING countIf(url_path IN {f0:Array(String)}) > 0",
+      `countIf(event_type = 1 AND ${matched}) AS matched_pv`,
     );
   });
 });
