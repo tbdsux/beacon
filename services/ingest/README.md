@@ -11,7 +11,7 @@ tracker script. Nginx sends it every request under `INGEST_PREFIX` (default `/x`
 | `POST <prefix>/<event>`     | Receives events (default `e`). `OPTIONS` answers CORS preflights.                     |
 | `GET /healthz`              | Liveness.                                                                             |
 | `GET /readyz`               | Readiness: the settings copy has loaded and ClickHouse answers.                       |
-| `GET /metrics`              | Uptime, website count, and event and web-vitals writer stats as JSON. The dashboard's System page reads it. |
+| `GET /metrics`              | Uptime, website count, and event, web-vitals and JavaScript-error writer stats as JSON. The dashboard's System page reads it. |
 
 The script and event names are set in the dashboard under **Settings → Tracking**. Health and
 metrics live outside the prefix, so Nginx never exposes them.
@@ -23,8 +23,8 @@ metrics live outside the prefix, so Nginx never exposes them.
 2. **Check the website** against an in-memory copy of websites, API keys and routes. Postgres
    triggers send `NOTIFY ingest_config_changed` and ingest reloads the copy.
 3. **Drop** requests from a host or origin the website doesn't allow. Also drop bots,
-   Do Not Track (if the website respects it), excluded IPs and paths, and event types the
-   website has turned off.
+   Do Not Track (if the website respects it), excluded IPs and paths, datacenter IPs (if the
+   website excludes them), and event types the website has turned off.
 4. **Hash** the IP and user agent into a visitor ID with an HMAC salt that rotates daily or
    monthly (**Settings → Privacy**). The salt comes from `INGEST_SECRET`. Raw IPs and user
    agents are never stored.
@@ -32,8 +32,14 @@ metrics live outside the prefix, so Nginx never exposes them.
 6. **Queue and batch-write** to ClickHouse over the native protocol, every `BATCH_SIZE` rows
    or `FLUSH_INTERVAL_MS`. When the queue is full, new events get `503`.
 
+Dropped events get the same `202` as stored ones.
+
+Engagement reports (time and scroll depth) say how old their pageview is, and ingest dates them back
+to it, so they get the pageview's visitor and visit ID even after a salt rotation. Reports older than
+24 hours are dropped. JavaScript errors are stored in their own table without either ID.
+
 Server events sent with an API key (`createBeaconServer` in `@tbdhdev/beacon-sdk/server`) skip the host,
-bot and DNT checks. Events from a first-party proxy (`proxyBeacon`) keep them: the proxy passes the
+bot, DNT and datacenter checks. Events from a first-party proxy (`proxyBeacon`) keep them: the proxy passes the
 visitor's IP in a header, which is trusted only with a valid API key.
 
 ## Layout
@@ -46,7 +52,7 @@ visitor's IP in a header, which is trusted only with a valid API key.
 | `internal/handler`  | Decodes requests and serves the embedded tracker script.         |
 | `internal/ingest`   | Validation, filtering and the event model.                       |
 | `internal/privacy`  | Visitor and visit IDs from rotating salts.                       |
-| `internal/enrich`   | User-agent parsing and GeoIP lookup.                             |
+| `internal/enrich`   | User-agent parsing, GeoIP lookup and datacenter IP ranges.       |
 | `internal/cache`    | The in-memory copy of Postgres settings, kept fresh by `LISTEN`. |
 | `internal/clickhouse` | The batch writer.                                              |
 
@@ -67,6 +73,17 @@ visitor's IP in a header, which is trusted only with a valid API key.
 | `TRUSTED_PROXY_CIDRS`                          | loopback and private networks | Peers whose header is believed.             |
 | `RATE_LIMIT_PER_SECOND`, `RATE_LIMIT_BURST`    | `20`, `60`       | Per client IP (IPv6 per /64), or per visitor and API key through a proxy (IPv6 per /56). |
 | `RATE_LIMIT_PER_KEY`                           | `1000`           | Per API key through a proxy, with bursts of 3×. One IPv6 /48, and the visitors with no known IP, get a tenth each. |
+
+## Datacenter ranges
+
+`internal/enrich/datacenters.txt` lists the IPv4 and IPv6 ranges of AWS, Google Cloud, Azure, Oracle
+Cloud, DigitalOcean, Linode and Vultr, without the networks that carry real visitors (CDNs, Cloudflare
+WARP, iCloud Private Relay, remote desktops). It is embedded in the binary; ingest never downloads it.
+Refresh it before a release, from the providers' published lists:
+
+```bash
+pnpm --filter @beacon/scripts datacenter-ranges
+```
 
 ## Development
 

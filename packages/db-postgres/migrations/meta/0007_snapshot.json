@@ -1,5 +1,5 @@
 {
-  "id": "19275ed4-de1b-486f-b479-08fe29c7642f",
+  "id": "bb1e611d-d11b-419d-ba1f-14beac401d61",
   "prevId": "7dbadf93-3b47-4483-9702-2afa88580c07",
   "version": "7",
   "dialect": "postgresql",
@@ -810,18 +810,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "google_client_id": {
-          "name": "google_client_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "google_client_secret_encrypted": {
-          "name": "google_client_secret_encrypted",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -1112,8 +1100,36 @@
           "notNull": true,
           "default": false
         },
+        "track_not_found": {
+          "name": "track_not_found",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "track_forms": {
+          "name": "track_forms",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "track_errors": {
+          "name": "track_errors",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "respect_dnt": {
           "name": "respect_dnt",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "exclude_datacenters": {
+          "name": "exclude_datacenters",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -1192,472 +1208,6 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
-    },
-    "app.google_connections": {
-      "name": "google_connections",
-      "schema": "app",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "website_id": {
-          "name": "website_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "service": {
-          "name": "service",
-          "type": "google_service",
-          "typeSchema": "app",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "refresh_token_encrypted": {
-          "name": "refresh_token_encrypted",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "needs_reconnect": {
-          "name": "needs_reconnect",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "google_connections_created_by_index": {
-          "name": "google_connections_created_by_index",
-          "columns": [
-            {
-              "expression": "created_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "google_connections_website_id_websites_id_fk": {
-          "name": "google_connections_website_id_websites_id_fk",
-          "tableFrom": "google_connections",
-          "tableTo": "websites",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "website_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "google_connections_created_by_users_id_fk": {
-          "name": "google_connections_created_by_users_id_fk",
-          "tableFrom": "google_connections",
-          "tableTo": "users",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "google_connections_websiteId_service_unique": {
-          "name": "google_connections_websiteId_service_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "website_id",
-            "service"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "app.imports": {
-      "name": "imports",
-      "schema": "app",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "website_id": {
-          "name": "website_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source": {
-          "name": "source",
-          "type": "import_source",
-          "typeSchema": "app",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "label": {
-          "name": "label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "config": {
-          "name": "config",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "secret_encrypted": {
-          "name": "secret_encrypted",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "import_status",
-          "typeSchema": "app",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "cursor": {
-          "name": "cursor",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "progress": {
-          "name": "progress",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "resume_at": {
-          "name": "resume_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "error": {
-          "name": "error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rows_imported": {
-          "name": "rows_imported",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "rows_skipped": {
-          "name": "rows_skipped",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "issues": {
-          "name": "issues",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "start_date": {
-          "name": "start_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "end_date": {
-          "name": "end_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "finished_at": {
-          "name": "finished_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "imports_website_id_created_at_index": {
-          "name": "imports_website_id_created_at_index",
-          "columns": [
-            {
-              "expression": "website_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "imports_created_by_index": {
-          "name": "imports_created_by_index",
-          "columns": [
-            {
-              "expression": "created_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "imports_one_active_per_website": {
-          "name": "imports_one_active_per_website",
-          "columns": [
-            {
-              "expression": "website_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"app\".\"imports\".\"status\" IN ('pending', 'running')",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "imports_website_id_websites_id_fk": {
-          "name": "imports_website_id_websites_id_fk",
-          "tableFrom": "imports",
-          "tableTo": "websites",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "website_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "imports_created_by_users_id_fk": {
-          "name": "imports_created_by_users_id_fk",
-          "tableFrom": "imports",
-          "tableTo": "users",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "imports_progress_range": {
-          "name": "imports_progress_range",
-          "value": "\"app\".\"imports\".\"progress\" BETWEEN 0 AND 100"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "app.search_console_links": {
-      "name": "search_console_links",
-      "schema": "app",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "website_id": {
-          "name": "website_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "site_url": {
-          "name": "site_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_synced_at": {
-          "name": "last_synced_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "progress": {
-          "name": "progress",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "resume_at": {
-          "name": "resume_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "error": {
-          "name": "error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "search_console_links_created_by_index": {
-          "name": "search_console_links_created_by_index",
-          "columns": [
-            {
-              "expression": "created_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "search_console_links_website_id_websites_id_fk": {
-          "name": "search_console_links_website_id_websites_id_fk",
-          "tableFrom": "search_console_links",
-          "tableTo": "websites",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "website_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "search_console_links_created_by_users_id_fk": {
-          "name": "search_console_links_created_by_users_id_fk",
-          "tableFrom": "search_console_links",
-          "tableTo": "users",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "search_console_links_websiteId_unique": {
-          "name": "search_console_links_websiteId_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "website_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -1676,33 +1226,6 @@
         "digest",
         "spike",
         "zero_traffic"
-      ]
-    },
-    "app.google_service": {
-      "name": "google_service",
-      "schema": "app",
-      "values": [
-        "analytics",
-        "search_console"
-      ]
-    },
-    "app.import_source": {
-      "name": "import_source",
-      "schema": "app",
-      "values": [
-        "ga4",
-        "plausible",
-        "umami"
-      ]
-    },
-    "app.import_status": {
-      "name": "import_status",
-      "schema": "app",
-      "values": [
-        "pending",
-        "running",
-        "completed",
-        "failed"
       ]
     },
     "app.member_role": {

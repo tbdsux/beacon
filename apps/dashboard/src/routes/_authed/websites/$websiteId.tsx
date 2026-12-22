@@ -1,4 +1,6 @@
 import {
+  Bug01Icon,
+  Coins01Icon,
   CursorPointer01Icon,
   DashboardSpeed01Icon,
   DashboardSquare01Icon,
@@ -6,6 +8,7 @@ import {
   LiveStreaming02Icon,
   Search01Icon,
   Settings02Icon,
+  Target02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -18,15 +21,20 @@ import { QueryError } from "@/components/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AnalyticsFilterProvider } from "@/features/analytics/analytics-filter-context";
+import { DeployImpact } from "@/features/analytics/deploy-impact";
+import { ErrorsPanel } from "@/features/analytics/errors-panel";
 import { EventsPanel } from "@/features/analytics/events-panel";
 import { LivePanel } from "@/features/analytics/live-panel";
 import { OverviewPanel } from "@/features/analytics/overview-panel";
 import { analyticsSearchSchema } from "@/features/analytics/search-schema";
 import { AnalyticsToolbar } from "@/features/analytics/toolbar";
+import { VitalCauses } from "@/features/analytics/vital-causes";
 import { WebVitalsPanel } from "@/features/analytics/web-vitals-panel";
 import { ExportDialog } from "@/features/exports/export-dialog";
 import { FunnelsPanel } from "@/features/funnels/funnels-panel";
+import { GoalsPanel } from "@/features/goals/goals-panel";
 import { ImportsCard } from "@/features/imports/imports-card";
+import { RevenuePanel } from "@/features/revenue/revenue-panel";
 import { SearchConsoleCard } from "@/features/search-console/search-console-card";
 import { SearchPanel } from "@/features/search-console/search-panel";
 import { SharingCard } from "@/features/sharing/sharing-card";
@@ -38,9 +46,12 @@ import { orpc } from "@/lib/orpc-client";
 const TABS = [
   "overview",
   "events",
+  "goals",
+  "revenue",
   "funnels",
   "live",
   "vitals",
+  "errors",
   "search",
   "settings",
 ] as const;
@@ -48,9 +59,12 @@ const TABS = [
 const TAB_META: Record<(typeof TABS)[number], [string, IconSvgElement]> = {
   overview: ["Overview", DashboardSquare01Icon],
   events: ["Events", CursorPointer01Icon],
+  goals: ["Goals", Target02Icon],
+  revenue: ["Revenue", Coins01Icon],
   funnels: ["Funnels", FilterIcon],
   live: ["Live", LiveStreaming02Icon],
   vitals: ["Web Vitals", DashboardSpeed01Icon],
+  errors: ["Errors", Bug01Icon],
   search: ["Search", Search01Icon],
   settings: ["Settings", Settings02Icon],
 };
@@ -60,6 +74,8 @@ const GOOGLE_RESULTS = ["connected", "denied", "failed"] as const;
 
 const searchSchema = analyticsSearchSchema.extend({
   tab: z.enum(TABS).catch("overview").default("overview"),
+  /** The deploy compared on the Web Vitals tab; `vitals_regression` alerts link to it. */
+  deploy: z.uuid().optional().catch(undefined),
   google: z.enum(GOOGLE_RESULTS).optional().catch(undefined),
 });
 
@@ -155,7 +171,7 @@ function WebsitePage() {
         </div>
         {search.tab !== "live" && search.tab !== "settings" && (
           <div className="bg-background/80 sticky top-0 z-20 -mx-4 px-4 py-3 backdrop-blur md:-mx-8 md:px-8">
-            <AnalyticsToolbar />
+            <AnalyticsToolbar canManage={site.canManage} />
           </div>
         )}
         <TabsContent value="overview">
@@ -164,6 +180,12 @@ function WebsitePage() {
         <TabsContent value="events">
           <EventsPanel />
         </TabsContent>
+        <TabsContent value="goals">
+          <GoalsPanel canManage={site.canManage} />
+        </TabsContent>
+        <TabsContent value="revenue">
+          <RevenuePanel />
+        </TabsContent>
         <TabsContent value="funnels">
           <FunnelsPanel canManage={site.canManage} />
         </TabsContent>
@@ -171,7 +193,22 @@ function WebsitePage() {
           <LivePanel websiteId={websiteId} />
         </TabsContent>
         <TabsContent value="vitals">
-          <WebVitalsPanel enabled={site.trackWebVitals} />
+          {/* Keyed so one site's numbers never show while another's load. */}
+          <WebVitalsPanel key={websiteId} enabled={site.trackWebVitals}>
+            <DeployImpact
+              deployId={search.deploy}
+              onSelect={(deploy) =>
+                void navigate({
+                  search: (prev) => ({ ...prev, deploy }),
+                  replace: true,
+                })
+              }
+            />
+            <VitalCauses />
+          </WebVitalsPanel>
+        </TabsContent>
+        <TabsContent value="errors">
+          <ErrorsPanel enabled={site.trackErrors} />
         </TabsContent>
         <TabsContent value="search">
           <SearchPanel canManage={site.canManage} />

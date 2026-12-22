@@ -25,3 +25,61 @@ describe("alertInputSchema", () => {
     }
   });
 });
+
+describe("alertInputSchema for metric rules", () => {
+  const goalId = "0d9a1c52-7d0c-4f0e-8f43-6b1f3f0f9a11";
+  const metric = (config: object, goal: string | null = null) =>
+    alertInputSchema.safeParse({
+      ...rule("spike"),
+      type: "metric",
+      goalId: goal,
+      config: { target: "ops@example.com", windowHours: 168, ...config },
+    });
+  const lcp = { metric: "LCP", direction: "above", threshold: 2500 };
+  const signup = {
+    metric: "goalConversionRate",
+    direction: "below",
+    threshold: 2,
+  };
+
+  it("accepts a goal rate, a page's LCP and revenue in one currency", () => {
+    expect(metric(signup, goalId).success).toBe(true);
+    expect(
+      metric({ ...lcp, filters: { path: { op: "is", values: ["/pricing"] } } })
+        .success,
+    ).toBe(true);
+    expect(
+      metric({
+        metric: "revenue",
+        currency: "EUR",
+        direction: "below",
+        threshold: 0.5,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects rules the worker could not evaluate", () => {
+    for (const [config, goal, path] of [
+      [signup, null, "goalId"],
+      [{ ...signup, threshold: 101 }, goalId, "config.threshold"],
+      [{ ...lcp, threshold: undefined }, null, "config.threshold"],
+      [{ ...lcp, direction: undefined }, null, "config.direction"],
+      [{ ...lcp, windowHours: undefined }, null, "config.windowHours"],
+      [{ ...lcp, windowHours: 5 }, null, "config.windowHours"],
+      [{ ...lcp, metric: undefined }, null, "config.metric"],
+      [{ ...lcp, metric: "revenue" }, null, "config.currency"],
+      [
+        { ...lcp, filters: { utmSource: { op: "is", values: ["x"] } } },
+        null,
+        "config.filters",
+      ],
+    ] as const) {
+      expect(metric(config, goal).error?.issues[0]?.path.join(".")).toBe(path);
+    }
+  });
+
+  it("drops a goal the rule does not use, so deleting it keeps the rule", () => {
+    expect(metric(lcp, goalId).data?.goalId).toBeNull();
+    expect(metric(signup, goalId).data?.goalId).toBe(goalId);
+  });
+});

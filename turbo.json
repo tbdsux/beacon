@@ -7,6 +7,13 @@
     },
     "typecheck": {},
     "test": {},
+    "@beacon/dashboard#test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/actions/deploy/**",
+        "$TURBO_ROOT$/infra/nginx/templates/**"
+      ]
+    },
     "dev": {
       "cache": false,
       "persistent": true

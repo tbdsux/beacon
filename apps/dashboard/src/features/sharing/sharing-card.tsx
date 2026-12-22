@@ -129,6 +129,17 @@ export function SharingCard({
         {shareUrl && (
           <div className="grid gap-2">
             <CopyBlock label="share link" code={shareUrl} />
+            <CopyBlock
+              label="embed code"
+              language="html"
+              code={`<iframe src="${shareUrl}?embed=true" title="Website analytics" loading="lazy" style="width: 100%; height: 900px; border: 0"></iframe>`}
+            />
+            <p className="text-muted-foreground text-xs">
+              The iframe shows the dashboard inside another page. It follows the
+              visitor&apos;s light or dark mode; add{" "}
+              <code>&amp;theme=light</code> or <code>&amp;theme=dark</code> to
+              its address to match your page.
+            </p>
             {!website.hasSharePassword && (
               <CopyBlock
                 label="badge"

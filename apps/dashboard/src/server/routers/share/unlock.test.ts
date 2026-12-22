@@ -14,16 +14,15 @@ vi.mock("../../services", () => ({
   }),
 }));
 
-const run = (password: string) =>
+const run = (
+  password: string,
+  embed = false,
+  resHeaders: Headers = new Headers(),
+) =>
   call(
     unlock,
-    { shareId: "share-abc", password },
-    {
-      context: {
-        request: new Request("http://localhost"),
-        resHeaders: new Headers(),
-      },
-    },
+    { shareId: "share-abc", password, embed },
+    { context: { request: new Request("http://localhost"), resHeaders } },
   );
 
 /** Keys `isRateLimited` incremented. */
@@ -48,8 +47,18 @@ describe("share.unlock", () => {
   });
 
   it("does not count a successful unlock against the link", async () => {
-    await expect(run("correct-horse")).resolves.toEqual({ ok: true });
+    await expect(run("correct-horse")).resolves.toEqual({ token: undefined });
     expect(counted()).not.toContain("ratelimit:share:id:share-abc");
+  });
+
+  it("hands the token to an embed only, next to its cookie", async () => {
+    const resHeaders = new Headers();
+    const { token } = await run("correct-horse", true, resHeaders);
+
+    expect(token).toMatch(/^\d+\./);
+    expect(resHeaders.get("set-cookie")).toContain(
+      `beacon_share_embed_11111111-1111-4111-8111-111111111111=${token}`,
+    );
   });
 
   it("refuses once the link has 100 failed guesses", async () => {

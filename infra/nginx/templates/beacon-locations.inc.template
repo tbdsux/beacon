@@ -3,7 +3,8 @@
 # Server level, next to tls.conf's HSTS header. The locations below must not use add_header,
 # or they stop inheriting these.
 add_header X-Content-Type-Options nosniff always;
-add_header X-Frame-Options DENY always;
+# DENY, except on the page the dashboard lets other sites embed (see beacon-frame-options.conf).
+add_header X-Frame-Options $beacon_frame_options always;
 add_header Referrer-Policy same-origin always;
 
 # Everything under the neutral prefix goes to Go, so renaming the script or event path in

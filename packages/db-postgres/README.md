@@ -1,9 +1,9 @@
 # @beacon/db-postgres
 
-The Drizzle schema, client and migrations for Beacon's app data: users, sessions, websites,
-members, API keys, funnels, alert rules, annotations, imports, Google
-connections and system settings. Every table lives in
-the `app` Postgres schema. Analytics data is in ClickHouse instead
+The Drizzle schema, client and migrations for Beacon's app data: users, invites, sessions,
+websites, members, API keys, goals, funnels, segments, alert rules, annotations, imports, Google
+connections and system settings. Every table lives in the `app` Postgres schema. Analytics data is in
+ClickHouse instead
 ([`@beacon/db-clickhouse`](../db-clickhouse/README.md)).
 
 ```ts

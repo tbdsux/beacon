@@ -10,7 +10,8 @@ import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
 
 /** Says when the overview has imported history in it, and turns that off and on. */
 export function ImportedNotice() {
-  const { overviewInput, search, setImported, shared } = useAnalyticsFilters();
+  const { overviewInput, goalId, search, setImported, shared } =
+    useAnalyticsFilters();
   // The same query as the KPI cards.
   const { data } = useQuery(
     orpc.analytics.overview.queryOptions({ input: overviewInput }),
@@ -45,6 +46,9 @@ export function ImportedNotice() {
           ? "Imported daily totals can't be filtered; remove the filters to see them."
           : imported.included &&
             "It has visitors per day only, so people who came back on another day count again."}
+        {imported.included &&
+          goalId &&
+          " The breakdowns leave it out while they show conversions."}
       </p>
       {!imported.filtered && (
         <div className="flex items-center gap-2">

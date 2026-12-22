@@ -66,6 +66,7 @@ const schedules = [
   [queues.maintenance, "enforce-clickhouse-retention", env.RETENTION_CRON],
   [queues.notifications, "dispatch-digests", env.DIGEST_CRON],
   [queues.notifications, "check-traffic-anomalies", env.ANOMALY_CRON],
+  [queues.notifications, "check-vitals-regressions", env.ANOMALY_CRON],
   [queues.imports, "dispatch-search-console", env.SEARCH_CONSOLE_CRON],
 ] as const;
 

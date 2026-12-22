@@ -17,7 +17,7 @@ export const timeseries = optionalAuthProcedure
       input.websiteId,
       input.filters,
     );
-    const range = toRange(input);
+    const range = toRange(input, shared);
     const history = input.imported
       ? await importedHistory(context, {
           range,

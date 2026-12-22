@@ -14,7 +14,7 @@ for file in postgres.dump events.native.gz web_vitals.native.gz hourly_stats.nat
 done
 
 # Backups made before these tables existed don't have them; they are emptied then.
-tables=(events web_vitals hourly_stats imported_stats search_stats)
+tables=(events web_vitals hourly_stats js_errors imported_stats search_stats)
 
 # Validate everything before deleting anything.
 for table in "${tables[@]}"; do

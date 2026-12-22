@@ -108,6 +108,15 @@ describe("merging", () => {
     ]);
   });
 
+  it("keeps a point empty that has not started yet", () => {
+    const t = "2026-01-02T00:00:00";
+    const later = { t, pageviews: null, visitors: null };
+
+    expect(
+      mergeTimeseries([later], [{ t, pageviews: 3, visitors: 2 }]),
+    ).toEqual([later]);
+  });
+
   it("joins breakdown rows by value and ranks entry pages by visits", () => {
     const own = [
       { value: "/a", visitors: 5, count: 5 },

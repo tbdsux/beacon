@@ -6,6 +6,7 @@
     "typecheck": "tsc -p .",
     "seed": "tsx seed-events.ts",
     "example-site": "tsx example-site.ts",
+    "datacenter-ranges": "tsx datacenter-ranges.ts",
     "fake-sources": "tsx fake-sources.ts"
   },
   "dependencies": {

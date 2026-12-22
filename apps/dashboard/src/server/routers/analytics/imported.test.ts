@@ -1,5 +1,6 @@
 import { call } from "@orpc/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { metrics } from "./metrics";
 import { overview } from "./overview";
 import { timeseries } from "./timeseries";
 
@@ -25,6 +26,11 @@ vi.mock("../../auth/session", () => ({
 vi.mock("../../services", () => ({
   getServices: () => ({
     db: {
+      query: {
+        goals: {
+          findFirst: () => Promise.resolve({ type: "event", value: "signup" }),
+        },
+      },
       select: () => ({
         from: () => ({
           where: () => ({
@@ -114,6 +120,18 @@ describe("imported history", () => {
     expect((await call(overview, input, context)).imported).toBeNull();
     await call(timeseries, input, context);
     expect(importedQueries()).toEqual([]);
+  });
+
+  it("stays out of breakdowns that show a goal's conversions", async () => {
+    const pages = { ...input, type: "pages" as const };
+
+    await call(metrics, pages, context);
+    expect(importedQueries()).toHaveLength(1);
+
+    queries.length = 0;
+    await call(metrics, { ...pages, goalId: websiteId }, context);
+    expect(importedQueries()).toEqual([]);
+    expect(queries[0]?.query).toContain("AS conversions");
   });
 
   it("says nothing of an import whose days retention has deleted", async () => {

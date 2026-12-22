@@ -207,6 +207,10 @@ export function mergeOverview<T extends Overview>(
   };
 }
 
+/** Null stays null: the bucket has not started yet. */
+const plus = (own: number | null, extra: number | null) =>
+  own === null ? null : own + (extra ?? 0);
+
 export function mergeTimeseries<T extends TimeseriesPoint>(
   own: T[],
   imported: TimeseriesPoint[],
@@ -219,8 +223,8 @@ export function mergeTimeseries<T extends TimeseriesPoint>(
     return extra
       ? {
           ...point,
-          pageviews: point.pageviews + extra.pageviews,
-          visitors: point.visitors + extra.visitors,
+          pageviews: plus(point.pageviews, extra.pageviews),
+          visitors: plus(point.visitors, extra.visitors),
         }
       : point;
   });

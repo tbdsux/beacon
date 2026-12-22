@@ -18,7 +18,7 @@ export const overview = optionalAuthProcedure
       input.websiteId,
       input.filters,
     );
-    const range = toRange(input);
+    const range = toRange(input, shared);
     const span = range.to.getTime() - range.from.getTime();
     const before = {
       ...range,

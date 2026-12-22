@@ -71,4 +71,11 @@ describe("analyticsSearchSchema", () => {
     expect(Object.keys(kept)).toHaveLength(20);
     expect(kept["prop:p0"]).toEqual(is("x"));
   });
+
+  it("ignores a goal that is not an id", () => {
+    const goal = "0d9a1c52-7d0c-4f0e-8f43-6b1f3f0f9a11";
+
+    expect(analyticsSearchSchema.parse({ goal }).goal).toBe(goal);
+    expect(analyticsSearchSchema.parse({ goal: "x" }).goal).toBeUndefined();
+  });
 });

@@ -1,6 +1,11 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { sessions, systemSettings, websites } from "@beacon/db-postgres";
+import {
+  invites,
+  sessions,
+  systemSettings,
+  websites,
+} from "@beacon/db-postgres";
 import { enqueue, parseJobData } from "@beacon/queue";
 import { UnrecoverableError, Worker } from "bullmq";
 import { lt } from "drizzle-orm";
@@ -23,6 +28,7 @@ async function deleteWebsiteAnalytics(
     "events",
     "web_vitals",
     "hourly_stats",
+    "js_errors",
     "imported_stats",
     "search_stats",
   ]) {
@@ -39,6 +45,9 @@ async function pruneExpired(deps: WorkerDeps) {
   const { rowCount } = await deps.db
     .delete(sessions)
     .where(lt(sessions.expiresAt, new Date()));
+  const expiredInvites = await deps.db
+    .delete(invites)
+    .where(lt(invites.expiresAt, new Date()));
   const entries = await readdir(deps.env.EXPORTS_DIR, {
     withFileTypes: true,
   }).catch(() => []);
@@ -57,6 +66,7 @@ async function pruneExpired(deps: WorkerDeps) {
 
   return {
     sessions: rowCount ?? 0,
+    invites: expiredInvites.rowCount ?? 0,
     exports,
     uploads: await pruneImportFiles(deps),
   };
@@ -75,6 +85,7 @@ async function enforceRetention(deps: WorkerDeps) {
       ["events", "created_at"],
       ["web_vitals", "created_at"],
       ["hourly_stats", "bucket_hour"],
+      ["js_errors", "created_at"],
       ["imported_stats", "date"],
       ["search_stats", "date"],
     ];
@@ -96,6 +107,7 @@ async function enforceRetention(deps: WorkerDeps) {
                 SELECT website_id FROM analytics.events
                 UNION DISTINCT SELECT website_id FROM analytics.web_vitals
                 UNION DISTINCT SELECT website_id FROM analytics.hourly_stats
+                UNION DISTINCT SELECT website_id FROM analytics.js_errors
                 UNION DISTINCT SELECT website_id FROM analytics.imported_stats
                 UNION DISTINCT SELECT website_id FROM analytics.search_stats)`,
       format: "JSONEachRow",

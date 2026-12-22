@@ -1,0 +1,7 @@
+# http-level, used by beacon-locations.inc. The dashboard decides who may frame a page and says so
+# in Content-Security-Policy. Only an embedded share page allows it; nginx sends no header for an
+# empty value.
+map $upstream_http_content_security_policy $beacon_frame_options {
+  default DENY;
+  "frame-ancestors *" "";
+}

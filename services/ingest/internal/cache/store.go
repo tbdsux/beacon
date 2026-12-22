@@ -94,7 +94,8 @@ func (s *Store) loadSettings(ctx context.Context, snap *Snapshot) error {
 func (s *Store) loadWebsites(ctx context.Context, snap *Snapshot) error {
 	rows, err := s.pool.Query(ctx, `
 		SELECT id::text, domain, allowed_hostnames, excluded_paths, excluded_ips,
-		       track_outbound, track_downloads, track_web_vitals, respect_dnt
+		       track_outbound, track_downloads, track_web_vitals, respect_dnt,
+		       track_not_found, track_forms, track_errors, exclude_datacenters
 		FROM app.websites WHERE is_active`)
 	if err != nil {
 		return fmt.Errorf("load websites: %w", err)
@@ -108,7 +109,8 @@ func (s *Store) loadWebsites(ctx context.Context, snap *Snapshot) error {
 		)
 
 		if err := rows.Scan(&w.ID, &w.Domain, &w.AllowedHostnames, &w.ExcludedPaths, &excludedIPs,
-			&w.TrackOutbound, &w.TrackDownloads, &w.TrackWebVitals, &w.RespectDNT); err != nil {
+			&w.TrackOutbound, &w.TrackDownloads, &w.TrackWebVitals, &w.RespectDNT,
+			&w.TrackNotFound, &w.TrackForms, &w.TrackErrors, &w.ExcludeDatacenters); err != nil {
 			return fmt.Errorf("scan website: %w", err)
 		}
 

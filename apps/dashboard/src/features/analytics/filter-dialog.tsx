@@ -4,6 +4,7 @@ import {
   PROP_FILTER_PREFIX,
   type Filter,
   type FilterField,
+  type Filters,
 } from "@beacon/shared";
 import { useState, type ReactElement } from "react";
 import { z } from "zod";
@@ -18,7 +19,6 @@ import {
 import { MAX_FILTER_VALUE, MAX_FILTERS } from "@/lib/schemas/analytics";
 import { lineList } from "@/lib/schemas/websites";
 import { FILTER_LABELS, fieldLabel, OPERATOR_LABELS } from "./filter-labels";
-import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
 
 const PROPERTY = "prop";
 
@@ -62,19 +62,28 @@ function initialValues(field?: FilterField, filter?: Filter): FormValues {
   };
 }
 
+export interface EditableFilters {
+  filters: Filters;
+  setFilter: (field: FilterField, filter: Filter | undefined) => void;
+  /** The only dimensions on offer; without it all of them are, and event properties too. */
+  only?: readonly string[] | undefined;
+}
+
 /** Adds a filter, or edits the one on `field` (its dimension then stays fixed). */
 export function FilterDialog({
   field,
   trigger,
-}: {
+  filters,
+  setFilter,
+  only,
+}: EditableFilters & {
   field?: FilterField;
   trigger: ReactElement;
 }) {
   const [open, setOpen] = useState(false);
-  const { search, shared, setFilter } = useAnalyticsFilters();
-  const current = field && search.filters[field];
+  const current = field && filters[field];
   // The URL keeps only the first MAX_FILTERS, so a new one past that would vanish.
-  const full = !field && Object.keys(search.filters).length >= MAX_FILTERS;
+  const full = !field && Object.keys(filters).length >= MAX_FILTERS;
   const form = useAppForm({
     defaultValues: initialValues(field, current),
     validators: { onSubmit: formSchema },
@@ -120,6 +129,8 @@ export function FilterDialog({
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
+            // React bubbles this through the portal, into the form this dialog was opened from.
+            e.stopPropagation();
             void form.handleSubmit();
           }}
         >
@@ -130,8 +141,10 @@ export function FilterDialog({
                   <f.SelectField
                     label="Filter by"
                     options={
-                      shared
-                        ? DIMENSION_OPTIONS
+                      only
+                        ? DIMENSION_OPTIONS.filter((o) =>
+                            only.includes(o.value),
+                          )
                         : [
                             ...DIMENSION_OPTIONS,
                             { value: PROPERTY, label: "Event property" },

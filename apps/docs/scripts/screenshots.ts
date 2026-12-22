@@ -83,8 +83,8 @@ if (!email || !password) {
 await page.goto(`${base}/login`);
 await shot("login", card);
 await page.getByLabel("Email").fill(email);
-await page.getByLabel("Password").fill(password);
-await page.getByRole("button", { name: "Sign in" }).click();
+await page.getByLabel("Password", { exact: true }).fill(password);
+await page.getByRole("button", { name: "Sign in", exact: true }).click();
 await page.waitForURL(`${base}/`);
 
 await shot("websites");
@@ -117,6 +117,12 @@ await shot("overview-filtered");
 await page.goto(`${site}?tab=events&range=30d`);
 await shot("events");
 
+await page.goto(`${site}?tab=goals&range=30d&compare=true`);
+await shot("goals");
+
+await page.goto(`${site}?tab=revenue&range=30d`);
+await shot("revenue");
+
 await page.goto(`${site}?tab=funnels&range=30d`);
 await shot("funnels");
 await dialogShot("funnel-dialog", "New funnel");
@@ -126,6 +132,20 @@ await shot("live");
 
 await page.goto(`${site}?tab=vitals&range=30d`);
 await shot("web-vitals");
+
+for (const [name, title] of [
+  ["web-vitals-deploy", "Before and after a deploy"],
+  ["web-vitals-causes", "Behind the slow scores"],
+] as const) {
+  const vitals = card.filter({ hasText: title });
+
+  await vitals.evaluate((el) => {
+    // Room for the sticky date-range toolbar.
+    el.style.scrollMarginTop = "112px";
+    el.scrollIntoView({ block: "start" });
+  });
+  await shot(name, vitals);
+}
 
 await page.goto(`${site}?tab=settings`);
 await shot("website-settings");
