@@ -15,7 +15,7 @@ export interface RangeQuery {
   filters?: Filters;
 }
 
-type Params = Record<string, unknown>;
+export type Params = Record<string, unknown>;
 
 // Source as GA4 reads it: the UTM source when the link is tagged, else the referring domain.
 const SOURCE = "lower(if(utm_source = '', referrer_domain, utm_source))";
@@ -32,7 +32,7 @@ const EMAIL_RE = "^(e[-_ ]?mail|newsletter)$";
  * A pageview's marketing channel, after GA4's default channel group (shopping, audio, SMS and push
  * left out). Only a visit's first pageview carries its referrer and UTM tags, so read it there.
  */
-const CHANNEL = `multiIf(
+export const CHANNEL = `multiIf(
   match(url_query, '(^|&)(gclid|gbraid|wbraid|msclkid)=') OR (${PAID} AND match(${SOURCE}, '${SEARCH_RE}')), 'Paid search',
   ${PAID} AND match(${SOURCE}, '${SOCIAL_RE}'), 'Paid social',
   ${PAID} AND match(${SOURCE}, '${VIDEO_RE}'), 'Paid video',
@@ -99,7 +99,7 @@ function condition(expr: string, op: Filter["op"], param: string): string {
  * `WHERE` clause for website + time range + filters (`sql`), also split into `range` and `filter`
  * (empty when unfiltered). Values and property names are always bound parameters.
  */
-function where(q: RangeQuery): {
+export function where(q: RangeQuery): {
   sql: string;
   range: string;
   filter: string;
@@ -154,9 +154,9 @@ function where(q: RangeQuery): {
 }
 
 // Above 256 MB a GROUP BY spills to disk instead of failing on a small server.
-const SPILL = "SETTINGS max_bytes_before_external_group_by = 268435456";
+export const SPILL = "SETTINGS max_bytes_before_external_group_by = 268435456";
 
-async function rows<T>(
+export async function rows<T>(
   ch: ClickHouseClient,
   query: string,
   params: Params,

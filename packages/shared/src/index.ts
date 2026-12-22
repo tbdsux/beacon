@@ -36,6 +36,13 @@ export const funnelStepSchema = z.object({
 
 export type FunnelStep = z.infer<typeof funnelStepSchema>;
 
+/** ISO 4217 code, as sent in a custom event's `currency` property. */
+export const currencySchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z]{3}$/, "Enter a currency code like EUR");
+
 export const alertConfigSchema = z.object({
   /** Email recipient (channel=email) or webhook URL (channel=webhook). */
   target: z.string().min(1).max(2000),
@@ -217,3 +224,18 @@ export const METRIC_TYPES = [
 ] as const;
 
 export type MetricType = (typeof METRIC_TYPES)[number];
+
+/** Breakdowns of revenue. Visit sources come from the visit's first pageview; `pages` is where the event fired. */
+export const REVENUE_METRIC_TYPES = [
+  "channels",
+  "referrers",
+  "utmSource",
+  "utmMedium",
+  "utmCampaign",
+  "utmTerm",
+  "utmContent",
+  "pages",
+  "entry",
+] as const satisfies MetricType[];
+
+export type RevenueMetricType = (typeof REVENUE_METRIC_TYPES)[number];

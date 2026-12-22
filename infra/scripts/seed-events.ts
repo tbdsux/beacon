@@ -202,6 +202,16 @@ function pageRows(
     });
   }
 
+  if (path === "/pricing" && Math.random() < 0.08) {
+    extra(15_000, EventType.Custom, "purchase", {
+      revenue: String(pick([19, 49.9, 199])),
+      currency: weighted([
+        ["EUR", 7],
+        ["USD", 3],
+      ]),
+    });
+  }
+
   if (path.startsWith("/docs") && Math.random() < 0.1) {
     extra(8_000, EventType.FileDownload, "download", {
       url: `https://${site!.domain}/files/beacon-guide.pdf`,

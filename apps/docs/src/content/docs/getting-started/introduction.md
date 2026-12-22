@@ -13,6 +13,7 @@ databases you run yourself.
   breakdowns by page, referrer, UTM tag, location, browser, OS and device, and filters on any of
   them. See [Overview](/dashboard/overview/).
 - **Events and funnels:** custom events with properties, and funnels across pages and events.
+- **Revenue:** what custom events bring in, per currency, channel, campaign and page.
 - **Live view:** the event stream as it arrives, and who is on the site right now.
 - **Web Vitals:** LCP, INP, CLS and TTFB from real visitors, per page.
 - **Annotations:** markers on the chart for deploys and launches, from the dashboard or from CI.

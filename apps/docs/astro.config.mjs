@@ -48,6 +48,7 @@ export default defineConfig({
           items: [
             "dashboard/overview",
             "dashboard/events",
+            "dashboard/revenue",
             "dashboard/funnels",
             "dashboard/live",
             "dashboard/web-vitals",

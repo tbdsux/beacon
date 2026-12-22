@@ -24,8 +24,11 @@ The [ingest service](../../services/ingest/README.md) writes `events` and `web_v
 ## Queries
 
 `src/analytics.ts` holds the queries: overview, timeseries, breakdowns (`getMetric`), event
-properties, live events and realtime, web vitals, website summaries and funnels. Their tests are
-in `analytics.test.ts`.
+properties, live events and realtime, web vitals, website summaries and funnels. `src/revenue.ts`
+builds on its filters: revenue from custom events with `revenue` and `currency` properties, in total,
+per event name and per source or page. Sums are per currency, as Decimal.
+
+The tests sit next to each file.
 
 ## Migrations
 

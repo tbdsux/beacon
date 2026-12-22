@@ -117,6 +117,9 @@ await shot("overview-filtered");
 await page.goto(`${site}?tab=events&range=30d`);
 await shot("events");
 
+await page.goto(`${site}?tab=revenue&range=30d`);
+await shot("revenue");
+
 await page.goto(`${site}?tab=funnels&range=30d`);
 await shot("funnels");
 await dialogShot("funnel-dialog", "New funnel");
