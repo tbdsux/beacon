@@ -22,13 +22,13 @@ It looks like this:
 ></script>
 ```
 
-| Attribute           | What it does                                    |
-| :------------------ | :---------------------------------------------- |
-| `data-website-id`   | Required. Without it the script does nothing.   |
-| `data-outbound`     | `"true"` tracks clicks on links to other hosts. |
-| `data-downloads`    | `"true"` tracks clicks on file links.           |
-| `data-web-vitals`   | `"true"` sends LCP, INP, CLS and TTFB.          |
-| `data-hash-routing` | `"true"` records `/#/pricing` as `/pricing`.    |
+| Attribute           | What it does                                                               |
+| :------------------ | :------------------------------------------------------------------------- |
+| `data-website-id`   | Required. Without it the script does nothing.                              |
+| `data-outbound`     | `"true"` tracks clicks on links to other hosts.                            |
+| `data-downloads`    | `"true"` tracks clicks on file links.                                      |
+| `data-web-vitals`   | `"true"` sends LCP, INP, CLS and TTFB, and the element behind the first 3. |
+| `data-hash-routing` | `"true"` records `/#/pricing` as `/pricing`.                               |
 
 Pageviews, including client-side navigations, are recorded automatically. Calls to
 `beacon.track()`, `beacon.identify()` and `beacon.page()` made before the script loads are

@@ -40,10 +40,25 @@ export interface BeaconConfig {
 interface LayoutShift extends PerformanceEntry {
   value: number;
   hadRecentInput: boolean;
+  /** Largest first. */
+  sources?: { node: Node | null }[];
 }
 
 interface EventTiming extends PerformanceEntry {
   interactionId?: number;
+  target: Node | null;
+}
+
+interface LargestPaint extends PerformanceEntry {
+  element: Element | null;
+  url: string;
+}
+
+/** What was behind a web vital: the element, plus the image (LCP) or the kind of input (INP). */
+interface VitalCause {
+  target?: string;
+  url?: string;
+  type?: "pointer" | "keyboard";
 }
 
 const IGNORE_KEY = "beacon.ignore";
@@ -331,8 +346,13 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
   if (config.webVitals) {
     // Vitals describe the page load, so they belong to the first page recorded (after any redirect
     // the router made before its first page() call), not the route open when the tab is hidden.
-    observeVitals((vitals, load) =>
-      send("vitals", { url: landingUrl ?? currentUrl(), props: vitals, load }),
+    observeVitals((vitals, load, causes) =>
+      send("vitals", {
+        url: landingUrl ?? currentUrl(),
+        props: vitals,
+        load,
+        causes,
+      }),
     );
   }
 
@@ -361,8 +381,59 @@ function onTitle(callback: () => void) {
   });
 }
 
+// Ids and classes with a digit are often generated (`:r1:`, `css-1x2y3z`) or a record's id, which would
+// report one element under many names.
+const STABLE_NAME_RE = /^[a-z_-]{1,30}$/i;
+
+// Names an element: the nearest `data-beacon-label`, else a short selector. Never its text or value.
+function describeElement(node?: EventTarget | null): string | undefined {
+  let el = node instanceof Element ? node : (node as Node)?.parentElement;
+  let path = el
+    ?.closest("[data-beacon-label]")
+    ?.getAttribute("data-beacon-label");
+
+  if (path) {
+    return path.slice(0, 200);
+  }
+
+  for (let depth = 0; el && depth < 3; depth++) {
+    const { id, localName } = el;
+    let name = localName;
+    let next = el.parentElement;
+
+    if (STABLE_NAME_RE.test(id)) {
+      name += `#${id}`;
+      next = null;
+    } else {
+      const twins = Array.from(next?.children ?? [el]).filter(
+        (child) => child.localName === localName,
+      );
+
+      name += Array.from(el.classList)
+        .filter((c) => STABLE_NAME_RE.test(c))
+        .slice(0, 2)
+        .map((c) => `.${c}`)
+        .join("");
+
+      if (twins[1]) {
+        name += `:nth-of-type(${twins.indexOf(el) + 1})`;
+      }
+    }
+
+    path = path ? `${name} > ${path}` : name;
+    el = next;
+  }
+
+  // Cut from the front, so the element itself is kept.
+  return path?.slice(-200);
+}
+
 function observeVitals(
-  report: (vitals: Record<string, number>, load: string) => void,
+  report: (
+    vitals: Record<string, number>,
+    load: string,
+    causes: Record<string, VitalCause>,
+  ) => void,
 ) {
   // Every report from one page load carries the same id, so the dashboard counts it once.
   const newLoad = () =>
@@ -371,6 +442,8 @@ function observeVitals(
     ).join("");
   let load = newLoad();
   let vitals: Record<string, number> = {};
+  // Described as entries arrive: the element may be gone by the time the page is hidden.
+  let causes: Record<string, VitalCause> = {};
   // What the last report sent, per metric.
   let sent: Record<string, number> = {};
   // Entries the browser has queued but not yet delivered, pulled in just before reporting.
@@ -418,9 +491,14 @@ function observeVitals(
   let lcpStart: number | undefined;
 
   observe("largest-contentful-paint", (entries) => {
-    for (const entry of entries) {
+    for (const entry of entries as LargestPaint[]) {
       if (entry.startTime < firstHidden) {
         lcpStart = entry.startTime;
+        causes.LCP = {
+          target: describeElement(entry.element),
+          // Without the query, which may hold a signature. Skips data: and blob: images.
+          url: /^https?:[^?#]+/.exec(entry.url)?.[0],
+        };
       }
     }
   });
@@ -440,6 +518,9 @@ function observeVitals(
   let windowValue = 0;
   let windowStart = 0;
   let previous = 0;
+  // The largest shift in the window, and the element that moved.
+  let largestShift = 0;
+  let shifted: string | undefined;
 
   observe("layout-shift", (entries) => {
     for (const entry of entries as LayoutShift[]) {
@@ -455,9 +536,46 @@ function observeVitals(
       windowValue = sameWindow ? windowValue + entry.value : entry.value;
       windowStart = sameWindow ? windowStart : entry.startTime;
       previous = entry.startTime;
-      vitals.CLS = Math.max(vitals.CLS ?? 0, windowValue);
+
+      if (!sameWindow || entry.value > largestShift) {
+        largestShift = entry.value;
+        shifted = describeElement(entry.sources?.find((s) => s.node)?.node);
+      }
+
+      if (windowValue > (vitals.CLS ?? 0)) {
+        vitals.CLS = windowValue;
+        causes.CLS = { target: shifted };
+      }
     }
   });
+
+  // A handler that removes its own element (closing a dialog) leaves the entry without a target, so
+  // the element is also named when the input happens.
+  let inputAt = Infinity;
+  let inputTarget: string | undefined;
+
+  for (const type of ["pointerdown", "keydown"]) {
+    addEventListener(
+      type,
+      (event) => {
+        inputAt = event.timeStamp;
+        inputTarget = describeElement(event.target);
+      },
+      true,
+    );
+  }
+
+  const onInteraction = (entry: EventTiming) => {
+    if (entry.duration > (vitals.INP ?? -1)) {
+      vitals.INP = entry.duration;
+      causes.INP = {
+        target:
+          describeElement(entry.target) ??
+          (inputAt <= entry.startTime ? inputTarget : undefined),
+        type: /^key/.test(entry.name) ? "keyboard" : "pointer",
+      };
+    }
+  };
 
   // shortcut: INP is the slowest interaction, not the p98; matches web-vitals below ~50 interactions per page.
   // getWebVitals keeps each page load's largest value, so a p98 (which can drop) needs that query changed too.
@@ -466,7 +584,7 @@ function observeVitals(
     (entries) => {
       for (const entry of entries as EventTiming[]) {
         if (entry.interactionId) {
-          vitals.INP = Math.max(vitals.INP ?? 0, entry.duration);
+          onInteraction(entry);
         }
       }
     },
@@ -474,11 +592,9 @@ function observeVitals(
   );
   // "event" entries start at 40ms, so a page whose interactions are all fast would report no INP.
   // The first input is always reported, whatever its duration (as the web-vitals library does).
-  observe("first-input", (entries) => {
-    for (const entry of entries) {
-      vitals.INP = Math.max(vitals.INP ?? 0, entry.duration);
-    }
-  });
+  observe("first-input", (entries) =>
+    (entries as EventTiming[]).forEach(onInteraction),
+  );
 
   // 0 (or a time still to come) when the browser has no real value, e.g. for some cached loads.
   const ttfb = () => {
@@ -503,6 +619,7 @@ function observeVitals(
     if (event.persisted) {
       load = newLoad();
       vitals = shifts ? { CLS: 0 } : {};
+      causes = {};
       sent = {};
       windowValue = 0;
       lcpStart = undefined;
@@ -533,7 +650,7 @@ function observeVitals(
 
     if (Object.keys(changed).length > 0) {
       Object.assign(sent, changed);
-      report(changed, load);
+      report(changed, load, causes);
     }
   };
 

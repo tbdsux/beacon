@@ -16,7 +16,7 @@ All tables are in the `analytics` database.
 | Table          | What it holds                                                                                                                     |
 | :------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
 | `events`       | One row per event. `event_type`: 1 pageview, 2 custom event, 3 identify, 4 outbound click, 5 download.                            |
-| `web_vitals`   | LCP, INP, CLS and TTFB samples.                                                                                                   |
+| `web_vitals`   | LCP, INP, CLS and TTFB samples, with the element behind each.                                                                     |
 | `hourly_stats` | Hourly rollup for unfiltered KPIs and timeseries. Filtered queries, and timezones with a half-hour offset, read `events` instead. |
 
 The [ingest service](../../services/ingest/README.md) writes `events` and `web_vitals`.

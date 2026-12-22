@@ -45,7 +45,7 @@ the website's **Settings** tab under **Tracking code**.
 | `autoPageviews` | `true`   | Record pageviews from the browser history. Set `false` to call `page()` from your router.                                                                                            |
 | `outbound`      | `false`  | Track clicks on links to other hosts.                                                                                                                                                |
 | `downloads`     | `false`  | Track clicks on file links (`pdf`, `zip`, `csv`, `docx`, `mp4`, ...).                                                                                                                |
-| `webVitals`     | `false`  | Send LCP, INP, CLS and TTFB when the page is hidden, and CLS and INP again if they grow.                                                                                             |
+| `webVitals`     | `false`  | Send LCP, INP, CLS and TTFB when the page is hidden, and CLS and INP again if they grow. The first three come with the element behind them.                                          |
 | `hashRouting`   | `false`  | The app routes in the URL hash (`/#/pricing`, e.g. Vue's `createWebHashHistory`, React Router's `HashRouter`): record `/pricing` as the page. Also set it in framework integrations. |
 
 ## API
@@ -76,6 +76,10 @@ page(); // record a pageview for the current URL, or page("/virtual/path")
   that loaded, not the route open when the tab is hidden. Good scores are reported too (a CLS
   of 0, an INP from a fast first interaction). If the visitor comes back and CLS or INP get
   worse, the next hide sends the new values, and the dashboard still counts the page load once.
+- **Web vitals name what caused them.** LCP, INP and CLS come with a short selector (tag, id,
+  classes, position) for the largest element, the slowest interaction's target and the element
+  that shifted most, plus the image URL without its query for LCP. Text and typed values are never
+  read. Put `data-beacon-label="Apply coupon"` on an element, or around it, to name it yourself.
 
 ### Declarative events
 

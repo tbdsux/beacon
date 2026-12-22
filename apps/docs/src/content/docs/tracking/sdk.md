@@ -30,15 +30,15 @@ forward, and `replaceState` to another path). The website id and event URL are o
 
 ## Options
 
-| Option          | Default  | What it does                                                                                                 |
-| :-------------- | :------- | :----------------------------------------------------------------------------------------------------------- |
-| `websiteId`     | required | Website id from the dashboard.                                                                               |
-| `endpoint`      | `/x/e`   | Event URL: your Beacon origin, the ingest prefix and the event path. Relative URLs resolve against the page. |
-| `autoPageviews` | `true`   | Record pageviews from the browser history. Set `false` to call `page()` from your router.                    |
-| `outbound`      | `false`  | Track clicks on links to other hosts.                                                                        |
-| `downloads`     | `false`  | Track clicks on file links (`pdf`, `zip`, `csv`, `docx`, `mp4`, ...).                                        |
-| `webVitals`     | `false`  | Send LCP, INP, CLS and TTFB when the page is hidden, and CLS and INP again if they grow.                     |
-| `hashRouting`   | `false`  | The app routes in the URL hash (`/#/pricing`): record `/pricing` as the page.                                |
+| Option          | Default  | What it does                                                                                                                                |
+| :-------------- | :------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| `websiteId`     | required | Website id from the dashboard.                                                                                                              |
+| `endpoint`      | `/x/e`   | Event URL: your Beacon origin, the ingest prefix and the event path. Relative URLs resolve against the page.                                |
+| `autoPageviews` | `true`   | Record pageviews from the browser history. Set `false` to call `page()` from your router.                                                   |
+| `outbound`      | `false`  | Track clicks on links to other hosts.                                                                                                       |
+| `downloads`     | `false`  | Track clicks on file links (`pdf`, `zip`, `csv`, `docx`, `mp4`, ...).                                                                       |
+| `webVitals`     | `false`  | Send LCP, INP, CLS and TTFB when the page is hidden, and CLS and INP again if they grow. The first three come with the element behind them. |
+| `hashRouting`   | `false`  | The app routes in the URL hash (`/#/pricing`): record `/pricing` as the page.                                                               |
 
 ## API
 
@@ -63,7 +63,8 @@ page(); // record a pageview for the current URL, or page("/virtual/path")
   `<a download>` links whatever the file extension.
 
 Elements with `data-beacon-event` send events on click, the same as with the
-[script tag](/tracking/script/#without-javascript).
+[script tag](/tracking/script/#without-javascript). `data-beacon-label` names an element in the
+list of [elements behind slow scores](/dashboard/web-vitals/#behind-the-slow-scores).
 
 ## Blocked by ad blockers?
 

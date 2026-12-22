@@ -23,13 +23,16 @@ client-side navigations in single-page apps.
 Each option is a `data-*` attribute on the script tag. The dashboard fills them in from the
 website's settings.
 
-| Attribute           | What it does                                    |
-| :------------------ | :---------------------------------------------- |
-| `data-website-id`   | Required. Without it the script does nothing.   |
-| `data-outbound`     | `"true"` tracks clicks on links to other hosts. |
-| `data-downloads`    | `"true"` tracks clicks on file links.           |
-| `data-web-vitals`   | `"true"` sends LCP, INP, CLS and TTFB.          |
-| `data-hash-routing` | `"true"` records `/#/pricing` as `/pricing`.    |
+| Attribute           | What it does                                                               |
+| :------------------ | :------------------------------------------------------------------------- |
+| `data-website-id`   | Required. Without it the script does nothing.                              |
+| `data-outbound`     | `"true"` tracks clicks on links to other hosts.                            |
+| `data-downloads`    | `"true"` tracks clicks on file links.                                      |
+| `data-web-vitals`   | `"true"` sends LCP, INP, CLS and TTFB, and the element behind the first 3. |
+| `data-hash-routing` | `"true"` records `/#/pricing` as `/pricing`.                               |
+
+With Web Vitals on, `data-beacon-label="Apply coupon"` on any element
+[names it](/dashboard/web-vitals/#behind-the-slow-scores) in the list of elements behind slow scores.
 
 ## Custom events
 

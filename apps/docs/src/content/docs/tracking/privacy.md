@@ -28,9 +28,15 @@ derived from `INGEST_SECRET`.
 | Country, region and city, when a GeoIP database is set up |                                      |
 | Screen size and language                                  |                                      |
 | Custom event names and properties you send                |                                      |
+| With Web Vitals on, the element behind each score         | Its text, or what a visitor typed    |
 
 `identify()` attaches your own user id to events. It's opt-in, meant for your signed-in users,
 and kept in memory only in the browser.
+
+With [Web Vitals](/dashboard/web-vitals/#behind-the-slow-scores) on, the tracker describes the
+element behind a score by its tag, ids, classes and position, or by its `data-beacon-label`. For an
+image it also sends the URL, without the query string. Don't put personal data in those attributes.
+Share links never show elements.
 
 ## What is dropped
 
