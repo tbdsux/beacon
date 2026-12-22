@@ -9,7 +9,8 @@ import {
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { toast } from "sonner";
 import { z } from "zod";
 import { PageHeader } from "@/components/layout/page-header";
 import { QueryError } from "@/components/query-error";
@@ -48,8 +49,12 @@ const TAB_META: Record<(typeof TABS)[number], [string, IconSvgElement]> = {
   settings: ["Settings", Settings02Icon],
 };
 
+/** How /api/google/callback says what came of a sign-in at Google. */
+const GOOGLE_RESULTS = ["connected", "denied", "failed"] as const;
+
 const searchSchema = analyticsSearchSchema.extend({
   tab: z.enum(TABS).catch("overview").default("overview"),
+  google: z.enum(GOOGLE_RESULTS).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/_authed/websites/$websiteId")({
@@ -64,6 +69,30 @@ function WebsitePage() {
   const website = useQuery(
     orpc.websites.get.queryOptions({ input: { websiteId } }),
   );
+
+  const googleResult = search.google;
+
+  useEffect(() => {
+    if (!googleResult) {
+      return;
+    }
+
+    if (googleResult === "connected") {
+      toast.success("Connected to Google", { id: "google" });
+    } else {
+      toast.error(
+        googleResult === "denied"
+          ? "Google was not connected: access was not granted."
+          : "Google could not be connected. Try again, and tick the box for read-only access on Google's page.",
+        { id: "google" },
+      );
+    }
+
+    void navigate({
+      search: (prev) => ({ ...prev, google: undefined }),
+      replace: true,
+    });
+  }, [googleResult, navigate]);
 
   if (!website.data) {
     return website.isError ? (

@@ -11,17 +11,17 @@ Use URL-safe random secrets, for example `openssl rand -hex 24`.
 
 ## Required
 
-| Variable              | Used by                   | Notes                                                                                        |
-| :-------------------- | :------------------------ | :------------------------------------------------------------------------------------------- |
-| `APP_URL`             | dashboard, worker         | The public URL of your Beacon instance, used in snippets, emails, links and passkeys.        |
-| `POSTGRES_PASSWORD`   | compose                   | Password for the bundled Postgres.                                                           |
-| `CLICKHOUSE_PASSWORD` | dashboard, worker, ingest | Password for the bundled ClickHouse.                                                         |
-| `REDIS_PASSWORD`      | compose                   | Password for the bundled Redis.                                                              |
-| `AUTH_SECRET`         | dashboard, worker         | At least 16 characters. Encrypts two-factor and SMTP secrets. Both apps need the same value. |
-| `INGEST_SECRET`       | ingest                    | At least 16 characters. Root of the rotating visitor salts.                                  |
+| Variable              | Used by                   | Notes                                                                                                          |
+| :-------------------- | :------------------------ | :------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`             | dashboard, worker         | The public URL of your Beacon instance, used in snippets, emails, links, passkeys and the Google redirect URI. |
+| `POSTGRES_PASSWORD`   | compose                   | Password for the bundled Postgres.                                                                             |
+| `CLICKHOUSE_PASSWORD` | dashboard, worker, ingest | Password for the bundled ClickHouse.                                                                           |
+| `REDIS_PASSWORD`      | compose                   | Password for the bundled Redis.                                                                                |
+| `AUTH_SECRET`         | dashboard, worker         | At least 16 characters. Encrypts two-factor, SMTP and Google secrets. Both apps need the same value.           |
+| `INGEST_SECRET`       | ingest                    | At least 16 characters. Root of the rotating visitor salts.                                                    |
 
 Don't change `AUTH_SECRET` or `INGEST_SECRET` once Beacon is running: a new `AUTH_SECRET` makes
-stored two-factor and SMTP secrets unreadable, and a new `INGEST_SECRET` counts every visitor as
+stored two-factor, SMTP and Google secrets unreadable, and a new `INGEST_SECRET` counts every visitor as
 new. A new hostname in `APP_URL` stops every passkey from working.
 
 ## Ports and routing

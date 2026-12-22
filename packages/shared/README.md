@@ -7,4 +7,8 @@ metrics, API key scopes and prefix, filter keys and metric types, the funnel ste
 config schemas, and checks for public IPs and webhook URLs.
 
 **`@beacon/shared/server`** is for server code only. It holds the encryption for secrets kept
-in Postgres (keyed by `AUTH_SECRET`) and the SMTP mailer the dashboard and worker share.
+in Postgres (keyed by `AUTH_SECRET`) and the SMTP mailer and Google client the dashboard and worker
+share.
+
+**`@beacon/shared/testing`** is for tests and local checks: a fake Google and Umami server, and a
+sample Plausible export.
