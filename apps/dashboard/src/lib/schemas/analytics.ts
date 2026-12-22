@@ -66,3 +66,10 @@ export const metricInputSchema = rangeInputSchema.and(
 export const eventPropsInputSchema = rangeInputSchema.and(
   z.object({ eventName: z.string().min(1).max(100) }),
 );
+
+/** A page path, as the filters take it. */
+export const pagePathSchema = z.string().min(1).max(MAX_FILTER_VALUE);
+
+export const pageJourneyInputSchema = rangeInputSchema.and(
+  z.object({ page: pagePathSchema }),
+);

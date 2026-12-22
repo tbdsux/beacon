@@ -99,7 +99,7 @@ function condition(expr: string, op: Filter["op"], param: string): string {
  * `WHERE` clause for website + time range + filters (`sql`), also split into `range` and `filter`
  * (empty when unfiltered). Values and property names are always bound parameters.
  */
-function where(q: RangeQuery): {
+export function where(q: RangeQuery): {
   sql: string;
   range: string;
   filter: string;
@@ -154,9 +154,9 @@ function where(q: RangeQuery): {
 }
 
 // Above 256 MB a GROUP BY spills to disk instead of failing on a small server.
-const SPILL = "SETTINGS max_bytes_before_external_group_by = 268435456";
+export const SPILL = "SETTINGS max_bytes_before_external_group_by = 268435456";
 
-async function rows<T>(
+export async function rows<T>(
   ch: ClickHouseClient,
   query: string,
   params: Params,

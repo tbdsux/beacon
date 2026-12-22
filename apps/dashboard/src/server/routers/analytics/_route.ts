@@ -2,8 +2,10 @@ import { events } from "./events";
 import { liveStream } from "./live-stream";
 import { metrics } from "./metrics";
 import { overview } from "./overview";
+import { pageJourney } from "./page-journey";
 import { realtime } from "./realtime";
 import { timeseries } from "./timeseries";
+import { topPaths } from "./top-paths";
 import { webVitals } from "./web-vitals";
 
 export const analyticsRouter = {
@@ -14,4 +16,6 @@ export const analyticsRouter = {
   liveStream,
   realtime,
   webVitals,
+  pageJourney,
+  topPaths,
 };

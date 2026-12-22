@@ -4,6 +4,7 @@ import {
   DashboardSquare01Icon,
   FilterIcon,
   LiveStreaming02Icon,
+  Route01Icon,
   Settings02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
@@ -24,11 +25,13 @@ import { AnalyticsToolbar } from "@/features/analytics/toolbar";
 import { WebVitalsPanel } from "@/features/analytics/web-vitals-panel";
 import { ExportDialog } from "@/features/exports/export-dialog";
 import { FunnelsPanel } from "@/features/funnels/funnels-panel";
+import { JourneysPanel } from "@/features/journeys/journeys-panel";
 import { SharingCard } from "@/features/sharing/sharing-card";
 import { SnippetPanel } from "@/features/websites/snippet-panel";
 import { WebsiteSettingsPanel } from "@/features/websites/website-settings-panel";
 import { formatNumber } from "@/lib/format";
 import { orpc } from "@/lib/orpc-client";
+import { pagePathSchema } from "@/lib/schemas/analytics";
 
 const TABS = [
   "overview",
@@ -36,6 +39,7 @@ const TABS = [
   "funnels",
   "live",
   "vitals",
+  "journeys",
   "settings",
 ] as const;
 
@@ -45,11 +49,14 @@ const TAB_META: Record<(typeof TABS)[number], [string, IconSvgElement]> = {
   funnels: ["Funnels", FilterIcon],
   live: ["Live", LiveStreaming02Icon],
   vitals: ["Web Vitals", DashboardSpeed01Icon],
+  journeys: ["Journeys", Route01Icon],
   settings: ["Settings", Settings02Icon],
 };
 
 const searchSchema = analyticsSearchSchema.extend({
   tab: z.enum(TABS).catch("overview").default("overview"),
+  /** The Journeys tab's page. */
+  page: pagePathSchema.optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/_authed/websites/$websiteId")({
@@ -137,6 +144,9 @@ function WebsitePage() {
         </TabsContent>
         <TabsContent value="vitals">
           <WebVitalsPanel enabled={site.trackWebVitals} />
+        </TabsContent>
+        <TabsContent value="journeys">
+          <JourneysPanel page={search.page} />
         </TabsContent>
         <TabsContent value="settings" className="mt-3">
           {site.canManage ? (
