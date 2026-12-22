@@ -29,7 +29,11 @@ page.
 The range picker offers the last 24 hours, 7 days, 30 days, 90 days and 12 months, or a custom
 range. Days start at midnight in the website's reporting timezone.
 
-Turn on **Compare to previous period** to draw the previous period on the chart as well.
+Where that timezone is not a whole number of hours from UTC, such as in India, a visit can run past
+midnight. It then counts on both days, each time with its full duration, entry page and channel.
+
+Turn on **Compare to previous period** to draw the previous period on the chart as well. Hours and
+days that are still to come stay empty on the chart.
 
 The range, comparison and filters live in the URL, so you can bookmark or share a view with
 other users.
@@ -101,6 +105,15 @@ pageviews, and the headline numbers count the visits that have one. **is not** a
 contain** drop whole visits: **Page is not `/pricing`** keeps only visits that never viewed
 `/pricing`, and **plan is not `pro`** only visits that never sent `plan` = `pro`. A channel filter
 also picks whole visits, by the channel they arrived through.
+
+The **Entry**, **Exit** and **Channels** tabs describe the visits that the headline numbers count:
+with **Page is `/pricing`**, **Entry** lists the pages where those visits started.
+
+Only custom events have an event name and properties of their own. With an **Event** or **Event
+property** filter, the breakdowns of pages, sources, campaigns, outbound links and downloads
+therefore show everything from the visits that sent a matching event. The **Pageviews** number and
+line still count matching events only, so they are 0. Clicking a row in **Outbound links** or
+**Downloads** keeps only that link in its own list.
 
 ![The Overview filtered to google.com referrals with the previous period compared on the chart.](../../../assets/screenshots/overview-filtered.png)
 
