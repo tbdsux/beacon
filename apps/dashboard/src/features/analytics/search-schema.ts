@@ -15,8 +15,8 @@ const legacyFilter = z
 
 const urlFilter = filterSchema.or(legacyFilter);
 
-/** Keeps each filter that parses, up to the limit, so one bad entry does not drop the rest. */
-function readFilters(raw: Record<string, unknown>): Filters {
+/** Keeps each filter that parses, up to the limit, so one bad entry does not drop the rest. Also reads saved segments. */
+export function readFilters(raw: Record<string, unknown>): Filters {
   const filters: Filters = {};
   let count = 0;
 
@@ -42,9 +42,12 @@ export const analyticsSearchSchema = z.object({
   from: z.iso.date().optional().catch(undefined),
   to: z.iso.date().optional().catch(undefined),
   compare: z.boolean().catch(false).default(false),
+  imported: z.boolean().catch(true).default(true),
   filters: z
     .record(z.string(), z.unknown())
     .catch({})
     .default({})
     .transform(readFilters),
+  /** Goal whose conversions the breakdowns show. */
+  goal: z.uuid().optional().catch(undefined),
 });

@@ -10,6 +10,9 @@
     outbound: true,
     downloads: true,
     webVitals: true,
+    notFound: true,
+    forms: true,
+    errors: true,
   });
 </script>
 

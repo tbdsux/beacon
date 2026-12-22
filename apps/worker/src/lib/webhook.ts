@@ -5,7 +5,7 @@ import { type AlertConfig, isPublicIp, webhookUrlIssue } from "@beacon/shared";
 import { UnrecoverableError } from "bullmq";
 
 /** dns.lookup that refuses private targets; it runs at connect time, so DNS rebinding cannot slip past it. */
-const publicLookup: LookupFunction = (hostname, options, callback) => {
+export const publicLookup: LookupFunction = (hostname, options, callback) => {
   lookup(hostname, { ...options, all: true }, (err, addresses) => {
     const first = addresses?.[0];
 
@@ -18,7 +18,7 @@ const publicLookup: LookupFunction = (hostname, options, callback) => {
     if (addresses.some((a) => !isPublicIp(a.address))) {
       callback(
         new UnrecoverableError(
-          `Webhook host ${hostname} resolves to a private address`,
+          `Host ${hostname} resolves to a private address`,
         ),
         "",
       );

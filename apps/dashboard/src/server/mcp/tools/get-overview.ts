@@ -10,6 +10,7 @@ import {
   shift,
   toQuery,
 } from "../inputs";
+import { importedNote, withNotes } from "../notes";
 import { defineWebsiteTool, ToolError, websiteInput } from "../tool";
 
 const totals = (o: Overview) => ({
@@ -30,7 +31,7 @@ export const getOverviewTool = defineWebsiteTool({
   name: "get_overview",
   title: "Get overview",
   description:
-    "Get a website's totals for a period: pageviews, unique visitors, visits, bounce rate and average visit length. Set compare to also get an earlier period and the change between them. Start here to see whether traffic really changed.",
+    "Get a website's totals for a period: pageviews, unique visitors, visits, bounce rate and average visit length, which is the time its pages were in use. Set compare to also get an earlier period and the change between them. Start here to see whether traffic really changed.",
   input: z.strictObject({
     ...websiteInput,
     ...rangeInput,
@@ -42,7 +43,8 @@ export const getOverviewTool = defineWebsiteTool({
       ),
     ...filtersInput,
   }),
-  run: async (args, website, { clickhouse }) => {
+  run: async (args, website, ctx) => {
+    const { clickhouse } = ctx;
     const now = Date.now();
     const { query, range, previous, timeZone, period } = toQuery(
       website,
@@ -51,7 +53,11 @@ export const getOverviewTool = defineWebsiteTool({
     );
 
     if (!args.compare) {
-      return { period, ...totals(await getOverview(clickhouse, query)) };
+      return {
+        period,
+        ...totals(await getOverview(clickhouse, query)),
+        ...withNotes(await importedNote(ctx, query, timeZone)),
+      };
     }
 
     const earlier =
@@ -93,9 +99,15 @@ export const getOverviewTool = defineWebsiteTool({
         current.visits > 0 && before.visits > 0
           ? percent(current.bounceRate - before.bounceRate)
           : null,
-      ...(!period.complete && {
-        note: "The period is still running, so its totals are lower than a full period's. Compare complete periods before calling this a drop.",
-      }),
+      ...withNotes(
+        !period.complete &&
+          "The period is still running, so its totals are lower than a full period's. Compare complete periods before calling this a drop.",
+        await importedNote(
+          ctx,
+          { ...query, from: new Date(earlier.from) },
+          timeZone,
+        ),
+      ),
     };
   },
 });

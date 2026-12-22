@@ -6,6 +6,7 @@ import {
 } from "@beacon/db-clickhouse";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { hashToken } from "../auth/api-key";
+import { importedHistory } from "../routers/analytics/_imported";
 import { handleMcpRequest } from "./handler";
 
 const MINE = "4f0c2b9e-8a3d-4c1e-9b7a-2d5e6f708192";
@@ -38,6 +39,7 @@ vi.mock("@beacon/db-clickhouse", async (original) => ({
   getTimeseries: vi.fn(),
   getWebVitals: vi.fn(),
 }));
+vi.mock("../routers/analytics/_imported", () => ({ importedHistory: vi.fn() }));
 vi.mock("../services", () => ({
   getServices: () => ({
     db: {
@@ -141,6 +143,7 @@ describe("the MCP endpoint", () => {
     findKey.mockReset().mockImplementation(() => Promise.resolve(key));
     vi.mocked(getOverview).mockReset().mockResolvedValue(overview);
     vi.mocked(getMetric).mockReset().mockResolvedValue([]);
+    vi.mocked(importedHistory).mockReset().mockResolvedValue(null);
     vi.mocked(getTimeseries).mockReset().mockResolvedValue([]);
     vi.mocked(getWebVitals)
       .mockReset()
@@ -372,45 +375,45 @@ describe("the MCP endpoint", () => {
       expect(structuredContent?.note).toBeTypeOf("string");
     });
 
-    it("says why a filter on an event leaves a pageview breakdown empty", async () => {
-      const breakdown = async (type: string, op: string) =>
-        (
-          await callTool("get_breakdown", {
-            websiteId: MINE,
-            type,
-            filters: [{ field: "event", op, values: ["signup"] }],
-          })
-        ).structuredContent?.note;
+    it("says when the dashboard adds imported days that are missing here", async () => {
+      vi.mocked(importedHistory).mockResolvedValue({
+        spansOf: () => [
+          { importId: "b", from: "2026-11-05", to: "2026-11-20" },
+          { importId: "a", from: "2026-10-01", to: "2026-11-04" },
+        ],
+        sourceOf: () => "ga4",
+      });
 
-      await expect(breakdown("pages", "is")).resolves.toMatch(/no pageviews/);
-      await expect(breakdown("entry", "is")).resolves.toMatch(/no pageviews/);
-      await expect(breakdown("pages", "isNot")).resolves.toBeUndefined();
-      await expect(breakdown("countries", "is")).resolves.toBeUndefined();
+      for (const [tool, args] of [
+        ["get_overview", {}],
+        ["get_overview", { compare: "previousPeriod" }],
+        ["get_timeseries", {}],
+        ["get_breakdown", { type: "pages" }],
+      ] as const) {
+        const { structuredContent } = await callTool(tool, {
+          websiteId: MINE,
+          ...args,
+        });
+
+        expect(structuredContent?.note, tool).toMatch(
+          /imported.*2026-10-01 to 2026-11-20/,
+        );
+      }
     });
 
     it("leaves out the hours that are still to come", async () => {
-      // 10:30 in Berlin.
-      vi.useFakeTimers({
-        now: Date.UTC(2026, 11, 15, 9, 30),
-        toFake: ["Date"],
-      });
-      vi.mocked(getTimeseries).mockResolvedValue(
-        ["09", "10", "11"].map((hour) => ({
-          t: `2026-12-15T${hour}:00:00`,
-          pageviews: 0,
-          visitors: 0,
-        })),
-      );
+      vi.mocked(getTimeseries).mockResolvedValue([
+        { t: "2026-12-15T10:00:00", pageviews: 0, visitors: 0 },
+        { t: "2026-12-15T11:00:00", pageviews: null, visitors: null },
+      ]);
 
       const { structuredContent } = await callTool("get_timeseries", {
         websiteId: MINE,
         range: "today",
       });
 
-      vi.useRealTimers();
       expect(structuredContent?.points).toEqual([
-        expect.objectContaining({ t: "2026-12-15T09:00:00" }),
-        expect.objectContaining({ t: "2026-12-15T10:00:00" }),
+        { t: "2026-12-15T10:00:00", pageviews: 0, visitors: 0 },
       ]);
     });
 
@@ -438,22 +441,18 @@ describe("the MCP endpoint", () => {
       await expect(compare()).resolves.toBeNull();
     });
 
-    it("refuses the filters that Web Vitals would ignore", async () => {
-      const vitals = (op: string) =>
-        callTool("get_web_vitals", {
-          websiteId: MINE,
-          filters: [{ field: "country", op, values: ["US"] }],
-        });
+    it("passes negated filters on to Web Vitals", async () => {
+      const country = { op: "isNot", values: ["US"] };
+      const { isError } = await callTool("get_web_vitals", {
+        websiteId: MINE,
+        filters: [{ field: "country", ...country }],
+      });
 
-      for (const op of ["isNot", "notContains"]) {
-        const refused = await vitals(op);
-
-        expect(refused.isError).toBe(true);
-        expect(refused.content[0]?.text).toMatch(/only be filtered with is/);
-      }
-
-      expect(getWebVitals).not.toHaveBeenCalled();
-      expect((await vitals("is")).isError).toBeUndefined();
+      expect(isError).toBeUndefined();
+      expect(getWebVitals).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ filters: { country } }),
+      );
     });
 
     it("keeps both notes about Web Vitals", async () => {

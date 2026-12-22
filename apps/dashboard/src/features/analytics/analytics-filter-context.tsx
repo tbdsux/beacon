@@ -14,7 +14,10 @@ export interface AnalyticsSearch {
   from?: string;
   to?: string;
   compare: boolean;
+  /** Add imported history to the overview. */
+  imported: boolean;
   filters: Filters;
+  goal?: string;
 }
 
 export interface AnalyticsFilters {
@@ -27,9 +30,17 @@ export interface AnalyticsFilters {
   previousRange: DateRange;
   /** Input shared by every range-based analytics query. */
   queryInput: DateRange & { websiteId: string; filters: Filters };
+  /** `queryInput` for the overview, the one view that can add imported history. */
+  overviewInput: AnalyticsFilters["queryInput"] & { imported: boolean };
   setRange: (range: RangePreset, custom?: { from: string; to: string }) => void;
   setCompare: (compare: boolean) => void;
+  setImported: (imported: boolean) => void;
   setFilter: (field: FilterField, filter: Filter | undefined) => void;
+  /** Replaces every filter, to apply a segment. */
+  setFilters: (filters: Filters) => void;
+  /** Goal whose conversions the breakdowns show; never set on the share page. */
+  goalId: string | undefined;
+  setGoal: (goalId: string | undefined) => void;
 }
 
 export const AnalyticsFilterContext = createContext<AnalyticsFilters | null>(
@@ -60,6 +71,7 @@ export function AnalyticsFilterProvider({
 
   const value = useMemo<AnalyticsFilters>(() => {
     const range = { from, to };
+    const queryInput = { websiteId, filters: search.filters, ...range };
     const update = (patch: (prev: AnalyticsSearch) => AnalyticsSearch) =>
       void navigate({
         to: ".",
@@ -74,7 +86,9 @@ export function AnalyticsFilterProvider({
       search,
       range,
       previousRange: { from: previousFrom, to: previousTo },
-      queryInput: { websiteId, filters: search.filters, ...range },
+      queryInput,
+      // The API leaves it out for visitors of a share link; its owner should see the same page.
+      overviewInput: { ...queryInput, imported: !shared && search.imported },
       setRange: (preset, custom) =>
         update((prev) => ({
           ...prev,
@@ -83,6 +97,7 @@ export function AnalyticsFilterProvider({
           to: custom?.to,
         })),
       setCompare: (compare) => update((prev) => ({ ...prev, compare })),
+      setImported: (imported) => update((prev) => ({ ...prev, imported })),
       setFilter: (field, filter) =>
         update((prev) => {
           const filters = { ...prev.filters };
@@ -95,6 +110,9 @@ export function AnalyticsFilterProvider({
 
           return { ...prev, filters };
         }),
+      setFilters: (filters) => update((prev) => ({ ...prev, filters })),
+      goalId: shared ? undefined : search.goal,
+      setGoal: (goal) => update((prev) => ({ ...prev, goal })),
     };
   }, [
     websiteId,

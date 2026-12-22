@@ -1,7 +1,8 @@
 import { getTimeseries } from "@beacon/db-clickhouse";
 import { z } from "zod";
 import { granularityFor } from "../../routers/analytics/_range";
-import { filtersInput, localTime, rangeInput, toQuery } from "../inputs";
+import { filtersInput, rangeInput, toQuery } from "../inputs";
+import { importedNote, withNotes } from "../notes";
 import { defineWebsiteTool, ToolError, websiteInput } from "../tool";
 
 const MAX_HOURLY_DAYS = 14;
@@ -22,9 +23,8 @@ export const getTimeseriesTool = defineWebsiteTool({
       ),
     ...filtersInput,
   }),
-  run: async (args, website, { clickhouse }) => {
-    const now = Date.now();
-    const { query, period, timeZone } = toQuery(website, args, now);
+  run: async (args, website, ctx) => {
+    const { query, period, timeZone } = toQuery(website, args);
     const granularity = args.granularity ?? granularityFor(query);
     const days = (query.to.getTime() - query.from.getTime()) / 86_400_000;
 
@@ -35,18 +35,18 @@ export const getTimeseriesTool = defineWebsiteTool({
       );
     }
 
-    const points = await getTimeseries(clickhouse, {
+    const points = await getTimeseries(ctx.clickhouse, {
       ...query,
       timeZone,
       granularity,
     });
-    const clock = localTime(now, timeZone).slice(0, 19);
 
     return {
       period,
       granularity,
-      // The query fills the whole period, and zeros for hours to come would look like an outage.
-      points: points.filter((p) => p.t <= clock),
+      // Null means the point has not started yet.
+      points: points.filter((p) => p.visitors !== null),
+      ...withNotes(await importedNote(ctx, query, timeZone)),
     };
   },
 });

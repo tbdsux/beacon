@@ -101,6 +101,10 @@ website's timezone, and one query covers at most 400 days. Most tools take the d
 [filters](/dashboard/overview/), including custom event properties. Long lists are cut short, and
 the result says so.
 
+[Imported history](/dashboard/imports/) is not included. When the dashboard adds imported days to a
+period, the result names the days that are missing. Goals, revenue, errors, journeys, retention and
+search keywords have no tools yet.
+
 ## Security and privacy
 
 - **Access:** the assistant sees only the websites its key covers, and only while the key's owner

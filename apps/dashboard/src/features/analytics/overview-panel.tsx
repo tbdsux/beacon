@@ -1,16 +1,24 @@
 import { Card } from "@/components/ui/card";
+import { GoalSelect } from "@/features/goals/goal-select";
 import { BreakdownCard } from "./breakdown-card";
+import { EngagementCard } from "./engagement-card";
+import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
+import { ImportedNotice } from "./imported-notice";
 import { KpiCards } from "./kpi-cards";
 import { TimeseriesChart } from "./timeseries-chart";
 
 export function OverviewPanel({ canManage }: { canManage: boolean }) {
+  const { shared } = useAnalyticsFilters();
+
   return (
     // Container queries: column counts follow the space left beside the sidebar, not the viewport.
     <div className="@container grid gap-6">
       <Card className="gap-0 overflow-hidden py-0">
+        <ImportedNotice />
         <KpiCards />
         <TimeseriesChart canManage={canManage} />
       </Card>
+      {!shared && <GoalSelect />}
       <div className="grid gap-6 @4xl:grid-cols-2 @[110rem]:grid-cols-3">
         <BreakdownCard
           tabs={[
@@ -21,6 +29,8 @@ export function OverviewPanel({ canManage }: { canManage: boolean }) {
             { type: "hostnames", label: "Hostnames", filter: "hostname" },
           ]}
         />
+        {/* The server refuses this card, 404s and forms from share links. */}
+        {!shared && <EngagementCard />}
         <BreakdownCard
           tabs={[
             { type: "channels", label: "Channels", filter: "channel" },
@@ -71,6 +81,12 @@ export function OverviewPanel({ canManage }: { canManage: boolean }) {
           tabs={[
             { type: "outbound", label: "Outbound links", filter: "prop:url" },
             { type: "downloads", label: "Downloads", filter: "prop:url" },
+            ...(shared
+              ? []
+              : ([
+                  { type: "notFound", label: "404 pages", filter: "path" },
+                  { type: "forms", label: "Forms", filter: "prop:form" },
+                ] as const)),
           ]}
         />
         <BreakdownCard

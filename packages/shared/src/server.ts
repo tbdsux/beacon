@@ -9,6 +9,7 @@ import {
 import { lookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 import nodemailer from "nodemailer";
+import { importTestServer, type GoogleApp } from "./google";
 import type { SmtpSecurity } from "./index";
 
 // The "totp:" label predates SMTP secrets; changing it would make stored secrets unreadable.
@@ -131,4 +132,25 @@ export async function sendMail(
   } finally {
     transport.close();
   }
+}
+
+export * from "./google";
+
+/** The Google columns of `app.system_settings` as an OAuth client, or null while it is not set up. */
+export function googleApp(
+  s:
+    | {
+        googleClientId: string | null;
+        googleClientSecretEncrypted: string | null;
+      }
+    | undefined,
+  authSecret: string,
+): GoogleApp | null {
+  return s?.googleClientId && s.googleClientSecretEncrypted
+    ? {
+        clientId: s.googleClientId,
+        clientSecret: decryptSecret(s.googleClientSecretEncrypted, authSecret),
+        testServer: importTestServer(),
+      }
+    : null;
 }

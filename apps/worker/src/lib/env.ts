@@ -17,6 +17,7 @@ export const env = z
     RETENTION_CRON: z.string().default("0 3 * * *"),
     DIGEST_CRON: z.string().default("0 8 * * *"),
     ANOMALY_CRON: z.string().default("*/15 * * * *"),
+    SEARCH_CONSOLE_CRON: z.string().default("0 5 * * *"),
     EXPORTS_DIR: z.string().default(join(tmpdir(), "beacon-exports")),
   })
   .parse(process.env);

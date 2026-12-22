@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
@@ -24,17 +25,25 @@ import { Route as AuthedSettingsSystemRouteImport } from './routes/_authed/setti
 import { Route as AuthedSettingsUsersRouteImport } from './routes/_authed/settings/users'
 import { Route as AuthedWebsitesWebsiteIdRouteImport } from './routes/_authed/websites/$websiteId'
 import { Route as ApiExportsJobIdRouteImport } from './routes/api/exports/$jobId'
+import { Route as ApiGoogleCallbackRouteImport } from './routes/api/google/callback'
+import { Route as ApiImportsPlausibleRouteImport } from './routes/api/imports/plausible'
 import { Route as ApiRpcSplatRouteImport } from './routes/api/rpc.$'
 import { Route as ApiV1AnnotationsRouteImport } from './routes/api/v1/annotations'
 import { Route as ApiV1StatsRouteImport } from './routes/api/v1/stats'
 import { Route as AuthedSettingsGeneralIndexRouteImport } from './routes/_authed/settings/general/index'
 import { Route as AuthedSettingsGeneralEmailRouteImport } from './routes/_authed/settings/general/email'
+import { Route as AuthedSettingsGeneralGoogleRouteImport } from './routes/_authed/settings/general/google'
 import { Route as AuthedSettingsGeneralPrivacyRouteImport } from './routes/_authed/settings/general/privacy'
 import { Route as AuthedSettingsGeneralTrackingRouteImport } from './routes/_authed/settings/general/tracking'
 import { Route as ApiV1BadgeWebsiteIdRouteImport } from './routes/api/v1/badge.$websiteId'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InviteRoute = InviteRouteImport.update({
+  id: '/invite',
+  path: '/invite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -108,6 +117,16 @@ const ApiExportsJobIdRoute = ApiExportsJobIdRouteImport.update({
   path: '/api/exports/$jobId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGoogleCallbackRoute = ApiGoogleCallbackRouteImport.update({
+  id: '/api/google/callback',
+  path: '/api/google/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiImportsPlausibleRoute = ApiImportsPlausibleRouteImport.update({
+  id: '/api/imports/plausible',
+  path: '/api/imports/plausible',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiRpcSplatRoute = ApiRpcSplatRouteImport.update({
   id: '/api/rpc/$',
   path: '/api/rpc/$',
@@ -135,6 +154,12 @@ const AuthedSettingsGeneralEmailRoute =
     path: '/email',
     getParentRoute: () => AuthedSettingsGeneralRouteRoute,
   } as any)
+const AuthedSettingsGeneralGoogleRoute =
+  AuthedSettingsGeneralGoogleRouteImport.update({
+    id: '/google',
+    path: '/google',
+    getParentRoute: () => AuthedSettingsGeneralRouteRoute,
+  } as any)
 const AuthedSettingsGeneralPrivacyRoute =
   AuthedSettingsGeneralPrivacyRouteImport.update({
     id: '/privacy',
@@ -155,6 +180,7 @@ const ApiV1BadgeWebsiteIdRoute = ApiV1BadgeWebsiteIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
+  '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/api/health': typeof ApiHealthRoute
@@ -168,16 +194,20 @@ export interface FileRoutesByFullPath {
   '/settings/users': typeof AuthedSettingsUsersRoute
   '/websites/$websiteId': typeof AuthedWebsitesWebsiteIdRoute
   '/api/exports/$jobId': typeof ApiExportsJobIdRoute
+  '/api/google/callback': typeof ApiGoogleCallbackRoute
+  '/api/imports/plausible': typeof ApiImportsPlausibleRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/v1/annotations': typeof ApiV1AnnotationsRoute
   '/api/v1/stats': typeof ApiV1StatsRoute
   '/settings/general/email': typeof AuthedSettingsGeneralEmailRoute
+  '/settings/general/google': typeof AuthedSettingsGeneralGoogleRoute
   '/settings/general/privacy': typeof AuthedSettingsGeneralPrivacyRoute
   '/settings/general/tracking': typeof AuthedSettingsGeneralTrackingRoute
   '/api/v1/badge/$websiteId': typeof ApiV1BadgeWebsiteIdRoute
   '/settings/general/': typeof AuthedSettingsGeneralIndexRoute
 }
 export interface FileRoutesByTo {
+  '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/api/health': typeof ApiHealthRoute
@@ -191,10 +221,13 @@ export interface FileRoutesByTo {
   '/settings/users': typeof AuthedSettingsUsersRoute
   '/websites/$websiteId': typeof AuthedWebsitesWebsiteIdRoute
   '/api/exports/$jobId': typeof ApiExportsJobIdRoute
+  '/api/google/callback': typeof ApiGoogleCallbackRoute
+  '/api/imports/plausible': typeof ApiImportsPlausibleRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/v1/annotations': typeof ApiV1AnnotationsRoute
   '/api/v1/stats': typeof ApiV1StatsRoute
   '/settings/general/email': typeof AuthedSettingsGeneralEmailRoute
+  '/settings/general/google': typeof AuthedSettingsGeneralGoogleRoute
   '/settings/general/privacy': typeof AuthedSettingsGeneralPrivacyRoute
   '/settings/general/tracking': typeof AuthedSettingsGeneralTrackingRoute
   '/api/v1/badge/$websiteId': typeof ApiV1BadgeWebsiteIdRoute
@@ -203,6 +236,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
+  '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/api/health': typeof ApiHealthRoute
@@ -217,10 +251,13 @@ export interface FileRoutesById {
   '/_authed/settings/users': typeof AuthedSettingsUsersRoute
   '/_authed/websites/$websiteId': typeof AuthedWebsitesWebsiteIdRoute
   '/api/exports/$jobId': typeof ApiExportsJobIdRoute
+  '/api/google/callback': typeof ApiGoogleCallbackRoute
+  '/api/imports/plausible': typeof ApiImportsPlausibleRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/v1/annotations': typeof ApiV1AnnotationsRoute
   '/api/v1/stats': typeof ApiV1StatsRoute
   '/_authed/settings/general/email': typeof AuthedSettingsGeneralEmailRoute
+  '/_authed/settings/general/google': typeof AuthedSettingsGeneralGoogleRoute
   '/_authed/settings/general/privacy': typeof AuthedSettingsGeneralPrivacyRoute
   '/_authed/settings/general/tracking': typeof AuthedSettingsGeneralTrackingRoute
   '/api/v1/badge/$websiteId': typeof ApiV1BadgeWebsiteIdRoute
@@ -230,6 +267,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/invite'
     | '/login'
     | '/setup'
     | '/api/health'
@@ -243,16 +281,20 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/websites/$websiteId'
     | '/api/exports/$jobId'
+    | '/api/google/callback'
+    | '/api/imports/plausible'
     | '/api/rpc/$'
     | '/api/v1/annotations'
     | '/api/v1/stats'
     | '/settings/general/email'
+    | '/settings/general/google'
     | '/settings/general/privacy'
     | '/settings/general/tracking'
     | '/api/v1/badge/$websiteId'
     | '/settings/general/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/invite'
     | '/login'
     | '/setup'
     | '/api/health'
@@ -266,10 +308,13 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/websites/$websiteId'
     | '/api/exports/$jobId'
+    | '/api/google/callback'
+    | '/api/imports/plausible'
     | '/api/rpc/$'
     | '/api/v1/annotations'
     | '/api/v1/stats'
     | '/settings/general/email'
+    | '/settings/general/google'
     | '/settings/general/privacy'
     | '/settings/general/tracking'
     | '/api/v1/badge/$websiteId'
@@ -277,6 +322,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_authed'
+    | '/invite'
     | '/login'
     | '/setup'
     | '/api/health'
@@ -291,10 +337,13 @@ export interface FileRouteTypes {
     | '/_authed/settings/users'
     | '/_authed/websites/$websiteId'
     | '/api/exports/$jobId'
+    | '/api/google/callback'
+    | '/api/imports/plausible'
     | '/api/rpc/$'
     | '/api/v1/annotations'
     | '/api/v1/stats'
     | '/_authed/settings/general/email'
+    | '/_authed/settings/general/google'
     | '/_authed/settings/general/privacy'
     | '/_authed/settings/general/tracking'
     | '/api/v1/badge/$websiteId'
@@ -303,12 +352,15 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
+  InviteRoute: typeof InviteRoute
   LoginRoute: typeof LoginRoute
   SetupRoute: typeof SetupRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiMcpRoute: typeof ApiMcpRoute
   ShareShareIdRoute: typeof ShareShareIdRoute
   ApiExportsJobIdRoute: typeof ApiExportsJobIdRoute
+  ApiGoogleCallbackRoute: typeof ApiGoogleCallbackRoute
+  ApiImportsPlausibleRoute: typeof ApiImportsPlausibleRoute
   ApiRpcSplatRoute: typeof ApiRpcSplatRoute
   ApiV1AnnotationsRoute: typeof ApiV1AnnotationsRoute
   ApiV1StatsRoute: typeof ApiV1StatsRoute
@@ -322,6 +374,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invite': {
+      id: '/invite'
+      path: '/invite'
+      fullPath: '/invite'
+      preLoaderRoute: typeof InviteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -422,6 +481,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiExportsJobIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/google/callback': {
+      id: '/api/google/callback'
+      path: '/api/google/callback'
+      fullPath: '/api/google/callback'
+      preLoaderRoute: typeof ApiGoogleCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/imports/plausible': {
+      id: '/api/imports/plausible'
+      path: '/api/imports/plausible'
+      fullPath: '/api/imports/plausible'
+      preLoaderRoute: typeof ApiImportsPlausibleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/rpc/$': {
       id: '/api/rpc/$'
       path: '/api/rpc/$'
@@ -457,6 +530,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSettingsGeneralEmailRouteImport
       parentRoute: typeof AuthedSettingsGeneralRouteRoute
     }
+    '/_authed/settings/general/google': {
+      id: '/_authed/settings/general/google'
+      path: '/google'
+      fullPath: '/settings/general/google'
+      preLoaderRoute: typeof AuthedSettingsGeneralGoogleRouteImport
+      parentRoute: typeof AuthedSettingsGeneralRouteRoute
+    }
     '/_authed/settings/general/privacy': {
       id: '/_authed/settings/general/privacy'
       path: '/privacy'
@@ -483,6 +563,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthedSettingsGeneralRouteRouteChildren {
   AuthedSettingsGeneralEmailRoute: typeof AuthedSettingsGeneralEmailRoute
+  AuthedSettingsGeneralGoogleRoute: typeof AuthedSettingsGeneralGoogleRoute
   AuthedSettingsGeneralPrivacyRoute: typeof AuthedSettingsGeneralPrivacyRoute
   AuthedSettingsGeneralTrackingRoute: typeof AuthedSettingsGeneralTrackingRoute
   AuthedSettingsGeneralIndexRoute: typeof AuthedSettingsGeneralIndexRoute
@@ -491,6 +572,7 @@ interface AuthedSettingsGeneralRouteRouteChildren {
 const AuthedSettingsGeneralRouteRouteChildren: AuthedSettingsGeneralRouteRouteChildren =
   {
     AuthedSettingsGeneralEmailRoute: AuthedSettingsGeneralEmailRoute,
+    AuthedSettingsGeneralGoogleRoute: AuthedSettingsGeneralGoogleRoute,
     AuthedSettingsGeneralPrivacyRoute: AuthedSettingsGeneralPrivacyRoute,
     AuthedSettingsGeneralTrackingRoute: AuthedSettingsGeneralTrackingRoute,
     AuthedSettingsGeneralIndexRoute: AuthedSettingsGeneralIndexRoute,
@@ -528,12 +610,15 @@ const AuthedRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
+  InviteRoute: InviteRoute,
   LoginRoute: LoginRoute,
   SetupRoute: SetupRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiMcpRoute: ApiMcpRoute,
   ShareShareIdRoute: ShareShareIdRoute,
   ApiExportsJobIdRoute: ApiExportsJobIdRoute,
+  ApiGoogleCallbackRoute: ApiGoogleCallbackRoute,
+  ApiImportsPlausibleRoute: ApiImportsPlausibleRoute,
   ApiRpcSplatRoute: ApiRpcSplatRoute,
   ApiV1AnnotationsRoute: ApiV1AnnotationsRoute,
   ApiV1StatsRoute: ApiV1StatsRoute,
@@ -544,10 +629,11 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

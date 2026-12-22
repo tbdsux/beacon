@@ -15,10 +15,10 @@ export const list = optionalAuthProcedure
     ),
   )
   .handler(async ({ input, context }) => {
-    await requireAnalyticsAccess(context, input.websiteId);
+    const { shared } = await requireAnalyticsAccess(context, input.websiteId);
 
     // The chart doesn't rely on order.
-    return listAnnotations(
+    const rows = await listAnnotations(
       context.db,
       {
         websiteId: input.websiteId,
@@ -27,4 +27,9 @@ export const list = optionalAuthProcedure
       },
       500,
     );
+
+    // Deploys posted from CI carry commit messages. The shared chart only needs the titles.
+    return shared
+      ? rows.map((row) => ({ ...row, description: null, createdBy: null }))
+      : rows;
   });

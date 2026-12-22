@@ -21,7 +21,7 @@ import {
   type UserInput,
 } from "@/lib/schemas/users";
 
-const ROLE_LABELS = {
+export const ROLE_LABELS = {
   superadmin: "Superadmin (everything, incl. instance settings)",
   admin: "Admin (creates websites, manages users)",
   viewer: "Viewer (only websites shared with them)",

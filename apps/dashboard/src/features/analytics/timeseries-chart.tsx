@@ -27,14 +27,20 @@ const LABELS = {
 } as const;
 
 export function TimeseriesChart({ canManage }: { canManage: boolean }) {
-  const { queryInput, previousRange, search, timeZone, setRange } =
-    useAnalyticsFilters();
+  const {
+    queryInput,
+    overviewInput,
+    previousRange,
+    search,
+    timeZone,
+    setRange,
+  } = useAnalyticsFilters();
   const current = useQuery(
-    orpc.analytics.timeseries.queryOptions({ input: queryInput }),
+    orpc.analytics.timeseries.queryOptions({ input: overviewInput }),
   );
   const previous = useQuery({
     ...orpc.analytics.timeseries.queryOptions({
-      input: { ...queryInput, ...previousRange },
+      input: { ...overviewInput, ...previousRange },
     }),
     enabled: search.compare,
   });
@@ -62,6 +68,8 @@ export function TimeseriesChart({ canManage }: { canManage: boolean }) {
       })) ?? []
     );
   }, [current.data, previous.data, search.compare]);
+  // Early in the range only one bucket has a value: no line to draw yet, so show the point.
+  const dot = data.filter((p) => p.visitors !== null).length === 1;
 
   const markers = useMemo(() => {
     const points = current.data?.points ?? [];
@@ -209,6 +217,7 @@ export function TimeseriesChart({ canManage }: { canManage: boolean }) {
                 strokeOpacity={0.5}
                 fill="none"
                 strokeWidth={1.5}
+                dot={dot}
                 isAnimationActive={false}
               />
               <Area
@@ -218,6 +227,7 @@ export function TimeseriesChart({ canManage }: { canManage: boolean }) {
                 stroke="var(--chart-1)"
                 fill="url(#fillVisitors)"
                 strokeWidth={2.5}
+                dot={dot}
                 activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--card)" }}
                 isAnimationActive={false}
               />

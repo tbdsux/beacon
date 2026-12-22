@@ -24,6 +24,8 @@ const TYPE_LABELS: Record<number, string> = {
   3: "identify",
   4: "outbound",
   5: "download",
+  7: "404",
+  8: "form",
 };
 
 const COLUMNS = [

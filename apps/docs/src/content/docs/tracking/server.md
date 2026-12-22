@@ -21,7 +21,7 @@ const beacon = createBeaconServer({
   apiKey: process.env.BEACON_API_KEY!,
 });
 
-await beacon.track("purchase", { amount: 49, currency: "USD" });
+await beacon.track("purchase", { revenue: 49, currency: "USD" });
 await beacon.identify("user_123", { plan: "pro" });
 ```
 
@@ -32,7 +32,7 @@ visitor hash and the country, and is never stored.
 ```ts
 await beacon.track(
   "checkout_completed",
-  { amount: 49 },
+  { revenue: 49, currency: "USD" },
   {
     url: request.headers.get("referer") ?? undefined,
     // Your proxy appends the address it saw; earlier entries can be forged.

@@ -33,6 +33,7 @@ export function createQueues(connection: Redis): Queues {
       connection,
       defaultJobOptions,
     }),
+    imports: new Queue("imports", { connection, defaultJobOptions }),
   };
 }
 
@@ -58,6 +59,21 @@ export async function enqueue<Q extends QueueName, N extends JobName<Q>>(
   }
 
   return queues[queue].add(name, schema.parse(data), opts);
+}
+
+/** One sync per property at a time: BullMQ ignores the add while a job with this id is still there. */
+export function enqueueSearchConsoleSync(queues: Queues, linkId: string) {
+  return enqueue(
+    queues,
+    "imports",
+    "sync-search-console",
+    { linkId },
+    {
+      jobId: `search-console-${linkId}`,
+      removeOnComplete: true,
+      removeOnFail: true,
+    },
+  );
 }
 
 /** For worker processors: unknown names or invalid payloads fail without retries. */

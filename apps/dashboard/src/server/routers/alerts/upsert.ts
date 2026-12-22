@@ -1,4 +1,4 @@
-import { alertRules } from "@beacon/db-postgres";
+import { alertRules, goals } from "@beacon/db-postgres";
 import { ORPCError } from "@orpc/server";
 import { and, eq } from "drizzle-orm";
 import { alertInputSchema } from "@/lib/schemas/alerts";
@@ -16,6 +16,21 @@ export const upsert = authedProcedure
     }
 
     const { id, ...values } = input;
+
+    if (values.goalId) {
+      const goal = await context.db.query.goals.findFirst({
+        where: and(
+          eq(goals.id, values.goalId),
+          eq(goals.websiteId, values.websiteId),
+        ),
+      });
+
+      if (!goal) {
+        throw new ORPCError("BAD_REQUEST", {
+          message: "This website no longer has that goal",
+        });
+      }
+    }
 
     if (!id) {
       const [row] = await context.db

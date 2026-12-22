@@ -20,7 +20,12 @@ type Website struct {
 	TrackOutbound    bool
 	TrackDownloads   bool
 	TrackWebVitals   bool
+	TrackNotFound    bool
+	TrackForms       bool
+	TrackErrors      bool
 	RespectDNT       bool
+	// ExcludeDatacenters drops browser traffic from cloud provider IPs.
+	ExcludeDatacenters bool
 }
 
 // AllowsHost accepts listed hostnames (or the site domain when none are listed) and their subdomains.

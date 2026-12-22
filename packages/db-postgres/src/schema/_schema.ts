@@ -1,4 +1,4 @@
-import { SMTP_SECURITY } from "@beacon/shared";
+import { GOOGLE_SERVICES, IMPORT_SOURCES, SMTP_SECURITY } from "@beacon/shared";
 import { pgSchema } from "drizzle-orm/pg-core";
 
 export const appSchema = pgSchema("app");
@@ -23,6 +23,8 @@ export const alertTypeEnum = appSchema.enum("alert_type", [
   "digest",
   "spike",
   "zero_traffic",
+  "vitals_regression",
+  "metric",
 ]);
 
 export const smtpSecurityEnum = appSchema.enum("smtp_security", SMTP_SECURITY);
@@ -30,4 +32,18 @@ export const smtpSecurityEnum = appSchema.enum("smtp_security", SMTP_SECURITY);
 export const alertChannelEnum = appSchema.enum("alert_channel", [
   "email",
   "webhook",
+]);
+
+export const googleServiceEnum = appSchema.enum(
+  "google_service",
+  GOOGLE_SERVICES,
+);
+
+export const importSourceEnum = appSchema.enum("import_source", IMPORT_SOURCES);
+
+export const importStatusEnum = appSchema.enum("import_status", [
+  "pending",
+  "running",
+  "completed",
+  "failed",
 ]);

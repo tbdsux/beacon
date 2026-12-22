@@ -1,19 +1,14 @@
 import { websites } from "@beacon/db-postgres";
 import { ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
+import { shareUnlockInputSchema } from "@/lib/schemas/sharing";
 import { verifyPassword } from "../../auth/password";
 import { isRateLimited, rateLimitHits } from "../../auth/rate-limit";
-import { shareAccessCookie } from "../../auth/share";
+import { shareAccessCookie, shareAccessToken } from "../../auth/share";
 import { publicProcedure } from "../../orpc";
 
 export const unlock = publicProcedure
-  .input(
-    z.object({
-      shareId: z.string().min(1).max(64),
-      password: z.string().min(1).max(200),
-    }),
-  )
+  .input(shareUnlockInputSchema)
   .handler(async ({ input, context }) => {
     // Per link as well as per IP, so a botnet can't spread guesses across addresses.
     const linkKey = `share:id:${input.shareId}`;
@@ -45,7 +40,10 @@ export const unlock = publicProcedure
       throw new ORPCError("UNAUTHORIZED", { message: "Incorrect password" });
     }
 
-    context.resHeaders.append("set-cookie", shareAccessCookie(website));
+    context.resHeaders.append(
+      "set-cookie",
+      shareAccessCookie(website, input.embed),
+    );
 
-    return { ok: true };
+    return { token: input.embed ? shareAccessToken(website) : undefined };
   });

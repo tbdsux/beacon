@@ -1,17 +1,22 @@
 import type { Granularity, RangeQuery } from "@beacon/db-clickhouse";
 import type { Filters } from "@beacon/shared";
 
-export function toRange(input: {
-  websiteId: string;
-  from: string;
-  to: string;
-  filters: Filters;
-}): RangeQuery {
+/** Pass `shared` from requireAnalyticsAccess wherever a share link can ask. */
+export function toRange(
+  input: {
+    websiteId: string;
+    from: string;
+    to: string;
+    filters: Filters;
+  },
+  shared = false,
+): RangeQuery {
   return {
     websiteId: input.websiteId,
     from: new Date(input.from),
     to: new Date(input.to),
     filters: input.filters,
+    shared,
   };
 }
 
