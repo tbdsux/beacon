@@ -31,18 +31,22 @@ export function SyncStatus({
     }),
   );
 
-  // The keywords on screen were read before the sync ended, which may also have lost access.
+  // A sync stores the newest days first, so the keywords on screen fill up while it runs.
+  useEffect(() => {
+    void Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: orpc.searchConsole.totals.key(),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: orpc.searchConsole.rows.key(),
+      }),
+    ]);
+  }, [link.progress, queryClient]);
+
+  // A sync that ended may have lost access.
   useEffect(() => {
     if (!syncing) {
-      void Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: orpc.searchConsole.totals.key(),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: orpc.searchConsole.rows.key(),
-        }),
-        queryClient.invalidateQueries({ queryKey: orpc.google.key() }),
-      ]);
+      void queryClient.invalidateQueries({ queryKey: orpc.google.key() });
     }
   }, [syncing, queryClient]);
 
