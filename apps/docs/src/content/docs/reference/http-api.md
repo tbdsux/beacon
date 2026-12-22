@@ -69,8 +69,36 @@ curl -X POST "https://beacon.example.com/api/v1/annotations" \
   -d '{"websiteId":"your-website-uuid","title":"v2.3 deployed"}'
 ```
 
-It answers `201` with the new annotation. In GitHub Actions, run this as the last step of your
-deploy job with the key in a repository secret.
+It answers `201` with the new annotation.
+
+An annotation with the category `deploy` marks a release: Beacon
+[compares Web Vitals before and after it](/dashboard/web-vitals/#before-and-after-a-deploy). Add
+one per release, since a comparison ends at the next deploy.
+
+### From GitHub Actions
+
+The Beacon deploy action adds the annotation for you. Run it as the last step of the job that
+deploys, with the key in a repository secret:
+
+```yaml
+- uses: tbdsux/beacon/actions/deploy@main # or a commit SHA, to pin it
+  continue-on-error: true # a missed marker should not fail the deploy
+  with:
+    url: https://beacon.example.com
+    api-key: ${{ secrets.BEACON_API_KEY }}
+    website-id: your-website-uuid
+```
+
+| Input         | Required | Notes                                                                                         |
+| :------------ | :------- | :-------------------------------------------------------------------------------------------- |
+| `url`         | yes      | Your Beacon URL. The runner must be able to reach it.                                         |
+| `api-key`     | yes      | A key with the `write:annotations` scope, best limited to this website.                       |
+| `website-id`  | yes      | The website's UUID.                                                                           |
+| `title`       | no       | Up to 200 characters, for example a version. Default: the short commit SHA.                   |
+| `description` | no       | Up to 2,000 characters. Default: the first line of the commit message. Hidden on share links. |
+
+The commit message comes from the `push` or `workflow_run` event. For other events, run
+`actions/checkout` first, or set `description`.
 
 ## Badge
 
