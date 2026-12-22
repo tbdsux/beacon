@@ -54,11 +54,7 @@ export function InvitesCard({
     }),
   );
 
-  if (invites.isError) {
-    return <QueryError error={invites.error} />;
-  }
-
-  if (!invites.data?.length && !renew.data) {
+  if (!invites.data?.length && !invites.isError && !renew.data) {
     return null;
   }
 
@@ -72,87 +68,94 @@ export function InvitesCard({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>For</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead className="hidden md:table-cell">Websites</TableHead>
-              <TableHead className="hidden md:table-cell">Expires</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {invites.data?.map((invite) => (
-              <TableRow key={invite.id}>
-                <TableCell>
-                  <p className="font-medium">
-                    {invite.email ?? "Anyone with the link"}
-                  </p>
-                  <p className="text-muted-foreground text-xs">
-                    Invited by {invite.inviter.name}
-                  </p>
-                </TableCell>
-                <TableCell>
-                  <Badge
-                    variant={invite.role === "viewer" ? "outline" : "secondary"}
-                  >
-                    {invite.role}
-                  </Badge>
-                </TableCell>
-                <TableCell className="hidden md:table-cell">
-                  {invite.role === "superadmin"
-                    ? "All"
-                    : invite.websites.length}
-                </TableCell>
-                <TableCell className="hidden md:table-cell">
-                  {new Date(invite.expiresAt).toLocaleDateString()}
-                </TableCell>
-                <TableCell>
-                  {(me.role === "superadmin" ||
-                    invite.inviter.id === me.id) && (
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="New link"
-                        title="New link"
-                        disabled={renew.isPending}
-                        onClick={() => renew.mutate({ id: invite.id })}
-                      >
-                        <HugeiconsIcon
-                          strokeWidth={2}
-                          icon={Link04Icon}
-                          className="size-4"
-                        />
-                      </Button>
-                      <ConfirmDialog
-                        trigger={
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Revoke"
-                            title="Revoke"
-                          >
-                            <HugeiconsIcon
-                              strokeWidth={2}
-                              icon={Delete02Icon}
-                              className="size-4"
-                            />
-                          </Button>
-                        }
-                        title={`Revoke the invite${invite.email ? ` for ${invite.email}` : ""}?`}
-                        description="Its link stops working immediately."
-                        action="Revoke invite"
-                        onConfirm={() => revoke.mutateAsync({ id: invite.id })}
-                      />
-                    </div>
-                  )}
-                </TableCell>
+        {invites.isError && <QueryError error={invites.error} />}
+        {invites.data && (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>For</TableHead>
+                <TableHead>Role</TableHead>
+                <TableHead className="hidden md:table-cell">Websites</TableHead>
+                <TableHead className="hidden md:table-cell">Expires</TableHead>
+                <TableHead />
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {invites.data.map((invite) => (
+                <TableRow key={invite.id}>
+                  <TableCell>
+                    <p className="font-medium">
+                      {invite.email ?? "Anyone with the link"}
+                    </p>
+                    <p className="text-muted-foreground text-xs">
+                      Invited by {invite.inviter.name}
+                    </p>
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        invite.role === "viewer" ? "outline" : "secondary"
+                      }
+                    >
+                      {invite.role}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {invite.role === "superadmin"
+                      ? "All"
+                      : invite.websites.length}
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {new Date(invite.expiresAt).toLocaleDateString()}
+                  </TableCell>
+                  <TableCell>
+                    {(me.role === "superadmin" ||
+                      invite.inviter.id === me.id) && (
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label="New link"
+                          title="New link"
+                          disabled={renew.isPending}
+                          onClick={() => renew.mutate({ id: invite.id })}
+                        >
+                          <HugeiconsIcon
+                            strokeWidth={2}
+                            icon={Link04Icon}
+                            className="size-4"
+                          />
+                        </Button>
+                        <ConfirmDialog
+                          trigger={
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label="Revoke"
+                              title="Revoke"
+                            >
+                              <HugeiconsIcon
+                                strokeWidth={2}
+                                icon={Delete02Icon}
+                                className="size-4"
+                              />
+                            </Button>
+                          }
+                          title={`Revoke the invite${invite.email ? ` for ${invite.email}` : ""}?`}
+                          description="Its link stops working immediately."
+                          action="Revoke invite"
+                          onConfirm={() =>
+                            revoke.mutateAsync({ id: invite.id })
+                          }
+                        />
+                      </div>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
         <Dialog
           open={renew.data !== undefined}
           onOpenChange={(open) => !open && renew.reset()}
