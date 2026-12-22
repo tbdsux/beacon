@@ -1,8 +1,6 @@
-import { webhookUrlIssue } from "@beacon/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactElement } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
 import { useAppForm } from "@/components/form/use-app-form";
 import {
   Dialog,
@@ -13,61 +11,13 @@ import {
 } from "@/components/ui/dialog";
 import { errorMessage } from "@/lib/errors";
 import { client, orpc } from "@/lib/orpc-client";
-
-const formSchema = z
-  .object({
-    websiteId: z.uuid("Pick a website"),
-    type: z.enum(["digest", "spike", "zero_traffic", "metric"]),
-    channel: z.enum(["email", "webhook"]),
-    target: z.string().trim().min(1, "Required"),
-    frequency: z.enum(["daily", "weekly"]),
-    threshold: z.string(),
-    format: z.enum(["generic", "discord", "slack", "telegram"]),
-    isActive: z.boolean(),
-  })
-  .superRefine((v, ctx) => {
-    // Same rule the server applies, shown before the round trip.
-    const issue =
-      v.channel === "webhook" && v.target.trim()
-        ? webhookUrlIssue(v.target.trim())
-        : null;
-
-    if (issue) {
-      ctx.addIssue({ code: "custom", message: issue, path: ["target"] });
-    }
-  });
-
-type FormValues = z.input<typeof formSchema>;
-
-export interface AlertRule {
-  id: string;
-  websiteId: string;
-  type: FormValues["type"];
-  channel: FormValues["channel"];
-  isActive: boolean;
-  config: {
-    target: string;
-    frequency?: "daily" | "weekly";
-    threshold?: number;
-    format?: FormValues["format"];
-  };
-}
-
-function initialValues(
-  rule: AlertRule | undefined,
-  emailEnabled: boolean,
-): FormValues {
-  return {
-    websiteId: rule?.websiteId ?? "",
-    type: rule?.type ?? "digest",
-    channel: rule?.channel ?? (emailEnabled ? "email" : "webhook"),
-    target: rule?.config.target ?? "",
-    frequency: rule?.config.frequency ?? "weekly",
-    threshold: String(rule?.config.threshold ?? ""),
-    format: rule?.config.format ?? "generic",
-    isActive: rule?.isActive ?? true,
-  };
-}
+import {
+  alertFormSchema,
+  initialValues,
+  toAlertInput,
+  type AlertRule,
+} from "./alert-form";
+import { MetricFields } from "./metric-fields";
 
 export function AlertDialog({
   rule,
@@ -83,25 +33,10 @@ export function AlertDialog({
     useQuery(orpc.alerts.channels.queryOptions()).data?.email ?? false;
   const form = useAppForm({
     defaultValues: initialValues(rule, emailEnabled),
-    validators: { onSubmit: formSchema },
+    validators: { onSubmit: alertFormSchema },
     onSubmit: async ({ value }) => {
       try {
-        await client.alerts.upsert({
-          id: rule?.id,
-          websiteId: value.websiteId,
-          type: value.type,
-          channel: value.channel,
-          isActive: value.isActive,
-          config: {
-            target: value.target,
-            frequency: value.type === "digest" ? value.frequency : undefined,
-            threshold:
-              value.type !== "digest" && value.threshold
-                ? Number(value.threshold)
-                : undefined,
-            format: value.channel === "webhook" ? value.format : undefined,
-          },
-        });
+        await client.alerts.upsert({ id: rule?.id, ...toAlertInput(value) });
         await queryClient.invalidateQueries({ queryKey: orpc.alerts.key() });
         setOpen(false);
       } catch (error) {
@@ -134,7 +69,11 @@ export function AlertDialog({
             void form.handleSubmit();
           }}
         >
-          <form.AppField name="websiteId">
+          <form.AppField
+            name="websiteId"
+            // Goals belong to one website.
+            listeners={{ onChange: () => form.setFieldValue("goalId", "") }}
+          >
             {(f) => (
               <f.SelectField
                 label="Website"
@@ -153,6 +92,7 @@ export function AlertDialog({
                   { value: "digest", label: "Scheduled digest" },
                   { value: "spike", label: "Traffic spike" },
                   { value: "zero_traffic", label: "No traffic (downtime)" },
+                  { value: "metric", label: "Metric above or below a value" },
                 ]}
               />
             )}
@@ -174,6 +114,8 @@ export function AlertDialog({
                     />
                   )}
                 </form.AppField>
+              ) : type === "metric" ? (
+                <MetricFields form={form} />
               ) : (
                 <form.AppField name="threshold">
                   {(f) => (

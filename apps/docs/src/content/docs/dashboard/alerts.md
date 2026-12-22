@@ -1,6 +1,6 @@
 ---
 title: Alerts and digests
-description: Get scheduled summaries and be told about traffic spikes and downtime.
+description: Get scheduled summaries and be told about traffic spikes, downtime and any metric that crosses a line.
 ---
 
 **Alerts** in the sidebar lists every alert on the websites you can manage.
@@ -9,13 +9,40 @@ description: Get scheduled summaries and be told about traffic spikes and downti
 
 ## Types
 
-| Type                      | Sent when                                                                                     |
-| :------------------------ | :-------------------------------------------------------------------------------------------- |
-| **Scheduled digest**      | Daily at 08:00 UTC, or weekly on Mondays at 08:00 UTC: a summary of the website's traffic.    |
-| **Traffic spike**         | Pageviews in the last hour exceed the multiplier times the hourly average of the past 7 days. |
-| **No traffic (downtime)** | The website has had no pageviews for the given number of hours.                               |
+| Type                              | Sent when                                                                                     |
+| :-------------------------------- | :-------------------------------------------------------------------------------------------- |
+| **Scheduled digest**              | Daily at 08:00 UTC, or weekly on Mondays at 08:00 UTC: a summary of the website's traffic.    |
+| **Traffic spike**                 | Pageviews in the last hour exceed the multiplier times the hourly average of the past 7 days. |
+| **No traffic (downtime)**         | The website has had no pageviews for the given number of hours.                               |
+| **Metric above or below a value** | A metric you pick crosses your threshold. See [Metric alerts](#metric-alerts).                |
 
-The worker checks for spikes and downtime every 15 minutes.
+The worker checks for everything but digests every 15 minutes.
+
+## Metric alerts
+
+A metric alert watches one number, for example "signup conversion under 2% this week" or "LCP on
+`/pricing` over 2.5 s".
+
+- **Metric:**
+  - visitors, pageviews, visits, bounce rate (%) or average visit duration (seconds)
+  - completions or conversion rate (%) of a [goal](/dashboard/goals/)
+  - [revenue](/dashboard/revenue/) in one currency
+  - the 75th percentile of LCP, INP, TTFB (milliseconds) or CLS
+- **Alert when it is** above or below the **Threshold**.
+- **Measured over** the last hour, 6 hours, 24 hours, 7 days or 30 days, up to now.
+- **Only traffic matching:** the same [filters](/dashboard/overview/#filters) as on the
+  dashboard. Web Vitals can only be filtered by page, browser, device and country.
+
+To keep alerts meaningful:
+
+- **Small samples don't count.** Rates, averages and Web Vitals need at least 50 visitors, visits
+  or page loads in the window. So do goal completions and revenue when alerting below.
+- **Below waits for a full window.** A website that is new or was just resumed is checked once it
+  has collected data for the whole window.
+- **One alert per window.** After an alert, the rule stays quiet for the length of its window, and
+  for at least 6 hours.
+
+Deleting a goal also deletes the alerts that watch it.
 
 ## Creating an alert
 

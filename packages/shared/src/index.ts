@@ -1,4 +1,11 @@
 import { z } from "zod";
+import {
+  ALERT_METRIC_KEYS,
+  ALERT_WINDOWS,
+  type AlertWindow,
+} from "./alert-metrics";
+
+export * from "./alert-metrics";
 
 /** `analytics.events.event_type` values. Keep in sync with services/ingest/internal/ingest/event.go. */
 export const EventType = {
@@ -48,13 +55,46 @@ export const alertConfigSchema = z.object({
   target: z.string().min(1).max(2000),
   /** Digest schedule. */
   frequency: z.enum(["daily", "weekly"]).optional(),
-  /** Spike rule: alert when last-hour pageviews exceed `threshold`× the trailing 7-day hourly average. */
-  threshold: z.number().positive().optional(),
+  /**
+   * Spike rule: alert when last-hour pageviews exceed `threshold`× the trailing 7-day hourly average.
+   * Metric rule: the value to compare with, in the metric's unit (see ALERT_METRICS).
+   */
+  threshold: z.number().nonnegative().optional(),
   /** Webhook payload flavour. */
   format: z.enum(["generic", "discord", "slack", "telegram"]).optional(),
+  /** The rest is for metric rules only. */
+  metric: z.enum(ALERT_METRIC_KEYS).optional(),
+  direction: z.enum(["above", "below"]).optional(),
+  windowHours: z
+    .number()
+    .refine((hours): hours is AlertWindow => hours in ALERT_WINDOWS)
+    .optional(),
+  /** Revenue is never summed across currencies, so a revenue rule names one. */
+  currency: currencySchema.optional(),
 });
 
-export type AlertConfig = z.infer<typeof alertConfigSchema>;
+/** `filters` is validated by the dashboard, with the rest of its filter limits. */
+export type AlertConfig = z.infer<typeof alertConfigSchema> & {
+  filters?: Filters | undefined;
+};
+
+/** A metric rule's config; the dashboard refuses to save one without these. */
+export type MetricAlertConfig = AlertConfig & {
+  [K in "metric" | "direction" | "threshold" | "windowHours"]-?: NonNullable<
+    AlertConfig[K]
+  >;
+};
+
+export function isMetricAlertConfig(
+  config: AlertConfig,
+): config is MetricAlertConfig {
+  return (
+    config.metric !== undefined &&
+    config.direction !== undefined &&
+    config.threshold !== undefined &&
+    config.windowHours !== undefined
+  );
+}
 
 const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 
@@ -193,6 +233,14 @@ export interface Filter {
 }
 
 export type Filters = Partial<Record<FilterField, Filter>>;
+
+/** The only filters web vitals support: ingest stores no other visit context with them. */
+export const VITALS_FILTERS: readonly string[] = [
+  "path",
+  "browser",
+  "device",
+  "country",
+] satisfies FilterKey[];
 
 export const METRIC_TYPES = [
   "pages",

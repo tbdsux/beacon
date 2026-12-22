@@ -1,6 +1,7 @@
 import {
   EventType,
   PROP_FILTER_PREFIX,
+  VITALS_FILTERS,
   type Filter,
   type FilterKey,
   type Filters,
@@ -507,10 +508,6 @@ export interface VitalSummary {
 
 type PageVital = { path: string; metric: string; p75: number; samples: number };
 
-// Filters that web_vitals rows carry themselves (same column names as in events). Ingest stores
-// no visit context with vitals, so the other filters cannot apply.
-const VITALS_FILTERS = new Set(["path", "browser", "device", "country"]);
-
 export async function getWebVitals(
   ch: ClickHouseClient,
   q: RangeQuery,
@@ -522,7 +519,7 @@ export async function getWebVitals(
 }> {
   if (
     Object.entries(q.filters ?? {}).some(
-      ([key, value]) => value !== undefined && !VITALS_FILTERS.has(key),
+      ([key, value]) => value !== undefined && !VITALS_FILTERS.includes(key),
     )
   ) {
     // Unfiltered numbers under an active filter would mislead; report no samples instead.

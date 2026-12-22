@@ -1,8 +1,19 @@
 import { getMetric, getOverview } from "@beacon/db-clickhouse";
 import { alertRules, websites } from "@beacon/db-postgres";
 import { enqueue, parseJobData } from "@beacon/queue";
+import {
+  ALERT_METRICS,
+  ALERT_MIN_SAMPLE,
+  ALERT_WINDOWS,
+  describeMetricAlert,
+  formatAlertValue,
+  isMetricAlertConfig,
+  PROP_FILTER_PREFIX,
+  type Filters,
+} from "@beacon/shared";
 import { UnrecoverableError, Worker } from "bullmq";
 import { and, eq, isNull, lte, or } from "drizzle-orm";
+import { measure } from "../lib/alert-metric";
 import type { WorkerDeps } from "../lib/deps";
 import { deliverEmail, emailEnabled } from "../lib/mailer";
 import { postWebhook } from "../lib/webhook";
@@ -187,17 +198,203 @@ async function trafficWindow(
   );
 }
 
-/** Spike: last hour ≥ threshold × trailing 7-day hourly average. Zero traffic: no pageviews for `threshold` hours. */
-export async function checkAnomalies(deps: WorkerDeps) {
-  const rules = await deps.db.query.alertRules.findMany({
+const loadActiveRules = ({ db }: WorkerDeps) =>
+  db.query.alertRules.findMany({
     where: eq(alertRules.isActive, true),
-    with: { website: true },
+    with: { website: true, goal: true },
   });
+
+type ActiveRule = Awaited<ReturnType<typeof loadActiveRules>>[number];
+
+interface AlertText {
+  title: string;
+  message: string;
+}
+
+/** Hours a rule looks back. Zero-traffic windows are whole hours; a fractional threshold must not round to 0. */
+function windowHours({ type, config }: ActiveRule): number {
+  switch (type) {
+    case "metric":
+      return config.windowHours ?? 24;
+    case "zero_traffic":
+      return Math.max(1, Math.round(config.threshold ?? 24));
+    default:
+      return 1;
+  }
+}
+
+/** Spike: last hour ≥ threshold × trailing 7-day hourly average. Zero traffic: no pageviews for `threshold` hours. */
+async function checkTraffic(
+  deps: WorkerDeps,
+  rule: ActiveRule,
+  hours: number,
+  pausedAt: number,
+): Promise<AlertText | null> {
+  const spike = rule.type === "spike";
+
+  // Zero traffic: the whole window must postdate the pause.
+  if (!spike && Date.now() - pausedAt < hours * HOUR) {
+    return null;
+  }
+
+  const t = await trafficWindow(
+    deps,
+    rule.websiteId,
+    hours,
+    new Date(pausedAt),
+  );
+
+  if (!spike) {
+    return t.recent === 0 && t.week > 0
+      ? {
+          title: `No traffic on ${rule.website.name}`,
+          message: `No pageviews recorded for ${hours} hours. Check that the site and tracker are up.`,
+        }
+      : null;
+  }
+
+  // With under an hour of history, the average covers a partial hour or nothing.
+  return (t.historySeconds ?? 0) >= 3600 &&
+    t.lastHour >= 20 &&
+    t.lastHour >= (rule.config.threshold ?? 3) * t.avgHour
+    ? {
+        title: `Traffic spike on ${rule.website.name}`,
+        message: `${t.lastHour} pageviews in the last hour vs. ${t.avgHour.toFixed(1)}/hour on average this week.`,
+      }
+    : null;
+}
+
+const spaced = (key: string) =>
+  key.replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`);
+
+/** "utm source is not a, b; prop:plan is pro". Clipped: a job's message has a limit. */
+const describeFilters = (filters: Filters) =>
+  Object.entries(filters)
+    .map(([field, filter]) => {
+      const name = field.startsWith(PROP_FILTER_PREFIX) ? field : spaced(field);
+
+      return `${name} ${spaced(filter!.op)} ${filter!.values.join(", ")}`;
+    })
+    .join("; ")
+    .slice(0, 1000);
+
+/** Metric: the value over the window is past the threshold, on enough traffic to mean something. */
+async function checkMetric(
+  deps: WorkerDeps,
+  rule: ActiveRule,
+  hours: number,
+  pausedAt: number,
+): Promise<AlertText | null> {
+  const { config, website, goal } = rule;
+
+  if (!isMetricAlertConfig(config)) {
+    return null;
+  }
+
+  // "Below" needs data for the whole window: a new or just resumed site would look low.
+  const since = Math.max(pausedAt, website.createdAt.getTime());
+
+  if (config.direction === "below" && Date.now() - since < hours * HOUR) {
+    return null;
+  }
+
+  const to = new Date();
+  const filters = config.filters ?? {};
+  const result = await measure(deps.clickhouse, config, goal, {
+    websiteId: rule.websiteId,
+    from: new Date(to.getTime() - hours * HOUR),
+    to,
+    filters,
+  });
+
+  if (
+    !result ||
+    (result.sample && result.sample.count < ALERT_MIN_SAMPLE) ||
+    !(config.direction === "above"
+      ? result.value > config.threshold
+      : result.value < config.threshold)
+  ) {
+    return null;
+  }
+
+  const { value, sample } = result;
+  const subject = describeMetricAlert(config, goal?.name);
+  const measured = `${ALERT_METRICS[config.metric].label}: ${formatAlertValue(config.metric, value, config.currency)} over the ${ALERT_WINDOWS[config.windowHours]}`;
+
+  return {
+    title: `${subject} on ${website.name}`,
+    message: [
+      `${measured}${sample ? `, from ${sample.count} ${sample.of}` : ""}.`,
+      ...(Object.keys(filters).length
+        ? [`Filters: ${describeFilters(filters)}`]
+        : []),
+      "",
+      `${deps.env.APP_URL}/websites/${rule.websiteId}`,
+    ].join("\n"),
+  };
+}
+
+/** Checks one rule outside its cooldown and queues its alert. Returns whether it fired. */
+async function checkRule(deps: WorkerDeps, rule: ActiveRule): Promise<boolean> {
+  const hours = windowHours(rule);
+  // Metric windows overlap from one check to the next, so a rule stays quiet for a whole window.
+  const cooldown =
+    (rule.type === "zero_traffic" ? hours : Math.max(6, hours)) * HOUR;
+
+  if (
+    rule.lastTriggeredAt &&
+    Date.now() - rule.lastTriggeredAt.getTime() < cooldown
+  ) {
+    return false;
+  }
+
+  const pausedAt = Number(await deps.connection.get(pausedKey(rule.websiteId)));
+  const check = rule.type === "metric" ? checkMetric : checkTraffic;
+  const alert = await check(deps, rule, hours, pausedAt);
+
+  if (!alert) {
+    return false;
+  }
+
+  // The id is keyed on the cooldown state we read, so a concurrent run or a retry
+  // after a crash below adds the same job instead of a duplicate alert.
+  await enqueue(
+    deps.queues,
+    "notifications",
+    "deliver-alert",
+    { alertRuleId: rule.id, ...alert },
+    {
+      jobId: `alert-${rule.id}-${rule.lastTriggeredAt?.getTime() ?? 0}`,
+    },
+  );
+
+  // Conditional claim: only one concurrent run starts the cooldown.
+  const claimed = await deps.db
+    .update(alertRules)
+    .set({ lastTriggeredAt: new Date() })
+    .where(
+      and(
+        eq(alertRules.id, rule.id),
+        or(
+          isNull(alertRules.lastTriggeredAt),
+          lte(alertRules.lastTriggeredAt, new Date(Date.now() - cooldown)),
+        ),
+      ),
+    )
+    .returning({ id: alertRules.id });
+
+  return claimed.length > 0;
+}
+
+/** Checks every active spike, zero-traffic and metric rule. */
+export async function checkAnomalies(deps: WorkerDeps) {
+  const rules = await loadActiveRules(deps);
   const email = await emailEnabled(deps);
   const paused = await deps.db
     .select({ id: websites.id })
     .from(websites)
     .where(eq(websites.isActive, false));
+  const errors: unknown[] = [];
   let fired = 0;
 
   // Kept for as long as any traffic window looks back (720h max zero-traffic threshold + 1), so the gap after a resume reads as neither an outage nor a quiet week.
@@ -212,80 +409,20 @@ export async function checkAnomalies(deps: WorkerDeps) {
       r.website.isActive &&
       (r.channel !== "email" || email),
   )) {
-    const spike = rule.type === "spike";
-    const threshold = rule.config.threshold ?? (spike ? 3 : 24);
-    // Zero-traffic windows are whole hours; a fractional threshold must not round to 0.
-    const hours = spike ? 1 : Math.max(1, Math.round(threshold));
-    const cooldown = (spike ? 6 : hours) * HOUR;
-
-    if (
-      rule.lastTriggeredAt &&
-      Date.now() - rule.lastTriggeredAt.getTime() < cooldown
-    ) {
-      continue;
+    try {
+      fired += (await checkRule(deps, rule)) ? 1 : 0;
+    } catch (error) {
+      // One slow or failing query must not keep the rules after it from being checked.
+      errors.push(error);
     }
+  }
 
-    const pausedAt = Number(
-      await deps.connection.get(pausedKey(rule.websiteId)),
+  // Fails the job so it is retried; rules that fired are in their cooldown by then.
+  if (errors.length > 0) {
+    throw new AggregateError(
+      errors,
+      `${errors.length} alert rule(s) could not be checked: ${String(errors[0])}`,
     );
-
-    // Zero traffic: the whole window must postdate the pause.
-    if (!spike && Date.now() - pausedAt < hours * HOUR) {
-      continue;
-    }
-
-    const t = await trafficWindow(
-      deps,
-      rule.websiteId,
-      hours,
-      new Date(pausedAt),
-    );
-    // Spike: with under an hour of history, the average covers a partial hour or nothing.
-    const triggered = spike
-      ? (t.historySeconds ?? 0) >= 3600 &&
-        t.lastHour >= 20 &&
-        t.lastHour >= threshold * t.avgHour
-      : t.recent === 0 && t.week > 0;
-
-    if (!triggered) {
-      continue;
-    }
-
-    const title = spike
-      ? `Traffic spike on ${rule.website.name}`
-      : `No traffic on ${rule.website.name}`;
-    const message = spike
-      ? `${t.lastHour} pageviews in the last hour vs. ${t.avgHour.toFixed(1)}/hour on average this week.`
-      : `No pageviews recorded for ${hours} hours. Check that the site and tracker are up.`;
-
-    // The id is keyed on the cooldown state we read, so a concurrent run or a retry
-    // after a crash below adds the same job instead of a duplicate alert.
-    await enqueue(
-      deps.queues,
-      "notifications",
-      "deliver-alert",
-      { alertRuleId: rule.id, title, message },
-      {
-        jobId: `alert-${rule.id}-${rule.lastTriggeredAt?.getTime() ?? 0}`,
-      },
-    );
-
-    // Conditional claim: only one concurrent run starts the cooldown.
-    const claimed = await deps.db
-      .update(alertRules)
-      .set({ lastTriggeredAt: new Date() })
-      .where(
-        and(
-          eq(alertRules.id, rule.id),
-          or(
-            isNull(alertRules.lastTriggeredAt),
-            lte(alertRules.lastTriggeredAt, new Date(Date.now() - cooldown)),
-          ),
-        ),
-      )
-      .returning({ id: alertRules.id });
-
-    fired += claimed.length;
   }
 
   return { checked: rules.length, fired };
