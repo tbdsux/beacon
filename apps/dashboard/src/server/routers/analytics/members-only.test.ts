@@ -1,6 +1,7 @@
 import { call } from "@orpc/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { shareAccessCookie } from "../../auth/share";
+import { journeyPages } from "./journey-pages";
 import { overview } from "./overview";
 import { pageJourney } from "./page-journey";
 import { retention } from "./retention";
@@ -81,6 +82,9 @@ describe("journeys and retention", () => {
       call(pageJourney, { ...range, page: "/" }, options()),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(call(topPaths, range, options())).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(call(journeyPages, range, options())).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
     await expect(

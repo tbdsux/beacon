@@ -1,4 +1,5 @@
 import { events } from "./events";
+import { journeyPages } from "./journey-pages";
 import { liveStream } from "./live-stream";
 import { metrics } from "./metrics";
 import { overview } from "./overview";
@@ -17,6 +18,7 @@ export const analyticsRouter = {
   liveStream,
   realtime,
   webVitals,
+  journeyPages,
   pageJourney,
   topPaths,
   retention,

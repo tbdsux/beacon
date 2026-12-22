@@ -27,14 +27,16 @@ The [ingest service](../../services/ingest/README.md) writes `events` and `web_v
 properties, live events and realtime, web vitals, website summaries and funnels. Their tests are
 in `analytics.test.ts`.
 
-`src/journeys.ts` holds the user journey queries. Both order a visit's pageviews by `created_at`
-(then by path, so events in the same millisecond keep one order), count repeats in a row once, and
-read at most `MAX_PATH_PAGES` pageviews per visit. Filters pick visits, as in `getOverview`.
+`src/journeys.ts` holds the user journey queries. Filters pick visits, as in `getOverview`.
+`getPageJourney` and `getTopPaths` order a visit's pageviews by `created_at` (then by path, so events
+in the same millisecond keep one order), count repeats in a row once, and read at most
+`MAX_PATH_PAGES` pageviews per visit.
 
-| Query            | What it returns                                                                                  |
-| :--------------- | :----------------------------------------------------------------------------------------------- |
-| `getPageJourney` | Visits per page seen right before and after one page, and how many entered or left there.        |
-| `getTopPaths`    | The most common first pages of a visit, the number of visits, and how many of them saw one page. |
+| Query             | What it returns                                                                                  |
+| :---------------- | :----------------------------------------------------------------------------------------------- |
+| `getJourneyPages` | The pages to pick from: the most viewed ones, those a filter matches itself first.               |
+| `getPageJourney`  | Visits per page seen right before and after one page, and how many entered or left there.        |
+| `getTopPaths`     | The most common first pages of a visit, the number of visits, and how many of them saw one page. |
 
 `src/retention.ts` holds `getRetention`: cohorts of `distinct_id` by the day, week (from Monday) or
 month they were first seen in the site's timezone, and how many were active again in each later
@@ -45,7 +47,7 @@ it is added there.
 
 ### Performance
 
-Both group by visit or by user, and spill to disk above 256 MB. Measured in Docker on a laptop
+These group by visit or by user, and spill to disk above 256 MB. Measured in Docker on a laptop
 (18 cores) with 6.9 million events, 2.5 million visits, 2,000 pages and 119,000 identified users:
 
 | Query                                             | Time        | Peak memory |
@@ -55,7 +57,8 @@ Both group by visit or by user, and spill to disk above 256 MB. Measured in Dock
 | `getRetention`, 12 months                         | about 50 ms | 180 MB      |
 | `getRetention`, 12 months, one filter             | about 0.5 s | 290 MB      |
 
-`getOverview` over the same range peaks at 730 MB.
+`getOverview` over the same range peaks at 730 MB. `getJourneyPages`, on a similar set of 7 million
+events, takes about 0.1 s and 210 MB without a filter, and up to 1.6 s and 730 MB with a negated one.
 
 ### Testing against ClickHouse
 

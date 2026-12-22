@@ -35,11 +35,9 @@ export function JourneysPanel({ page }: { page: string | undefined }) {
   const { queryInput } = useAnalyticsFilters();
   const heading = useRef<HTMLHeadingElement>(null);
   const pages = useQuery(
-    orpc.analytics.metrics.queryOptions({
-      input: { ...queryInput, type: "pages", limit: 100 },
-    }),
+    orpc.analytics.journeyPages.queryOptions({ input: queryInput }),
   );
-  const chosen = page ?? pages.data?.[0]?.value;
+  const chosen = page ?? pages.data?.[0];
   // The clicked link is often gone from the new view: keep keyboard users next to it.
   const onMove = () => heading.current?.focus();
 
@@ -61,7 +59,7 @@ export function JourneysPanel({ page }: { page: string | undefined }) {
     <div className="grid grid-cols-1 gap-6">
       <PageJourneyCard
         page={chosen}
-        options={(pages.data ?? []).map((p) => p.value)}
+        options={pages.data ?? []}
         heading={heading}
         onMove={onMove}
       />

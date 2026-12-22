@@ -25,6 +25,28 @@ function visits(q: RangeQuery) {
   };
 }
 
+/**
+ * The most viewed pages of the visits that the filters pick. Pages with a matching pageview come
+ * first, so a filter on the page finds one below the limit.
+ */
+export async function getJourneyPages(
+  ch: ClickHouseClient,
+  q: RangeQuery & { limit: number },
+): Promise<string[]> {
+  const w = where(q);
+  const found = await rows<{ path: string }>(
+    ch,
+    `SELECT url_path AS path
+     FROM analytics.events
+     WHERE ${w.range} AND ${PAGEVIEW}${w.filter ? ` AND visit_id IN (SELECT visit_id FROM analytics.events WHERE ${w.sql})` : ""}
+     GROUP BY path
+     ORDER BY ${w.filter ? `countIf(${w.filter}) > 0 DESC, ` : ""}uniq(visit_id) DESC, path LIMIT {limit:UInt32} ${SPILL}`,
+    { ...w.params, limit: q.limit },
+  );
+
+  return found.map((r) => r.path);
+}
+
 export interface PageVisits {
   path: string;
   visits: number;

@@ -1,9 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { EventType } from "@beacon/shared";
+import { EventType, type Filters } from "@beacon/shared";
 import type { ClickHouseClient } from "@clickhouse/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testSite, testUrl } from "./clickhouse-fixture";
-import { getPageJourney, getTopPaths, MAX_PATH_PAGES } from "./journeys";
+import {
+  getJourneyPages,
+  getPageJourney,
+  getTopPaths,
+  MAX_PATH_PAGES,
+} from "./journeys";
 
 const day = {
   from: new Date("2026-06-01T00:00:00Z"),
@@ -44,6 +49,7 @@ describe("journey queries", () => {
       singlePage: 0,
       paths: [],
     });
+    expect(await getJourneyPages(ch, q)).toEqual([]);
 
     for (const { query } of calls) {
       expect(query).not.toContain("/a'");
@@ -164,6 +170,36 @@ describe.skipIf(!testUrl)("journeys in ClickHouse", () => {
       singlePage: 0,
       paths: [{ pages: ["/", "/pricing", "/docs"], visits: 1 }],
     });
+  });
+
+  it("lists the pages of the visits that filters pick, matching ones first", async () => {
+    const pagesOf = (filters?: Filters, limit = 10) =>
+      getJourneyPages(site.ch, {
+        ...q(),
+        limit,
+        ...(filters ? { filters } : {}),
+      });
+
+    // By visits: /pricing 5, / 3, /docs 2, then one each.
+    expect(await pagesOf()).toEqual([
+      "/pricing",
+      "/",
+      "/docs",
+      "/a",
+      "/b",
+      "/blog",
+      "/new",
+    ]);
+    expect(await pagesOf(undefined, 2)).toEqual(["/pricing", "/"]);
+    // No pageview matches this one, but a visit does.
+    expect(await pagesOf({ event: is("signup") })).toEqual([
+      "/",
+      "/docs",
+      "/pricing",
+    ]);
+    // The page looked for comes first, however many visits its neighbours have.
+    expect((await pagesOf({ path: is("/new") }))[0]).toBe("/new");
+    expect(await pagesOf({ path: is("/nowhere") })).toEqual([]);
   });
 
   it("lists the first pages of visits and counts one-page visits apart", async () => {
