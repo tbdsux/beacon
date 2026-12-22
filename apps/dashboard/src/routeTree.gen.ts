@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ShareShareIdRouteImport } from './routes/share.$shareId'
 import { Route as AuthedSettingsAccountRouteImport } from './routes/_authed/settings/account'
 import { Route as AuthedSettingsAlertsRouteImport } from './routes/_authed/settings/alerts'
@@ -54,6 +55,11 @@ const AuthedIndexRoute = AuthedIndexRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMcpRoute = ApiMcpRouteImport.update({
+  id: '/api/mcp',
+  path: '/api/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShareShareIdRoute = ShareShareIdRouteImport.update({
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/share/$shareId': typeof ShareShareIdRoute
   '/settings/general': typeof AuthedSettingsGeneralRouteRouteWithChildren
   '/settings/account': typeof AuthedSettingsAccountRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/share/$shareId': typeof ShareShareIdRoute
   '/': typeof AuthedIndexRoute
   '/settings/account': typeof AuthedSettingsAccountRoute
@@ -198,6 +206,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/share/$shareId': typeof ShareShareIdRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/settings/general': typeof AuthedSettingsGeneralRouteRouteWithChildren
@@ -224,6 +233,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/setup'
     | '/api/health'
+    | '/api/mcp'
     | '/share/$shareId'
     | '/settings/general'
     | '/settings/account'
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/setup'
     | '/api/health'
+    | '/api/mcp'
     | '/share/$shareId'
     | '/'
     | '/settings/account'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/setup'
     | '/api/health'
+    | '/api/mcp'
     | '/share/$shareId'
     | '/_authed/'
     | '/_authed/settings/general'
@@ -294,6 +306,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   SetupRoute: typeof SetupRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiMcpRoute: typeof ApiMcpRoute
   ShareShareIdRoute: typeof ShareShareIdRoute
   ApiExportsJobIdRoute: typeof ApiExportsJobIdRoute
   ApiRpcSplatRoute: typeof ApiRpcSplatRoute
@@ -337,6 +350,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mcp': {
+      id: '/api/mcp'
+      path: '/api/mcp'
+      fullPath: '/api/mcp'
+      preLoaderRoute: typeof ApiMcpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/share/$shareId': {
@@ -511,6 +531,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   SetupRoute: SetupRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiMcpRoute: ApiMcpRoute,
   ShareShareIdRoute: ShareShareIdRoute,
   ApiExportsJobIdRoute: ApiExportsJobIdRoute,
   ApiRpcSplatRoute: ApiRpcSplatRoute,
