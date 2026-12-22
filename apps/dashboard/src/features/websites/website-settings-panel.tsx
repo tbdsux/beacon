@@ -32,13 +32,27 @@ const SECTIONS: Record<
   general: { title: "General", fields: ["name", "domain", "timezone"] },
   tracking: {
     title: "Tracking",
-    fields: ["isActive", "trackOutbound", "trackDownloads", "trackWebVitals"],
+    fields: [
+      "isActive",
+      "trackOutbound",
+      "trackDownloads",
+      "trackWebVitals",
+      "trackNotFound",
+      "trackForms",
+      "trackErrors",
+    ],
   },
   filtering: {
     title: "Privacy & filtering",
     description:
       "Events that match these rules are dropped before they are stored.",
-    fields: ["respectDnt", "allowedHostnames", "excludedPaths", "excludedIps"],
+    fields: [
+      "respectDnt",
+      "excludeDatacenters",
+      "allowedHostnames",
+      "excludedPaths",
+      "excludedIps",
+    ],
   },
 };
 
@@ -84,7 +98,7 @@ export function WebsiteSettingsPanel({
           <ConfirmDialog
             trigger={<Button variant="destructive">Delete website</Button>}
             title={`Delete ${website.name}?`}
-            description={`All pageviews, events and Web Vitals for ${website.domain} will be permanently deleted. This cannot be undone.`}
+            description={`All pageviews, events, Web Vitals and JavaScript errors for ${website.domain} will be permanently deleted. This cannot be undone.`}
             action="Delete permanently"
             onConfirm={() => remove.mutateAsync({ websiteId: website.id })}
           />
@@ -115,7 +129,11 @@ function WebsiteSettingsCard({
       trackOutbound: website.trackOutbound,
       trackDownloads: website.trackDownloads,
       trackWebVitals: website.trackWebVitals,
+      trackNotFound: website.trackNotFound,
+      trackForms: website.trackForms,
+      trackErrors: website.trackErrors,
       respectDnt: website.respectDnt,
+      excludeDatacenters: website.excludeDatacenters,
       isActive: website.isActive,
     },
     validators: { onSubmit: websiteInputSchema },

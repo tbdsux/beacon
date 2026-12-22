@@ -9,6 +9,11 @@ export interface BeaconApi {
   identify: (id: string, traits?: BeaconProps) => void;
   /** Record a pageview for `url` (default: the current location). Repeats of the last page are ignored. */
   page: (url?: string) => void;
+  /**
+   * Report that the current page does not exist, e.g. from a single-page app's "not found" route,
+   * which the server answers with a 200. Repeats for the same page are ignored.
+   */
+  notFound: () => void;
 }
 
 export interface BeaconConfig {
@@ -35,6 +40,35 @@ export interface BeaconConfig {
   downloads?: boolean;
   /** Send LCP, CLS, INP and TTFB when the page is hidden. */
   webVitals?: boolean;
+  /**
+   * Record pages the server answered with a 404 or 410. Safari does not tell scripts the status;
+   * call `notFound()` there, and in single-page apps.
+   */
+  notFound?: boolean;
+  /** Track form submits: the form's id, name or action path, never what was typed into it. */
+  forms?: boolean;
+  /** Send uncaught JavaScript errors and unhandled promise rejections. */
+  errors?: boolean;
+}
+
+/** What happened on a page since its last report, so reports can be added up. */
+interface Engagement {
+  /** Milliseconds the page was visible and in use. */
+  time: number;
+  /** Percentage points of the page's height newly scrolled into view. */
+  scroll: number;
+  /** The pageview's first report. */
+  first: boolean;
+  /** Milliseconds since the pageview, which tells ingest the visit this belongs to. */
+  age: number;
+}
+
+interface ErrorReport {
+  message: string;
+  source: string;
+  line: number;
+  column: number;
+  stack: string;
 }
 
 interface LayoutShift extends PerformanceEntry {
@@ -51,6 +85,13 @@ const DOWNLOAD_RE =
   /\.(pdf|zip|gz|tgz|rar|7z|dmg|pkg|exe|msi|deb|rpm|apk|csv|xlsx?|docx?|pptx?|txt|mp3|mp4|mov|avi|wav|iso|epub)$/i;
 // Campaign and click-id params that sites strip after landing; removing them is not a new page.
 const CAMPAIGN_PARAM_RE = /^(utm_\w+|gclid|fbclid|msclkid)$/i;
+// The query and fragment of a URL inside an error message or stack, up to its `:line:column`. Keep
+// in sync with urlTailRe in the ingest service.
+const URL_TAIL_RE =
+  /(\/[^\s?#"<>]*)[?#][^\s"<>]*?((?::\d{1,7}){0,2}[)']?(?:[\s"<>]|$))/g;
+// A page left open without any input counts as in use for this long.
+const IDLE_MS = 300_000;
+const MAX_ERRORS = 10;
 
 // Identifies a page for deduplication: path and query, minus campaign params.
 function pageKey(url: URL) {
@@ -91,7 +132,7 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
   if (ignored) {
     const noop = () => undefined;
 
-    return { track: noop, identify: noop, page: noop };
+    return { track: noop, identify: noop, page: noop, notFound: noop };
   }
 
   let distinctId: string | undefined;
@@ -105,6 +146,8 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
   let lastTitle = "";
   // Counts pageviews, so one still waiting for its title can tell a newer page has started.
   let views = 0;
+  // Dedupe key of the page last reported as not found.
+  let missing: string | undefined;
 
   // With hash routing, `/app#/pricing?plan=pro` and `/app/index.html#/pricing?plan=pro` are the
   // page `/app/pricing?plan=pro`, and `/app`, `/app#/` and `/app/#section` are its root `/app/`.
@@ -168,6 +211,10 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
     }
   };
 
+  const engage = observeEngagement((url, engagement) =>
+    send("engagement", { url, title: undefined, engagement }),
+  );
+
   const page = (path?: string) => {
     const url = new URL(path ?? currentUrl(), loc.href);
     const key = pageKey(url);
@@ -182,6 +229,13 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
     lastPath = url.pathname;
     lastUrl = url.href;
     landingUrl ??= url.href;
+
+    if (key !== missing) {
+      missing = undefined;
+    }
+
+    // Reports the page this one replaces.
+    engage(url.href);
 
     const extra = { url: url.href, referrer };
     const route = () => new URL(currentUrl()).pathname;
@@ -216,6 +270,14 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
       send("identify", { name: "identify", props: traits });
     },
     page,
+    notFound: () => {
+      const key = pageKey(new URL(currentUrl()));
+
+      if (key !== missing) {
+        missing = key;
+        send("notFound", { name: "not_found" });
+      }
+    },
   };
 
   if (config.autoPageviews ?? true) {
@@ -328,6 +390,40 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
   d.addEventListener("click", onClick, true);
   d.addEventListener("auxclick", onClick, true);
 
+  if (config.notFound) {
+    const navigation = performance.getEntriesByType("navigation")[0] as
+      | (PerformanceNavigationTiming & { responseStatus?: number })
+      | undefined;
+
+    if (/^4(04|10)$/.test(`${navigation?.responseStatus}`)) {
+      api.notFound();
+    }
+  }
+
+  if (config.forms) {
+    // Capturing, so a submit the app handles itself with preventDefault() still counts.
+    d.addEventListener(
+      "submit",
+      (event) =>
+        send("form", {
+          name: "form_submit",
+          props: {
+            form: formLabel(
+              event.target as HTMLFormElement,
+              new URL(currentUrl()).pathname,
+            ),
+          },
+        }),
+      true,
+    );
+  }
+
+  if (config.errors) {
+    observeErrors((error, load) =>
+      send("error", { title: undefined, error, load }),
+    );
+  }
+
   if (config.webVitals) {
     // Vitals describe the page load, so they belong to the first page recorded (after any redirect
     // the router made before its first page() call), not the route open when the tab is hidden.
@@ -358,6 +454,185 @@ function onTitle(callback: () => void) {
     childList: true,
     subtree: true,
     characterData: true,
+  });
+}
+
+// Reports how long each page was in use and how far it was scrolled, when it is hidden or replaced.
+// Returns a function to call with the URL of every new pageview.
+function observeEngagement(
+  report: (url: string, engagement: Engagement) => void,
+) {
+  const d = document;
+  let url: string | undefined;
+  // Wall clock, which keeps running while the device sleeps.
+  let opened = 0;
+  let last = 0;
+  let time = 0;
+  // The lowest pixel shown so far and the page's current height, 0 until the visitor sees the page.
+  let bottom = 0;
+  let height = 0;
+  // The scroll depth already reported, in percent.
+  let depth = 0;
+  let first = true;
+  let visible = false;
+  let active = false;
+
+  const count = () => {
+    const now = performance.now();
+
+    if (active) {
+      time += Math.min(now - last, IDLE_MS);
+    }
+
+    last = now;
+  };
+
+  const flush = () => {
+    // Against the height now, so a page that grew (lazy images, endless lists) is not at 100%. A page
+    // shorter than the window is seen whole, and one replaced before it was measured has time only.
+    const seen = Math.min(Math.round((bottom / (height || 1)) * 100), 100);
+
+    if (url && (time >= 1000 || (height && (first || seen > depth)))) {
+      report(url, {
+        time: Math.round(time),
+        scroll: Math.max(seen - depth, 0),
+        first,
+        age: Date.now() - opened,
+      });
+      time = 0;
+      first = false;
+      depth = Math.max(depth, seen);
+    }
+  };
+
+  const update = (event?: Event) => {
+    const wasVisible = visible;
+
+    count();
+    visible = event?.type !== "pagehide" && d.visibilityState === "visible";
+    active = visible && d.hasFocus();
+
+    if (event?.type === "prerenderingchange") {
+      opened = Date.now();
+    }
+
+    if (visible || wasVisible) {
+      const root = d.scrollingElement ?? d.documentElement;
+
+      bottom = Math.max(bottom, root.scrollTop + root.clientHeight);
+      height = root.scrollHeight;
+    }
+
+    // The visitor may never come back, so every hide reports what is new since the last one.
+    if (wasVisible && !visible) {
+      flush();
+    }
+  };
+
+  // Capturing: popstate must be measured before the router renders the next page, and
+  // prerenderingchange does not bubble up to window.
+  for (const type of [
+    "visibilitychange",
+    "pagehide",
+    "pageshow",
+    "prerenderingchange",
+    "focus",
+    "blur",
+    "scroll",
+    "pointerdown",
+    "keydown",
+    "popstate",
+  ]) {
+    addEventListener(type, update, true);
+  }
+
+  return (next: string) => {
+    const replacing = url;
+
+    // Not measured here: the next page may already be on screen.
+    count();
+    flush();
+    url = next;
+    opened = Date.now();
+    time = bottom = height = depth = 0;
+    first = true;
+
+    // Until a slow router renders, the old page is still on screen where the visitor scrolled it, so
+    // only the first page is measured now and later ones on their first event.
+    if (!replacing) {
+      update();
+    }
+  };
+}
+
+// Names a form by its id, name or action path. Attributes, because a field called "id" or "name"
+// replaces the form's own property.
+function formLabel(form: HTMLFormElement, pagePath: string) {
+  const label = form.getAttribute("id") || form.getAttribute("name");
+
+  if (label) {
+    return label;
+  }
+
+  try {
+    const action = new URL(form.getAttribute("action") ?? "", document.baseURI);
+
+    // Not a `mailto:` address or a `javascript:` action.
+    if (/^https?:$/.test(action.protocol)) {
+      return action.pathname;
+    }
+  } catch {
+    // An unparsable action.
+  }
+
+  return pagePath;
+}
+
+// Reports each distinct uncaught error once per page load, without query strings or fragments.
+function observeErrors(report: (error: ErrorReport, load: string) => void) {
+  const newLoad = () => crypto.getRandomValues(new Uint32Array(2)).join("-");
+  const clean = (text = "") => text.slice(0, 2000).replace(URL_TAIL_RE, "$1$2");
+  const seen = new Set<string>();
+  let load = newLoad();
+
+  const onError = (event: ErrorEvent | PromiseRejectionEvent) => {
+    try {
+      const rejected = "reason" in event;
+      const error = (rejected ? event.reason : event.error) as
+        | { message?: unknown; stack?: string }
+        | null
+        | undefined;
+      const source = clean(rejected ? "" : event.filename);
+      const line = rejected ? 0 : event.lineno;
+      const column = rejected ? 0 : event.colno;
+      const stack = clean(error?.stack);
+      // An Error prints as "TypeError: …"; a plain object with a message would not.
+      const thrown: unknown = stack ? error : (error?.message ?? error);
+      const message = clean(rejected ? String(thrown) : event.message);
+      const key = [message, source, line, column].join();
+
+      // Browser extensions run in the page too, but their errors are not the site's.
+      if (
+        seen.size < MAX_ERRORS &&
+        !seen.has(key) &&
+        !/-extension:\/\//.test(source || stack)
+      ) {
+        seen.add(key);
+        report({ message, source, line, column, stack }, load);
+      }
+    } catch {
+      // A thrown value that cannot be read or printed.
+    }
+  };
+
+  addEventListener("error", onError);
+  addEventListener("unhandledrejection", onError);
+  // A back/forward cache restore is a new page load.
+  addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      load = newLoad();
+      seen.clear();
+    }
   });
 }
 

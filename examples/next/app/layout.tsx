@@ -21,6 +21,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           outbound
           downloads
           webVitals
+          notFound
+          forms
+          errors
           autoPageviews={false}
         />
         {/* useSearchParams() needs a Suspense boundary on statically rendered pages. */}

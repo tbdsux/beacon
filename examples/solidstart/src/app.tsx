@@ -15,6 +15,9 @@ export default function App() {
             outbound
             downloads
             webVitals
+            notFound
+            forms
+            errors
           />
           <nav>
             <a href="/">Home</a> · <a href="/pricing">Pricing</a> ·{" "}

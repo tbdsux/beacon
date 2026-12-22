@@ -152,7 +152,7 @@ describe("getMetric", () => {
       expect(query).toContain(value);
       expect(/WHERE (.*?)\s+GROUP BY/s.exec(query)?.[1]).toBe(WHOLE_VISITS);
       expect(query).toContain(
-        `countIf(${IN_RANGE} AND url_path IN {f0:Array(String)}) > 0`,
+        `countIf(event_type != 6 AND ${IN_RANGE} AND url_path IN {f0:Array(String)}) > 0`,
       );
     }
   });
@@ -170,7 +170,7 @@ describe("getMetric", () => {
     const path = "url_path IN {f1:Array(String)}";
     const url = "event_props[{fk0:String}] IN {f0:Array(String)}";
     const visitsWith = (match: string) =>
-      `visit_id IN (SELECT visit_id FROM analytics.events WHERE ${IN_RANGE} AND ${match})`;
+      `visit_id IN (SELECT visit_id FROM analytics.events WHERE ${IN_RANGE} AND ${match} AND event_type != 6)`;
 
     // One event must match all filters, as in getOverview; the page filter still picks pageviews.
     expect(
@@ -192,7 +192,7 @@ describe("getMetric", () => {
       `${IN_RANGE} AND ${event} AND event_type = 2`,
     );
     expect(await conditions("browsers", { event: is("signup") })).toBe(
-      `${IN_RANGE} AND ${event}`,
+      `${IN_RANGE} AND ${event} AND event_type != 6`,
     );
   });
 });
@@ -207,7 +207,9 @@ describe("getOverview", () => {
     const matched = `${IN_RANGE} AND url_path IN {f0:Array(String)}`;
 
     expect(/WHERE (.*?) GROUP BY/s.exec(query)?.[1]).toBe(WHOLE_VISITS);
-    expect(query).toContain(`HAVING countIf(${matched}) > 0`);
+    expect(query).toContain(
+      `HAVING countIf(event_type != 6 AND ${matched}) > 0`,
+    );
     expect(query).toContain(
       `countIf(event_type = 1 AND ${matched}) AS matched_pv`,
     );

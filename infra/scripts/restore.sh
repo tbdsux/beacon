@@ -17,6 +17,8 @@ done
 for table in events web_vitals hourly_stats; do
   gzip -t "$dir/$table.native.gz"
 done
+# Backups made before error tracking have no js_errors file.
+[ ! -f "$dir/js_errors.native.gz" ] || gzip -t "$dir/js_errors.native.gz"
 docker compose run --rm --no-deps -T --entrypoint sh redis -c \
   'cat > /tmp/check.rdb && redis-check-rdb /tmp/check.rdb' < "$dir/redis.rdb"
 
@@ -51,11 +53,11 @@ docker compose run --rm migrate
 ch "DETACH TABLE analytics.hourly_stats_mv"
 trap 'ch "ATTACH TABLE analytics.hourly_stats_mv"' EXIT
 
-for table in events web_vitals hourly_stats; do
+for table in events web_vitals hourly_stats js_errors; do
   ch "TRUNCATE TABLE analytics.$table"
 
   # ClickHouse rejects an INSERT with no rows.
-  if has_rows "$dir/$table.native.gz"; then
+  if [ -f "$dir/$table.native.gz" ] && has_rows "$dir/$table.native.gz"; then
     gzip -dc "$dir/$table.native.gz" | ch "INSERT INTO analytics.$table FORMAT Native"
   fi
 done
