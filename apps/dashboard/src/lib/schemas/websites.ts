@@ -80,6 +80,7 @@ export const websiteInputSchema = z.object({
   trackForms: z.boolean(),
   trackErrors: z.boolean(),
   respectDnt: z.boolean(),
+  excludeDatacenters: z.boolean(),
   isActive: z.boolean(),
 });
 
@@ -105,5 +106,6 @@ export const defaultWebsiteInput: WebsiteInput = {
   trackForms: false,
   trackErrors: false,
   respectDnt: false,
+  excludeDatacenters: false,
   isActive: true,
 };

@@ -46,7 +46,13 @@ const SECTIONS: Record<
     title: "Privacy & filtering",
     description:
       "Events that match these rules are dropped before they are stored.",
-    fields: ["respectDnt", "allowedHostnames", "excludedPaths", "excludedIps"],
+    fields: [
+      "respectDnt",
+      "excludeDatacenters",
+      "allowedHostnames",
+      "excludedPaths",
+      "excludedIps",
+    ],
   },
 };
 
@@ -127,6 +133,7 @@ function WebsiteSettingsCard({
       trackForms: website.trackForms,
       trackErrors: website.trackErrors,
       respectDnt: website.respectDnt,
+      excludeDatacenters: website.excludeDatacenters,
       isActive: website.isActive,
     },
     validators: { onSubmit: websiteInputSchema },

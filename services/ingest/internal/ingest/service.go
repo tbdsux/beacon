@@ -37,13 +37,14 @@ type Request struct {
 }
 
 type Service struct {
-	Snapshot func() *cache.Snapshot
-	TouchKey func(keyID string)
-	Hasher   *privacy.Hasher
-	Geo      *enrich.GeoIP
-	Events   Sink[clickhouse.EventRow]
-	Vitals   Sink[clickhouse.VitalRow]
-	Errors   Sink[clickhouse.ErrorRow]
+	Snapshot    func() *cache.Snapshot
+	TouchKey    func(keyID string)
+	Hasher      *privacy.Hasher
+	Geo         *enrich.GeoIP
+	Datacenters *enrich.Datacenters
+	Events      Sink[clickhouse.EventRow]
+	Vitals      Sink[clickhouse.VitalRow]
+	Errors      Sink[clickhouse.ErrorRow]
 }
 
 // visitor is the resolved, enriched identity of the request sender.
@@ -271,6 +272,8 @@ func (s *Service) resolve(req *Request) (*visitor, error) {
 	case !server && site.RespectDNT && req.DoNotTrack:
 		return nil, ErrIgnored
 	case ip.IsValid() && site.ExcludesIP(ip):
+		return nil, ErrIgnored
+	case !server && site.ExcludeDatacenters && s.Datacenters.Contains(ip):
 		return nil, ErrIgnored
 	case site.ExcludesPath(page.Path):
 		return nil, ErrIgnored

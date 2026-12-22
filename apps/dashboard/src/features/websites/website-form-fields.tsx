@@ -99,6 +99,14 @@ export const WebsiteFormFields = withForm({
               />
             )}
           </form.AppField>
+          <form.AppField name="excludeDatacenters">
+            {(f) => (
+              <f.SwitchField
+                label="Exclude datacenter traffic"
+                description="Drop visits from cloud provider IPs, which are mostly bots. Also drops people on a VPN hosted there. Events sent with an API key are kept."
+              />
+            )}
+          </form.AppField>
           <form.AppField name="allowedHostnames">
             {(f) => (
               <f.ListField

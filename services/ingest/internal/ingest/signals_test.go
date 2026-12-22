@@ -2,12 +2,14 @@ package ingest
 
 import (
 	"errors"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
 
 	"beacon/ingest/internal/cache"
 	"beacon/ingest/internal/clickhouse"
+	"beacon/ingest/internal/enrich"
 )
 
 func site(s *Service) *cache.Website { return s.Snapshot().Websites[siteID] }
@@ -192,5 +194,46 @@ func TestNormalizeError(t *testing.T) {
 		if got := tc.in.normalize(); got != tc.want {
 			t.Errorf("%s:\n got %+v\nwant %+v", name, got, tc.want)
 		}
+	}
+}
+
+func TestDatacenterFilter(t *testing.T) {
+	datacenters, err := enrich.ParseDatacenters("198.51.100.0-198.51.100.255")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cloud, home := netip.MustParseAddr("198.51.100.4"), netip.MustParseAddr("203.0.113.9")
+	cases := map[string]struct {
+		off    bool
+		mutate func(*Request)
+		want   error
+	}{
+		"browser in a datacenter":     {mutate: func(*Request) {}, want: ErrIgnored},
+		"browser at home":             {mutate: func(r *Request) { r.ClientIP = home }},
+		"setting off":                 {off: true, mutate: func(*Request) {}},
+		"visitor behind a proxy":      {mutate: func(r *Request) { proxy(r); r.ProxiedIP = home }},
+		"datacenter behind a proxy":   {mutate: func(r *Request) { proxy(r); r.ClientIP, r.ProxiedIP = home, cloud }, want: ErrIgnored},
+		"proxy without a visitor IP":  {mutate: func(r *Request) { proxy(r); r.ProxiedIP = netip.Addr{} }},
+		"server event with a key":     {mutate: func(r *Request) { r.APIKey = apiKey }},
+		"server event, forwarded IP ": {mutate: func(r *Request) { r.APIKey = apiKey; r.Payload.IP = cloud.String() }},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			svc, events, _ := newService()
+			svc.Datacenters = datacenters
+			site(svc).ExcludeDatacenters = !tc.off
+			req := browserRequest(Payload{Type: "pageview", URL: "https://example.com/"})
+			tc.mutate(&req)
+
+			if err := svc.Handle(req); !errors.Is(err, tc.want) {
+				t.Fatalf("got %v, want %v", err, tc.want)
+			}
+
+			if stored := len(events.rows) == 1; stored != (tc.want == nil) {
+				t.Errorf("%d rows stored", len(events.rows))
+			}
+		})
 	}
 }

@@ -47,6 +47,7 @@ Ingest drops events before they're stored when:
 - they come from a bot,
 - the page's host isn't one of the website's allowed hostnames,
 - the visitor's IP or the page's path is excluded in the website's settings,
+- the website excludes datacenter traffic and the visitor's IP belongs to a cloud provider,
 - the website respects Do Not Track and the browser sends `DNT: 1` or `Sec-GPC: 1`,
 - the event type is turned off for the website, or the website is paused.
 

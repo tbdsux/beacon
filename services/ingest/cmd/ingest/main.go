@@ -81,6 +81,11 @@ func run(log *slog.Logger) error {
 	}
 	defer geo.Close()
 
+	datacenters, err := enrich.LoadDatacenters()
+	if err != nil {
+		return fmt.Errorf("datacenter ranges: %w", err)
+	}
+
 	events := clickhouse.NewWriter("events", clickhouse.BatchSender[clickhouse.EventRow](conn, clickhouse.InsertEvents),
 		cfg.QueueCapacity, cfg.BatchSize, cfg.FlushInterval, log)
 	vitals := clickhouse.NewWriter("web_vitals", clickhouse.BatchSender[clickhouse.VitalRow](conn, clickhouse.InsertVitals),
@@ -108,13 +113,14 @@ func run(log *slog.Logger) error {
 	defer stopBackground()
 
 	svc := &ingest.Service{
-		Snapshot: store.Snapshot,
-		TouchKey: store.TouchKey,
-		Hasher:   privacy.NewHasher(cfg.Secret),
-		Geo:      geo,
-		Events:   events,
-		Vitals:   vitals,
-		Errors:   jsErrors,
+		Snapshot:    store.Snapshot,
+		TouchKey:    store.TouchKey,
+		Hasher:      privacy.NewHasher(cfg.Secret),
+		Geo:         geo,
+		Datacenters: datacenters,
+		Events:      events,
+		Vitals:      vitals,
+		Errors:      jsErrors,
 	}
 	clientIP := handler.ClientIP(cfg.TrustedProxyHeader, cfg.TrustedProxies)
 	h := handler.New(cfg.Prefix, svc, store.Snapshot, clientIP)
