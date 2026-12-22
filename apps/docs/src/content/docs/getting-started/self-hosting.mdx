@@ -231,6 +231,17 @@ internet ─► host Nginx (:80, :443, TLS for every domain)
   recreate the network with a new gateway, so check it again after.
 </Aside>
 
+## Framing headers
+
+Beacon stops other sites from showing its pages in a frame, except for a share link
+[embedded in a page](/dashboard/sharing/#embed-it-in-a-page). The dashboard sends the rule itself, as
+a `Content-Security-Policy: frame-ancestors` header, so it holds with every set-up on this page and
+with a proxy of your own.
+
+A proxy in front may add `X-Frame-Options` to every site it serves: browsers follow Beacon's rule
+instead. It must not add its own `Content-Security-Policy` with `frame-ancestors`, or replace
+Beacon's: browsers apply both, so embeds stay blocked.
+
 ## Upgrading
 
 [Back up](#backups) first: before 1.0, a minor release (0.1 to 0.2) can include breaking

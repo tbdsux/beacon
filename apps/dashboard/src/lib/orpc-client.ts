@@ -3,6 +3,7 @@ import { RPCLink } from "@orpc/client/fetch";
 import type { RouterClient } from "@orpc/server";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import type { AppRouter } from "@/server/routers/_app";
+import { SHARE_TOKEN_HEADER } from "./schemas/sharing";
 
 // Wrong passwords answer UNAUTHORIZED too; from any other call it means the session is gone.
 const CREDENTIAL_CHECKS = new Set(["auth.login", "share.unlock"]);
@@ -13,10 +14,19 @@ export function onSessionExpired(handler: () => void): void {
   sessionExpired = handler;
 }
 
+let shareToken: string | undefined;
+
+/** Kept in memory only and sent with every call; undefined keeps the current one. */
+export function setShareToken(token: string | undefined): void {
+  shareToken = token ?? shareToken;
+}
+
 // Data is fetched from the browser only; SSR renders loading states (no server code in the client bundle).
 // No `origin`: the browser resolves the path against the page.
 const link = new RPCLink({
   url: "/api/rpc",
+  headers: (): Record<string, string> =>
+    shareToken ? { [SHARE_TOKEN_HEADER]: shareToken } : {},
   interceptors: [
     async (options) => {
       try {

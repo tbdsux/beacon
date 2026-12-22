@@ -13,10 +13,15 @@ import { AnalyticsToolbar } from "@/features/analytics/toolbar";
 import { WebVitalsPanel } from "@/features/analytics/web-vitals-panel";
 import { AuthCard } from "@/features/auth/auth-card";
 import { errorMessage } from "@/lib/errors";
-import { client, orpc } from "@/lib/orpc-client";
+import { client, orpc, setShareToken } from "@/lib/orpc-client";
 
 export const Route = createFileRoute("/share/$shareId")({
-  validateSearch: analyticsSearchSchema,
+  validateSearch: analyticsSearchSchema.extend({
+    /** For iframes: no page chrome, and any site may frame it (lib/frame-policy.ts). */
+    embed: z.boolean().optional().catch(undefined),
+    /** Read by themeScript before the page renders. */
+    theme: z.enum(["light", "dark"]).optional().catch(undefined),
+  }),
   head: () => ({
     meta: [
       { title: "Shared dashboard · Beacon" },
@@ -29,7 +34,21 @@ export const Route = createFileRoute("/share/$shareId")({
 function SharePage() {
   const { shareId } = Route.useParams();
   const search = Route.useSearch();
-  const share = useQuery(orpc.share.get.queryOptions({ input: { shareId } }));
+  const embed = search.embed ?? false;
+  const input = { shareId, embed };
+  const share = useQuery({
+    queryKey: orpc.share.get.queryKey({ input }),
+    queryFn: async () => {
+      const result = await client.share.get(input);
+
+      // Before the panels render and query.
+      if (!result.locked) {
+        setShareToken(result.token);
+      }
+
+      return result;
+    },
+  });
 
   if (!share.data) {
     // A missing link reports "does not exist"; anything else shows its real error.
@@ -41,21 +60,23 @@ function SharePage() {
   }
 
   if (share.data.locked) {
-    return <UnlockForm shareId={shareId} name={share.data.name} />;
+    return <UnlockForm input={input} name={share.data.name} />;
   }
 
   return (
-    <main className="mx-auto max-w-[110rem] p-4 md:p-8">
+    <main className={embed ? undefined : "mx-auto max-w-[110rem] p-4 md:p-8"}>
       <AnalyticsFilterProvider
         websiteId={share.data.websiteId}
         timeZone={share.data.timezone}
         search={search}
         shared
       >
-        <PageHeader
-          title={share.data.name}
-          description={<span className="font-mono">{share.data.domain}</span>}
-        />
+        {!embed && (
+          <PageHeader
+            title={share.data.name}
+            description={<span className="font-mono">{share.data.domain}</span>}
+          />
+        )}
         <div className="mb-4">
           <AnalyticsToolbar />
         </div>
@@ -64,14 +85,22 @@ function SharePage() {
           {share.data.trackWebVitals && <WebVitalsPanel enabled />}
         </div>
       </AnalyticsFilterProvider>
-      <p className="text-muted-foreground mt-8 text-center text-xs">
-        Powered by Beacon · privacy-friendly analytics
-      </p>
+      {!embed && (
+        <p className="text-muted-foreground mt-8 text-center text-xs">
+          Powered by Beacon · privacy-friendly analytics
+        </p>
+      )}
     </main>
   );
 }
 
-function UnlockForm({ shareId, name }: { shareId: string; name: string }) {
+function UnlockForm({
+  input,
+  name,
+}: {
+  input: { shareId: string; embed: boolean };
+  name: string;
+}) {
   const queryClient = useQueryClient();
   const form = useAppForm({
     defaultValues: { password: "" },
@@ -82,7 +111,12 @@ function UnlockForm({ shareId, name }: { shareId: string; name: string }) {
     },
     onSubmit: async ({ value }) => {
       try {
-        await client.share.unlock({ shareId, password: value.password });
+        const { token } = await client.share.unlock({
+          ...input,
+          password: value.password,
+        });
+
+        setShareToken(token);
         await queryClient.invalidateQueries({ queryKey: orpc.share.key() });
       } catch (error) {
         toast.error(errorMessage(error));

@@ -17,7 +17,7 @@ databases you run yourself.
 - **Web Vitals:** LCP, INP, CLS and TTFB from real visitors, per page.
 - **Annotations:** markers on the chart for deploys and launches, from the dashboard or from CI.
 - **Alerts and digests:** scheduled summaries, traffic spikes and downtime, by email or webhook.
-- **Sharing:** public read-only dashboards and a pageview badge.
+- **Sharing:** public read-only dashboards, also embedded in your own pages, and a pageview badge.
 - **Exports:** raw events as CSV or NDJSON.
 - **Teams:** users with roles, per-website access, API keys, passkeys and two-factor sign-in.
 
