@@ -96,6 +96,12 @@ also picks whole visits, by the channel they arrived through.
 The **Entry**, **Exit** and **Channels** tabs describe the visits that the headline numbers count:
 with **Page is `/pricing`**, **Entry** lists the pages where those visits started.
 
+Only custom events have an event name and properties of their own. With an **Event** or **Event
+property** filter, the breakdowns of pages, sources, campaigns, outbound links and downloads
+therefore show everything from the visits that sent a matching event. The **Pageviews** number and
+line still count matching events only, so they are 0. Clicking a row in **Outbound links** or
+**Downloads** keeps only that link in its own list.
+
 ![The Overview filtered to google.com referrals with the previous period compared on the chart.](../../../assets/screenshots/overview-filtered.png)
 
 ## Annotations

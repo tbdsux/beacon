@@ -95,6 +95,12 @@ function condition(expr: string, op: Filter["op"], param: string): string {
   }
 }
 
+interface Condition {
+  sql: string;
+  /** Set when each event matches on its own; the other conditions pick whole visits. */
+  field?: string;
+}
+
 /**
  * `WHERE` clause for website + time range + filters (`sql`), also split into `range` and `filter`
  * (empty when unfiltered). Values and property names are always bound parameters.
@@ -106,6 +112,7 @@ function where(q: RangeQuery): {
   range: string;
   visits: string;
   filter: string;
+  conditions: Condition[];
   params: Params;
 } {
   const params: Params = { websiteId: q.websiteId, from: q.from, to: q.to };
@@ -113,7 +120,7 @@ function where(q: RangeQuery): {
     "website_id = {websiteId:UUID} AND created_at >= {from:DateTime64(3, 'UTC')} AND created_at < {to:DateTime64(3, 'UTC')}";
   const visits =
     "website_id = {websiteId:UUID} AND created_at >= toStartOfHour({from:DateTime64(3, 'UTC')}) AND toStartOfHour(created_at) < {to:DateTime64(3, 'UTC')}";
-  const conditions: string[] = [];
+  const conditions: Condition[] = [];
 
   for (const [key, match] of Object.entries(q.filters ?? {})) {
     const i = conditions.length;
@@ -134,27 +141,31 @@ function where(q: RangeQuery): {
 
     if (key === "channel") {
       // The channel belongs to the whole visit, not to the pageview that carries it.
-      conditions.push(
-        `visit_id IN (SELECT visit_id FROM analytics.events WHERE ${visits} AND event_type = ${EventType.Pageview} GROUP BY visit_id HAVING ${condition(`argMin(${column}, created_at)`, match.op, `f${i}`)})`,
-      );
+      conditions.push({
+        sql: `visit_id IN (SELECT visit_id FROM analytics.events WHERE ${visits} AND event_type = ${EventType.Pageview} GROUP BY visit_id HAVING ${condition(`argMin(${column}, created_at)`, match.op, `f${i}`)})`,
+      });
     } else if (match.op === "isNot" || match.op === "notContains") {
       // Per event, "is not" would keep almost every visit: its other pageviews lack the property,
       // and only its first carries a referrer. So a negated filter drops visits with any match.
-      conditions.push(
-        `visit_id NOT IN (SELECT visit_id FROM analytics.events WHERE ${visits} AND ${condition(column, POSITIVE[match.op], `f${i}`)})`,
-      );
+      conditions.push({
+        sql: `visit_id NOT IN (SELECT visit_id FROM analytics.events WHERE ${visits} AND ${condition(column, POSITIVE[match.op], `f${i}`)})`,
+      });
     } else {
-      conditions.push(condition(column, match.op, `f${i}`));
+      conditions.push({
+        sql: condition(column, match.op, `f${i}`),
+        field: key,
+      });
     }
   }
 
-  const filter = conditions.join(" AND ");
+  const filter = conditions.map((c) => c.sql).join(" AND ");
 
   return {
     sql: filter ? `${range} AND ${filter}` : range,
     range,
     visits,
     filter,
+    conditions,
     params,
   };
 }
@@ -403,12 +414,29 @@ export async function getMetric(
 
   const typeFilter =
     metric.type === undefined ? "" : ` AND event_type = ${metric.type}`;
+  // Only custom events carry an event name and any property. Clicks and downloads carry just the
+  // property their breakdown shows, and pageviews none.
+  const cannotMatch = ({ field }: Condition) =>
+    metric.type !== undefined &&
+    metric.type !== EventType.Custom &&
+    field !== undefined &&
+    (field === "event" || field.startsWith(PROP_FILTER_PREFIX)) &&
+    metric.column !==
+      `event_props['${field.slice(PROP_FILTER_PREFIX.length)}']`;
+  // Filters that this breakdown's events cannot match pick the visits, like in getOverview.
+  const matched = w.conditions.some(cannotMatch)
+    ? [
+        w.range,
+        ...w.conditions.filter((c) => !cannotMatch(c)).map((c) => c.sql),
+        `visit_id IN (SELECT visit_id FROM analytics.events WHERE ${w.sql})`,
+      ].join(" AND ")
+    : w.sql;
 
   return rows<MetricRow>(
     ch,
     `SELECT ${metric.column} AS value, uniq(visitor_id) AS visitors, count() AS count
      FROM analytics.events
-     WHERE ${w.sql}${typeFilter} AND value != ''
+     WHERE ${matched}${typeFilter} AND value != ''
      GROUP BY value ORDER BY visitors DESC, count DESC LIMIT {limit:UInt32}`,
     params,
   );

@@ -1,4 +1,4 @@
-import type { Filters } from "@beacon/shared";
+import type { Filters, MetricType } from "@beacon/shared";
 import type { ClickHouseClient } from "@clickhouse/client";
 import { describe, expect, it } from "vitest";
 import {
@@ -155,6 +155,45 @@ describe("getMetric", () => {
         `countIf(${IN_RANGE} AND url_path IN {f0:Array(String)}) > 0`,
       );
     }
+  });
+
+  it("lets event filters pick visits where a breakdown's own events cannot match them", async () => {
+    const conditions = async (type: MetricType, filters: Filters) => {
+      const { ch, calls } = fakeClickhouse();
+
+      await getMetric(ch, { ...range, filters, type, limit: 10 });
+
+      return /WHERE (.*) AND value != ''/s.exec(calls[0]?.query ?? "")?.[1];
+    };
+
+    const event = "event_name IN {f0:Array(String)}";
+    const path = "url_path IN {f1:Array(String)}";
+    const url = "event_props[{fk0:String}] IN {f0:Array(String)}";
+    const visitsWith = (match: string) =>
+      `visit_id IN (SELECT visit_id FROM analytics.events WHERE ${IN_RANGE} AND ${match})`;
+
+    // One event must match all filters, as in getOverview; the page filter still picks pageviews.
+    expect(
+      await conditions("pages", { event: is("signup"), path: is("/pricing") }),
+    ).toBe(
+      `${IN_RANGE} AND ${path} AND ${visitsWith(`${event} AND ${path}`)} AND event_type = 1`,
+    );
+    expect(await conditions("referrers", { "prop:url": is("x") })).toBe(
+      `${IN_RANGE} AND ${visitsWith(url)} AND event_type = 1`,
+    );
+    expect(await conditions("outbound", { event: is("signup") })).toBe(
+      `${IN_RANGE} AND ${visitsWith(event)} AND event_type = 4`,
+    );
+    // These events carry the filtered value themselves.
+    expect(await conditions("outbound", { "prop:url": is("x") })).toBe(
+      `${IN_RANGE} AND ${url} AND event_type = 4`,
+    );
+    expect(await conditions("events", { event: is("signup") })).toBe(
+      `${IN_RANGE} AND ${event} AND event_type = 2`,
+    );
+    expect(await conditions("browsers", { event: is("signup") })).toBe(
+      `${IN_RANGE} AND ${event}`,
+    );
   });
 });
 
