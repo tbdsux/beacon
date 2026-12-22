@@ -16,10 +16,10 @@ export const list = optionalAuthProcedure
     ),
   )
   .handler(async ({ input, context }) => {
-    await requireAnalyticsAccess(context, input.websiteId);
+    const { shared } = await requireAnalyticsAccess(context, input.websiteId);
 
     // Newest first, so the limit drops the oldest markers; the chart doesn't rely on order.
-    return context.db
+    const rows = await context.db
       .select()
       .from(annotations)
       .where(
@@ -31,4 +31,9 @@ export const list = optionalAuthProcedure
       )
       .orderBy(desc(annotations.occurredAt))
       .limit(500);
+
+    // Deploys posted from CI carry commit messages. The shared chart only needs the titles.
+    return shared
+      ? rows.map((row) => ({ ...row, description: null, createdBy: null }))
+      : rows;
   });
