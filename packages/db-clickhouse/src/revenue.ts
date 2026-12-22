@@ -1,6 +1,13 @@
 import { EventType, type RevenueMetricType } from "@beacon/shared";
 import type { ClickHouseClient } from "@clickhouse/client";
-import { CHANNEL, rows, SPILL, where, type RangeQuery } from "./analytics";
+import {
+  CHANNEL,
+  NOT_ENGAGEMENT,
+  rows,
+  SPILL,
+  where,
+  type RangeQuery,
+} from "./analytics";
 
 const CURRENCY = "upper(event_props['currency'])";
 // Decimal parsing alone would read "1.2.3" as 1.23. Ten decimals keep float noise such as
@@ -20,7 +27,7 @@ export interface RevenueRow {
 /** Revenue belongs to a visit, so filters pick the visits with a matching event, as in getOverview. */
 function visitScope(w: ReturnType<typeof where>): string {
   return w.filter
-    ? ` AND visit_id IN (SELECT visit_id FROM analytics.events WHERE ${w.sql})`
+    ? ` AND visit_id IN (SELECT visit_id FROM analytics.events WHERE ${w.sql} AND ${NOT_ENGAGEMENT})`
     : "";
 }
 
@@ -52,7 +59,7 @@ export async function getEventRevenue(
 
   const w = where(q);
   const scope = w.filter
-    ? ` AND visitor_id IN (SELECT visitor_id FROM analytics.events WHERE ${w.sql})`
+    ? ` AND visitor_id IN (SELECT visitor_id FROM analytics.events WHERE ${w.sql} AND ${NOT_ENGAGEMENT})`
     : "";
 
   return rows<RevenueRow & { eventName: string }>(
@@ -97,8 +104,8 @@ export async function getRevenueBreakdown(
       ? `SELECT url_path AS value, ${AMOUNT} AS amount, 1 AS sales
          FROM analytics.events WHERE ${w.range} AND ${sale}${visitScope(w)}`
       : `SELECT argMinIf(${VISIT_COLUMNS[q.type]}, created_at, event_type = ${EventType.Pageview}) AS value,
-                sumIf(${AMOUNT}, ${sale}) AS amount, countIf(${sale}) AS sales
-         FROM analytics.events WHERE ${w.range}${visitScope(w)}
+                sumIf(${AMOUNT}, ${w.range} AND ${sale}) AS amount, countIf(${w.range} AND ${sale}) AS sales
+         FROM analytics.events WHERE ${w.visits}${visitScope(w)}
          GROUP BY visit_id HAVING sales > 0`;
 
   return rows<RevenueBreakdownRow>(

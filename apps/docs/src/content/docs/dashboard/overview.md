@@ -16,16 +16,24 @@ chosen date range.
 | **Visits**          | Sessions. A visitor can make several visits.                                                   |
 | **Pageviews**       | Pages viewed, including client-side navigations.                                               |
 | **Bounce rate**     | The share of visits that viewed only one page.                                                 |
-| **Visit duration**  | The average time between the first and last event of a visit.                                  |
+| **Visit duration**  | The average time a visit's pages were visible and in use.                                      |
 
 The badge under each number compares it with the previous period of the same length.
+
+Visits recorded before Beacon measured [time in use](/tracking/sdk/#time-and-scroll-depth), or by an
+older SDK, still count the time between their first and last event, which is 0 for a visit with one
+page.
 
 ## Date range and comparison
 
 The range picker offers the last 24 hours, 7 days, 30 days, 90 days and 12 months, or a custom
 range. Days start at midnight in the website's reporting timezone.
 
-Turn on **Compare to previous period** to draw the previous period on the chart as well.
+Where that timezone is not a whole number of hours from UTC, such as in India, a visit can run past
+midnight. It then counts on both days, each time with its full duration, entry page and channel.
+
+Turn on **Compare to previous period** to draw the previous period on the chart as well. Hours and
+days that are still to come stay empty on the chart.
 
 The range, comparison and filters live in the URL, so you can bookmark or share a view with
 other users.
@@ -42,12 +50,20 @@ Below the chart, cards break the traffic down. Each card has tabs:
 - **Browsers:** browsers and their versions.
 - **Devices:** operating systems and their versions, device types and screen sizes.
 - **Outbound links** and **Downloads**, when they're tracked.
+- **404 pages** and **Forms:** pages that don't exist and forms that were submitted, by visitors,
+  when they're tracked. Not on [shared dashboards](/dashboard/sharing/).
 - **Custom events.**
 
 ![Breakdown cards for pages, referrers, countries and browsers, each row with a bar sized by visitors.](../../../assets/screenshots/breakdowns.png)
 
 If the website has [goals](/dashboard/goals/), pick one under **Show conversions for** to see how
 many of each row's visitors completed it.
+
+### Page engagement
+
+**Page engagement** lists the most viewed pages with the average time a pageview was in use and how
+far down it was seen. A dash means no pageview of that page has reported yet: reports arrive when
+visitors leave the page. See [how it's measured](/tracking/sdk/#time-and-scroll-depth).
 
 ### Channels
 
@@ -83,14 +99,24 @@ property** and its name), how to match and one or more values:
 | **does not contain** | visits where no event's value contains any of them, ignoring case |
 
 Each filter appears as a chip next to the date range. Click it to change it, or its **×** to
-remove it. Filters stack, and the Events, Goals, Revenue, Funnels and Web Vitals tabs respect
-them too. Web Vitals can only be filtered by page, browser, device and country.
+remove it. Filters stack, and the Events, Goals, Revenue, Funnels and Web Vitals tabs respect them
+too. Web Vitals can only be filtered by page, browser, device and country.
+[Errors](/dashboard/errors/) can also be filtered by browser version and operating system.
 
 **is** and **contains** match single events: **Page is `/pricing`** keeps the `/pricing`
 pageviews, and the headline numbers count the visits that have one. **is not** and **does not
 contain** drop whole visits: **Page is not `/pricing`** keeps only visits that never viewed
 `/pricing`, and **plan is not `pro`** only visits that never sent `plan` = `pro`. A channel filter
 also picks whole visits, by the channel they arrived through.
+
+The **Entry**, **Exit** and **Channels** tabs describe the visits that the headline numbers count:
+with **Page is `/pricing`**, **Entry** lists the pages where those visits started.
+
+Only custom events have an event name and properties of their own. With an **Event** or **Event
+property** filter, the breakdowns of pages, sources, campaigns, outbound links and downloads
+therefore show everything from the visits that sent a matching event. The **Pageviews** number and
+line still count matching events only, so they are 0. Clicking a row in **Outbound links** or
+**Downloads** keeps only that link in its own list.
 
 ![The Overview filtered to google.com referrals with the previous period compared on the chart.](../../../assets/screenshots/overview-filtered.png)
 
@@ -101,4 +127,8 @@ Click **Annotate** to add one with a title, an optional category and a time.
 
 ![The Add annotation dialog with title, category and time fields.](../../../assets/screenshots/annotate.png)
 
-To add them automatically from CI, use the [annotations API](/reference/http-api/#add-an-annotation).
+An annotation with the category `deploy`, which is the default, also shows up on the Web Vitals tab,
+with the [Web Vitals before and after it](/dashboard/web-vitals/#before-and-after-a-deploy).
+
+To add them automatically from CI, use the [GitHub Action](/reference/http-api/#from-github-actions)
+or the [annotations API](/reference/http-api/#add-an-annotation).

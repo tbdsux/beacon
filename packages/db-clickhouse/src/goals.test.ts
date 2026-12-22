@@ -32,6 +32,17 @@ describe("getGoalStats", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("leaves engagement reports out of the visitors", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    await getGoalStats(ch, { ...range, goals: [signup] });
+
+    // A report sent after a change of network carries another visitor id.
+    expect(calls[0]?.query).toMatch(
+      /created_at < \{to:DateTime64\(3, 'UTC'\)\} AND event_type != 6\s+GROUP BY visitor_id/,
+    );
+  });
+
   it("matches every goal in one scan and rates it out of all visitors", async () => {
     const { ch, calls } = fakeClickhouse([
       { visitors: 200, conversions: [3, 50], completions: [4, 90] },

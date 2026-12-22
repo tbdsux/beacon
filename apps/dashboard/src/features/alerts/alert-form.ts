@@ -10,7 +10,13 @@ import { isGoalMetric, metricRuleIssues } from "@/lib/schemas/alerts";
 
 const fields = z.object({
   websiteId: z.uuid("Pick a website"),
-  type: z.enum(["digest", "spike", "zero_traffic", "metric"]),
+  type: z.enum([
+    "digest",
+    "spike",
+    "zero_traffic",
+    "vitals_regression",
+    "metric",
+  ]),
   channel: z.enum(["email", "webhook"]),
   target: z.string().trim().min(1, "Required"),
   frequency: z.enum(["daily", "weekly"]),
@@ -112,7 +118,7 @@ export function toAlertInput(v: AlertFormValues) {
         : {
             frequency: v.type === "digest" ? v.frequency : undefined,
             threshold:
-              v.type !== "digest" && v.threshold
+              (v.type === "spike" || v.type === "zero_traffic") && v.threshold
                 ? Number(v.threshold)
                 : undefined,
           }),

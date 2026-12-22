@@ -42,8 +42,9 @@ download). To recapture them after a UI change:
      ```
 
    - three goals (event `purchase`, page `/docs*`, event `signup_clicked`), a funnel (`/` →
-     `/pricing` → event `signup_clicked`), an annotation, two alerts, two API keys, a viewer
-     and an admin user, and an open share link on the website.
+     `/pricing` → event `signup_clicked`), an annotation **v2.4.0** with the category `deploy` five
+     days ago (the seeded LCP gets worse then), two alerts, two API keys, a viewer and an admin
+     user, and an open share link on the website.
 
 4. Put the superadmin's credentials in `apps/docs/.env` (gitignored):
 

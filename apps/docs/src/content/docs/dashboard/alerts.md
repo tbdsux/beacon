@@ -1,6 +1,6 @@
 ---
 title: Alerts and digests
-description: Get scheduled summaries and be told about traffic spikes, downtime and any metric that crosses a line.
+description: Get scheduled summaries and be told about traffic spikes, downtime, deploys that slow your pages and any metric that crosses a line.
 ---
 
 **Alerts** in the sidebar lists every alert on the websites you can manage.
@@ -9,14 +9,31 @@ description: Get scheduled summaries and be told about traffic spikes, downtime 
 
 ## Types
 
-| Type                              | Sent when                                                                                     |
-| :-------------------------------- | :-------------------------------------------------------------------------------------------- |
-| **Scheduled digest**              | Daily at 08:00 UTC, or weekly on Mondays at 08:00 UTC: a summary of the website's traffic.    |
-| **Traffic spike**                 | Pageviews in the last hour exceed the multiplier times the hourly average of the past 7 days. |
-| **No traffic (downtime)**         | The website has had no pageviews for the given number of hours.                               |
-| **Metric above or below a value** | A metric you pick crosses your threshold. See [Metric alerts](#metric-alerts).                |
+| Type                                | Sent when                                                                                     |
+| :---------------------------------- | :-------------------------------------------------------------------------------------------- |
+| **Scheduled digest**                | Daily at 08:00 UTC, or weekly on Mondays at 08:00 UTC: a summary of the website's traffic.    |
+| **Traffic spike**                   | Pageviews in the last hour exceed the multiplier times the hourly average of the past 7 days. |
+| **No traffic (downtime)**           | The website has had no pageviews for the given number of hours.                               |
+| **Web Vitals worse after a deploy** | LCP, INP, CLS or TTFB got clearly worse after a deploy.                                       |
+| **Metric above or below a value**   | A metric you pick crosses your threshold. See [Metric alerts](#metric-alerts).                |
 
 The worker checks for everything but digests every 15 minutes.
+
+## Web Vitals alerts
+
+This alert watches each deploy made after the alert was created. It uses the comparison on the
+[Web Vitals tab](/dashboard/web-vitals/#before-and-after-a-deploy), so the website needs Core Web
+Vitals turned on and an annotation with the category `deploy` for each release.
+
+It looks at a deploy from one hour after it until its comparison ends: 7 days later, or at the
+next deploy. It's sent at most once per deploy, as soon as a metric's p75 is worse by:
+
+- at least 20%, and
+- at least 200 ms for LCP, 40 ms for INP, 0.02 for CLS or 100 ms for TTFB,
+
+with at least 100 page loads on each side of the deploy, and a difference too large to be chance.
+The message names the deploy, the metrics and the pages that got worse the most, and links to the
+comparison.
 
 ## Metric alerts
 

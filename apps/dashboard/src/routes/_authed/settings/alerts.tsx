@@ -43,6 +43,7 @@ const TYPE_LABELS = {
   digest: "Digest",
   spike: "Traffic spike",
   zero_traffic: "No traffic",
+  vitals_regression: "Web Vitals regression",
   metric: "Metric",
 } as const;
 
@@ -69,7 +70,7 @@ function AlertsPage() {
     <>
       <PageHeader
         title="Alerts & digests"
-        description="Email or webhook (Discord, Slack, Telegram) summaries, and alerts on spikes, downtime or any metric."
+        description="Email or webhook (Discord, Slack, Telegram) summaries, and alerts on spikes, downtime, slower deploys or any metric."
         actions={
           <AlertDialog
             trigger={

@@ -6,7 +6,8 @@ Postgres, ClickHouse and Redis.
 
 The dashboard covers overview, breakdowns, events, live visitors, web vitals, goals, revenue,
 funnels, annotations, alerts, email digests, CSV/JSON exports, public share links, API keys,
-users with roles, and two-factor sign-in.
+users with roles, and two-factor sign-in. It compares web vitals before and after each deploy,
+which a [GitHub Action](actions/deploy/README.md) can mark for you.
 
 ## How it fits together
 

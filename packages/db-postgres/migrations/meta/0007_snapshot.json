@@ -1,5 +1,5 @@
 {
-  "id": "3eeab92b-1df1-4dc0-9b0e-516ccc177cbc",
+  "id": "bb1e611d-d11b-419d-ba1f-14beac401d61",
   "prevId": "7dbadf93-3b47-4483-9702-2afa88580c07",
   "version": "7",
   "dialect": "postgresql",
@@ -34,12 +34,6 @@
           "typeSchema": "app",
           "primaryKey": false,
           "notNull": true
-        },
-        "goal_id": {
-          "name": "goal_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         },
         "config": {
           "name": "config",
@@ -83,21 +77,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "alert_rules_goal_id_index": {
-          "name": "alert_rules_goal_id_index",
-          "columns": [
-            {
-              "expression": "goal_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -108,20 +87,6 @@
           "schemaTo": "app",
           "columnsFrom": [
             "website_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "alert_rules_goal_id_goals_id_fk": {
-          "name": "alert_rules_goal_id_goals_id_fk",
-          "tableFrom": "alert_rules",
-          "tableTo": "goals",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "goal_id"
           ],
           "columnsTo": [
             "id"
@@ -495,88 +460,6 @@
           "value": "\"app\".\"funnels\".\"window_seconds\" > 0"
         }
       },
-      "isRLSEnabled": false
-    },
-    "app.goals": {
-      "name": "goals",
-      "schema": "app",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "website_id": {
-          "name": "website_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "type": {
-          "name": "type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "value": {
-          "name": "value",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "goals_website_id_index": {
-          "name": "goals_website_id_index",
-          "columns": [
-            {
-              "expression": "website_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "goals_website_id_websites_id_fk": {
-          "name": "goals_website_id_websites_id_fk",
-          "tableFrom": "goals",
-          "tableTo": "websites",
-          "schemaTo": "app",
-          "columnsFrom": [
-            "website_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "app.passkeys": {
@@ -1217,8 +1100,36 @@
           "notNull": true,
           "default": false
         },
+        "track_not_found": {
+          "name": "track_not_found",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "track_forms": {
+          "name": "track_forms",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "track_errors": {
+          "name": "track_errors",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "respect_dnt": {
           "name": "respect_dnt",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "exclude_datacenters": {
+          "name": "exclude_datacenters",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -1314,8 +1225,7 @@
       "values": [
         "digest",
         "spike",
-        "zero_traffic",
-        "metric"
+        "zero_traffic"
       ]
     },
     "app.member_role": {

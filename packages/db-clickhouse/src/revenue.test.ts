@@ -73,6 +73,22 @@ describe("getEventRevenue", () => {
 describe("getRevenueBreakdown", () => {
   const breakdown = { ...range, currency: "EUR", limit: 10 };
 
+  it("finds the source of a visit that began before the range, but only sums sales in it", async () => {
+    const { ch, calls } = fakeClickhouse();
+
+    await getRevenueBreakdown(ch, { ...breakdown, type: "channels" });
+
+    const query = calls[0]?.query ?? "";
+
+    // Midnight in Kolkata falls inside the UTC hour that a visit id covers.
+    expect(query).toMatch(
+      /FROM analytics\.events WHERE website_id = \{websiteId:UUID\} AND created_at >= toStartOfHour\(/,
+    );
+    expect(query).toMatch(
+      /countIf\(website_id = \{websiteId:UUID\} AND created_at >= \{from:DateTime64\(3, 'UTC'\)\}/,
+    );
+  });
+
   it("credits sources to the visit's first pageview", async () => {
     const { ch, calls } = fakeClickhouse();
 

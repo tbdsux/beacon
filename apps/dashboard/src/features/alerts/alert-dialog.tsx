@@ -92,6 +92,10 @@ export function AlertDialog({
                   { value: "digest", label: "Scheduled digest" },
                   { value: "spike", label: "Traffic spike" },
                   { value: "zero_traffic", label: "No traffic (downtime)" },
+                  {
+                    value: "vitals_regression",
+                    label: "Web Vitals worse after a deploy",
+                  },
                   { value: "metric", label: "Metric above or below a value" },
                 ]}
               />
@@ -116,6 +120,12 @@ export function AlertDialog({
                 </form.AppField>
               ) : type === "metric" ? (
                 <MetricFields form={form} />
+              ) : type === "vitals_regression" ? (
+                <p className="text-muted-foreground text-xs">
+                  Sent once per deploy when a p75 gets at least 20% worse. Needs
+                  deploy annotations and about 100 page loads on each side of
+                  the deploy.
+                </p>
               ) : (
                 <form.AppField name="threshold">
                   {(f) => (

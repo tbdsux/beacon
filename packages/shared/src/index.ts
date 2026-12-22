@@ -14,11 +14,18 @@ export const EventType = {
   Identify: 3,
   OutboundClick: 4,
   FileDownload: 5,
+  /** Time in use and scroll depth of an earlier pageview. Not activity: leave it out of every count. */
+  Engagement: 6,
+  NotFound: 7,
+  FormSubmit: 8,
 } as const;
 
 export type EventType = (typeof EventType)[keyof typeof EventType];
 
 export const WEB_VITAL_METRICS = ["LCP", "INP", "CLS", "TTFB"] as const;
+
+/** Annotations of this category are deploys: Web Vitals are compared around them. */
+export const DEPLOY_CATEGORY = "deploy";
 
 export const API_KEY_SCOPES = [
   "read:stats",
@@ -269,6 +276,8 @@ export const METRIC_TYPES = [
   "events",
   "outbound",
   "downloads",
+  "notFound",
+  "forms",
 ] as const;
 
 export type MetricType = (typeof METRIC_TYPES)[number];

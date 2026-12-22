@@ -1,5 +1,6 @@
 import type { ClickHouseClient } from "@clickhouse/client";
 import {
+  NOT_ENGAGEMENT,
   rows,
   SPILL,
   stepCondition,
@@ -46,7 +47,7 @@ export async function getGoalStats(
             sumForEach(arrayMap(n -> toUInt64(n > 0), done)) AS conversions
      FROM (
        SELECT visitor_id, sumForEach([${matches.join(", ")}]) AS done
-       FROM analytics.events WHERE ${w.range}
+       FROM analytics.events WHERE ${w.range} AND ${NOT_ENGAGEMENT}
        GROUP BY visitor_id ${having}
      ) ${SPILL}`,
     params,

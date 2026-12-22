@@ -72,7 +72,13 @@ export const alertInputSchema = z
   .object({
     id: z.uuid().optional(),
     websiteId: z.uuid(),
-    type: z.enum(["digest", "spike", "zero_traffic", "metric"]),
+    type: z.enum([
+      "digest",
+      "spike",
+      "zero_traffic",
+      "vitals_regression",
+      "metric",
+    ]),
     channel: z.enum(["email", "webhook"]),
     /** Goal metrics only. */
     goalId: z.uuid().nullable().default(null),

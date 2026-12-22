@@ -32,8 +32,14 @@ export const metrics = optionalAuthProcedure
         })
       : undefined;
 
+    if (shared && (input.type === "notFound" || input.type === "forms")) {
+      throw new ORPCError("FORBIDDEN", {
+        message: "Shared dashboards don't include 404 pages or form submits",
+      });
+    }
+
     return getMetric(context.clickhouse, {
-      ...toRange(input),
+      ...toRange(input, shared),
       type: input.type,
       limit: input.limit,
       goal,

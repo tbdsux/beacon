@@ -1,5 +1,12 @@
 import { nextTick, type Plugin } from "vue";
-import { type BeaconConfig, identify, init, page, track } from "./index.js";
+import {
+  type BeaconConfig,
+  identify,
+  init,
+  notFound,
+  page,
+  track,
+} from "./index.js";
 
 /** The parts of a Vue Router instance that Beacon uses. */
 interface VueRouter {
@@ -49,7 +56,7 @@ export const beacon: Plugin<[BeaconVueOptions]> = {
   },
 };
 
-/** `track`, `identify` and `page` for `<script setup>` and composables. */
+/** `track`, `identify`, `page` and `notFound` for `<script setup>` and composables. */
 export function useBeacon() {
-  return { track, identify, page };
+  return { track, identify, page, notFound };
 }
