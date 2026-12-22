@@ -48,6 +48,9 @@ function SharePage() {
 
       return result;
     },
+    // Renews the access, or asks for the password again, on a page that stays open past its 7 days.
+    refetchInterval: 3_600_000,
+    refetchIntervalInBackground: true,
   });
 
   if (!share.data) {
