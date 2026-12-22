@@ -4,7 +4,6 @@ import {
   Link,
   useLocation,
   useNavigate,
-  useRouter,
 } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useAppForm } from "@/components/form/use-app-form";
@@ -65,18 +64,17 @@ function AcceptForm({
   invite: { email: string | null; inviterName: string };
 }) {
   const navigate = useNavigate();
-  const router = useRouter();
-  const { queryClient } = Route.useRouteContext();
   const form = useAppForm({
     defaultValues: { token, name: "", email: invite.email ?? "", password: "" },
     validators: { onSubmit: acceptInviteInputSchema },
     onSubmit: async ({ value }) => {
       try {
         await client.invites.accept(value);
-        // Nothing cached for a previous user may survive into this session.
-        queryClient.clear();
-        await router.invalidate();
-        await navigate({ to: "/" });
+        // A document load, so that nothing cached for a previous user survives and this page doesn't
+        // look the used link up again while the dashboard loads.
+        await navigate({ to: "/", reloadDocument: true, replace: true });
+        // Keeps the button busy until the browser has left the page.
+        await new Promise(() => {});
       } catch (error) {
         toast.error(errorMessage(error));
       }
