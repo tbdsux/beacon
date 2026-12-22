@@ -9,7 +9,7 @@ import { QueryError } from "@/components/query-error";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { countryLabel, formatNumber } from "@/lib/format";
+import { countryLabel, formatNumber, formatPercent } from "@/lib/format";
 import { orpc } from "@/lib/orpc-client";
 import { cn } from "@/lib/utils";
 import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
@@ -40,16 +40,34 @@ export function BreakdownCard({
 }) {
   const [active, setActive] = useState(tabs[0].type);
   const tab = tabs.find((t) => t.type === active) ?? tabs[0];
-  const { queryInput } = useAnalyticsFilters();
+  const { queryInput, goalId } = useAnalyticsFilters();
   const { data, isPending, error } = useQuery(
     orpc.analytics.metrics.queryOptions({
-      input: { ...queryInput, type: tab.type, limit: 10 },
+      input: { ...queryInput, type: tab.type, limit: 10, goalId },
     }),
   );
   type Row = NonNullable<typeof data>[number];
   const columns: BreakdownColumn<Row>[] = [
     { label: "Visitors", cell: (row) => formatNumber(row.visitors) },
   ];
+
+  // Absent without a goal, and when the goal in the URL has been deleted.
+  if (data?.[0]?.conversions !== undefined) {
+    columns.push(
+      {
+        label: "Conv.",
+        title: "Visitors who completed the goal",
+        cell: (row) => formatNumber(row.conversions ?? 0),
+        className: "w-14",
+      },
+      {
+        label: "Rate",
+        title: "Conversion rate",
+        cell: (row) => formatPercent(row.conversionRate ?? 0),
+        className: "w-14",
+      },
+    );
+  }
 
   return (
     <BreakdownRows

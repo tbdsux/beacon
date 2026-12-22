@@ -31,7 +31,7 @@ export type SmtpSecurity = (typeof SMTP_SECURITY)[number];
 export const funnelStepSchema = z.object({
   type: z.enum(["pageview", "event"]),
   /** URL path (pageview, `*` suffix = prefix match) or event name. */
-  value: z.string().min(1).max(500),
+  value: z.string().trim().min(1, "Enter a path or event name").max(500),
 });
 
 export type FunnelStep = z.infer<typeof funnelStepSchema>;

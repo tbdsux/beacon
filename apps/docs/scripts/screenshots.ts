@@ -117,6 +117,9 @@ await shot("overview-filtered");
 await page.goto(`${site}?tab=events&range=30d`);
 await shot("events");
 
+await page.goto(`${site}?tab=goals&range=30d&compare=true`);
+await shot("goals");
+
 await page.goto(`${site}?tab=revenue&range=30d`);
 await shot("revenue");
 

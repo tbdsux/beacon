@@ -35,7 +35,8 @@ Sources and entry pages come from the first page of the visit that spent the mon
 finds you through a newsletter and buys in a later, direct visit, the revenue counts as
 **Direct**. **(none)** is revenue without that detail, such as a visit with no UTM tags.
 
-Filters pick whole visits, and clicking a row filters by it.
+Filters pick whole visits, and clicking a row filters by it. On the [Goals](/dashboard/goals/)
+tab, goals completed by an event with revenue show their revenue too.
 
 ## Sending revenue from your server
 

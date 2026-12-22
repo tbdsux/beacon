@@ -1,9 +1,13 @@
 import { Card } from "@/components/ui/card";
+import { GoalSelect } from "@/features/goals/goal-select";
 import { BreakdownCard } from "./breakdown-card";
+import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
 import { KpiCards } from "./kpi-cards";
 import { TimeseriesChart } from "./timeseries-chart";
 
 export function OverviewPanel({ canManage }: { canManage: boolean }) {
+  const { shared } = useAnalyticsFilters();
+
   return (
     // Container queries: column counts follow the space left beside the sidebar, not the viewport.
     <div className="@container grid gap-6">
@@ -11,6 +15,7 @@ export function OverviewPanel({ canManage }: { canManage: boolean }) {
         <KpiCards />
         <TimeseriesChart canManage={canManage} />
       </Card>
+      {!shared && <GoalSelect />}
       <div className="grid gap-6 @4xl:grid-cols-2 @[110rem]:grid-cols-3">
         <BreakdownCard
           tabs={[

@@ -46,6 +46,9 @@ Below the chart, cards break the traffic down. Each card has tabs:
 
 ![Breakdown cards for pages, referrers, countries and browsers, each row with a bar sized by visitors.](../../../assets/screenshots/breakdowns.png)
 
+If the website has [goals](/dashboard/goals/), pick one under **Show conversions for** to see how
+many of each row's visitors completed it.
+
 ### Channels
 
 **Channels** groups visits by how they arrived, using the referrer and UTM tags of each visit's
@@ -80,8 +83,8 @@ property** and its name), how to match and one or more values:
 | **does not contain** | visits where no event's value contains any of them, ignoring case |
 
 Each filter appears as a chip next to the date range. Click it to change it, or its **×** to
-remove it. Filters stack, and the Events, Revenue, Funnels and Web Vitals tabs respect them
-too. Web Vitals can only be filtered by page, browser, device and country.
+remove it. Filters stack, and the Events, Goals, Revenue, Funnels and Web Vitals tabs respect
+them too. Web Vitals can only be filtered by page, browser, device and country.
 
 **is** and **contains** match single events: **Page is `/pricing`** keeps the `/pricing`
 pageviews, and the headline numbers count the visits that have one. **is not** and **does not
