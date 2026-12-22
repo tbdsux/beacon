@@ -109,20 +109,21 @@ describe("getVitalChanges", () => {
         beforeSamples: 90,
         afterSamples: 90,
         pValue: 0.001,
+        pages: 1,
       },
     ]);
     const { summary } = await getVitalChanges(ch, { ...range, deployedAt: at });
 
-    expect(summary).toEqual([
-      {
-        metric: "LCP",
-        before: 2000,
-        after: 3000,
-        beforeSamples: 90,
-        afterSamples: 90,
-        verdict: "worse",
-      },
-    ]);
+    expect(summary).toHaveLength(1);
+    expect(summary[0]).toMatchObject({
+      metric: "LCP",
+      before: 2000,
+      after: 3000,
+      beforeSamples: 90,
+      afterSamples: 90,
+      verdict: "worse",
+    });
+    expect(summary[0]).not.toHaveProperty("pValue");
     expect(calls).toHaveLength(2);
 
     // The same numbers are too few page loads for an alert.
@@ -140,6 +141,37 @@ describe("getVitalChanges", () => {
       expect(query).toContain("cityHash64(page_load_id, metric_name) AS load");
       expect(query_params).toMatchObject({ ...range, deployedAt: at });
     }
+  });
+});
+
+describe("getVitalChanges for pages", () => {
+  it("asks for more certainty the more pages it compares", async () => {
+    const verdictAmong = async (pages: number) => {
+      const { ch } = fakeClickhouse([
+        {
+          path: "/a",
+          metric: "LCP",
+          before: 2000,
+          after: 3000,
+          beforeSamples: 90,
+          afterSamples: 90,
+          pValue: 0.005,
+          pages,
+        },
+      ]);
+      const { routes } = await getVitalChanges(ch, {
+        ...range,
+        deployedAt: at,
+      });
+
+      expect(routes[0]).not.toHaveProperty("pages");
+
+      return routes[0]?.verdict;
+    };
+
+    expect(await verdictAmong(1)).toBe("worse");
+    // About 1 in 200 unchanged pages scores this by chance.
+    expect(await verdictAmong(300)).toBe("same");
   });
 });
 

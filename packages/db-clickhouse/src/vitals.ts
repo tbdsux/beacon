@@ -159,11 +159,13 @@ export async function getVitalChanges(
       `${changes("metric")} ORDER BY metric ${SPILL}`,
       params,
     ),
-    rows<ChangeRow & { path: string }>(
+    rows<ChangeRow & { path: string; pages: number }>(
       ch,
-      `SELECT * FROM (${changes("path, metric")})
+      `SELECT *, countIf(least(beforeSamples, afterSamples) >= {minSamples:UInt32})
+                   OVER (PARTITION BY metric) AS pages
+       FROM (${changes("path, metric")})
        ORDER BY least(beforeSamples, afterSamples) >= {minSamples:UInt32} DESC,
-                ifNull(after > before AND pValue < ${EVIDENCE.pValue}, false) DESC,
+                ifNull(after > before AND pValue * pages < ${EVIDENCE.pValue}, false) DESC,
                 (after - before) / ${BY_THRESHOLD} DESC,
                 beforeSamples + afterSamples DESC, path, metric
        LIMIT ${ROUTE_LIMIT} ${SPILL}`,
@@ -175,7 +177,11 @@ export async function getVitalChanges(
     summary: summary.map((row) =>
       withVerdict(row, q.strict ? STRICT_EVIDENCE : EVIDENCE),
     ),
-    routes: routes.map((row) => withVerdict(row)),
+    // Every page compared is another chance to be fooled, so its p-value counts that many times
+    // (Bonferroni). Without it, any deploy on a site with hundreds of pages "slows" a few.
+    routes: routes.map(({ pages, pValue, ...row }) =>
+      withVerdict({ ...row, pValue: pValue === null ? null : pValue * pages }),
+    ),
   };
 }
 

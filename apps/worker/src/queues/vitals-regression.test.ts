@@ -28,6 +28,8 @@ const change = (over = {}) => ({
   beforeSamples: 200,
   afterSamples: 200,
   pValue: 0.0001,
+  /** Pages compared, on per-page rows. */
+  pages: 1,
   ...over,
 });
 
