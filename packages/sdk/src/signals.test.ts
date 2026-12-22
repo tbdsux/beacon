@@ -170,6 +170,32 @@ describe("engagement", () => {
     ]);
   });
 
+  it("does not measure a page while the router still shows the one before it", () => {
+    const { engagement } = start();
+
+    layout(3000, 4000);
+    scroll();
+    history.pushState({}, "", "/slow");
+    seconds(0.05);
+    // The route's code has loaded: a shorter page, scrolled to its top.
+    layout(0, 2000);
+    scroll();
+    seconds(5);
+    setVisible("hidden");
+
+    expect(engagement()[1]).toMatchObject({ scroll: 50, first: true });
+  });
+
+  it("keeps the time of a page that another one replaces without any input", () => {
+    const { beacon, engagement } = start();
+
+    beacon.page("/redirecting");
+    seconds(4);
+    beacon.page("/done");
+
+    expect(engagement()[1]).toMatchObject({ time: 4000, first: true });
+  });
+
   it("measures a page left with the back button before the router replaces it", () => {
     const { engagement } = start();
 

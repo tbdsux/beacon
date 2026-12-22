@@ -489,10 +489,10 @@ function observeEngagement(
 
   const flush = () => {
     // Against the height now, so a page that grew (lazy images, endless lists) is not at 100%. A page
-    // shorter than the window is seen whole.
-    const seen = Math.min(Math.round((bottom / height) * 100), 100);
+    // shorter than the window is seen whole, and one replaced before it was measured has time only.
+    const seen = Math.min(Math.round((bottom / (height || 1)) * 100), 100);
 
-    if (url && height && (first || time >= 1000 || seen > depth)) {
+    if (url && (time >= 1000 || (height && (first || seen > depth)))) {
       report(url, {
         time: Math.round(time),
         scroll: Math.max(seen - depth, 0),
@@ -547,6 +547,8 @@ function observeEngagement(
   }
 
   return (next: string) => {
+    const replacing = url;
+
     // Not measured here: the next page may already be on screen.
     count();
     flush();
@@ -554,7 +556,12 @@ function observeEngagement(
     opened = Date.now();
     time = bottom = height = depth = 0;
     first = true;
-    update();
+
+    // Until a slow router renders, the old page is still on screen where the visitor scrolled it, so
+    // only the first page is measured now and later ones on their first event.
+    if (!replacing) {
+      update();
+    }
   };
 }
 
