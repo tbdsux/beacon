@@ -413,6 +413,30 @@ describe("the MCP endpoint", () => {
         expect.objectContaining({ t: "2026-12-15T10:00:00" }),
       ]);
     });
+
+    it("gives no bounce rate change when a period has no visits", async () => {
+      const compare = async () =>
+        (
+          await callTool("get_overview", {
+            websiteId: MINE,
+            compare: "previousPeriod",
+          })
+        ).structuredContent?.bounceRateChangePoints;
+
+      await expect(compare()).resolves.toBe(0);
+
+      vi.mocked(getOverview)
+        .mockResolvedValueOnce(overview)
+        .mockResolvedValueOnce({
+          pageviews: 0,
+          visitors: 0,
+          visits: 0,
+          bounceRate: 0,
+          avgDuration: 0,
+        });
+
+      await expect(compare()).resolves.toBeNull();
+    });
   });
 
   describe("rate limiting", () => {

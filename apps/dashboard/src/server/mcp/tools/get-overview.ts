@@ -82,14 +82,17 @@ export const getOverviewTool = defineWebsiteTool({
         period: describePeriod(earlier, timeZone, now),
         ...totals(before),
       },
-      // null when the earlier period has no data to compare with.
+      // null when there is no data to compare.
       changePercent: {
         pageviews: change(current.pageviews, before.pageviews),
         visitors: change(current.visitors, before.visitors),
         visits: change(current.visits, before.visits),
         avgVisitSeconds: change(current.avgDuration, before.avgDuration),
       },
-      bounceRateChangePoints: percent(current.bounceRate - before.bounceRate),
+      bounceRateChangePoints:
+        current.visits > 0 && before.visits > 0
+          ? percent(current.bounceRate - before.bounceRate)
+          : null,
       ...(!period.complete && {
         note: "The period is still running, so its totals are lower than a full period's. Compare complete periods before calling this a drop.",
       }),
