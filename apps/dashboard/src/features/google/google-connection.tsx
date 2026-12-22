@@ -64,8 +64,8 @@ export function GoogleConnectButton({
   return (
     <Button
       type="button"
-      // Stays disabled after success too, while the browser is on its way to Google.
-      disabled={connect.isPending || connect.isSuccess}
+      // Not after success: Back from Google's page brings the button back in that state.
+      disabled={connect.isPending}
       onClick={() => connect.mutate({ websiteId, service })}
     >
       {children}
