@@ -59,6 +59,7 @@ function UsersPage() {
           queryClient.invalidateQueries({ queryKey: orpc.users.key() }),
           queryClient.invalidateQueries({ queryKey: orpc.websites.key() }),
           queryClient.invalidateQueries({ queryKey: orpc.apiKeys.key() }),
+          queryClient.invalidateQueries({ queryKey: orpc.invites.key() }),
         ]),
       onError: (e) => toast.error(errorMessage(e)),
     }),
@@ -224,7 +225,7 @@ function UsersPage() {
                                   </Button>
                                 }
                                 title={`Delete ${u.email}?`}
-                                description="Websites they own move to you. This cannot be undone."
+                                description="Websites they own move to you, and invites they sent stop working. This cannot be undone."
                                 action="Delete user"
                                 onConfirm={() =>
                                   remove.mutateAsync({ id: u.id })
