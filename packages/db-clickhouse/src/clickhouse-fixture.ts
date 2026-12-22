@@ -13,13 +13,18 @@ export function testSite() {
     password: process.env.CLICKHOUSE_PASSWORD ?? "beacon",
   });
   const websiteId = randomUUID();
+  const written = new Set<string>([websiteId]);
 
   return {
     ch,
     websiteId,
     /** Adds events; `visit` is any label, and the type is a pageview unless given. */
-    insert: (events: ({ visit: string; at: string } & Event)[]) =>
-      ch.insert({
+    insert: (events: ({ visit: string; at: string } & Event)[]) => {
+      for (const { website_id } of events) {
+        written.add(website_id ?? websiteId);
+      }
+
+      return ch.insert({
         table: "analytics.events",
         format: "JSONEachRow",
         values: events.map(({ visit, at, ...event }) => ({
@@ -30,12 +35,13 @@ export function testSite() {
           event_type: EventType.Pageview,
           ...event,
         })),
-      }),
+      });
+    },
     close: async () => {
       await ch.command({
         query:
-          "DELETE FROM analytics.events WHERE website_id = {websiteId:UUID}",
-        query_params: { websiteId },
+          "DELETE FROM analytics.events WHERE website_id IN {written:Array(UUID)}",
+        query_params: { written: [...written] },
       });
       await ch.close();
     },
