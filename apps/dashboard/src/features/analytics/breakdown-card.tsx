@@ -62,7 +62,7 @@ export function BreakdownCard({
           </TabsList>
         </Tabs>
       </CardHeader>
-      <CardContent className="grid gap-0.5 p-3">
+      <CardContent className="grid grid-cols-1 gap-0.5 p-3">
         <div className="text-muted-foreground flex justify-between px-3 pb-1.5 text-xs font-medium tracking-wide uppercase">
           <span>{tab.label}</span>
           <span>Visitors</span>
