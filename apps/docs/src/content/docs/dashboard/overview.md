@@ -80,8 +80,10 @@ property** and its name), how to match and one or more values:
 | **does not contain** | visits where no event's value contains any of them, ignoring case |
 
 Each filter appears as a chip next to the date range. Click it to change it, or its **×** to
-remove it. Filters stack, and the Events, Funnels and Web Vitals tabs respect them too. Web Vitals
-can only be filtered by page, browser, device and country.
+remove it. Filters stack, and the Events, Funnels, Journeys, Retention and Web Vitals tabs respect
+them too. Web Vitals can only be filtered by page, browser, device and country, and
+[Retention](/dashboard/retention/#date-range-and-filters) applies filters to each user's first
+visit.
 
 **is** and **contains** match single events: **Page is `/pricing`** keeps the `/pricing`
 pageviews, and the headline numbers count the visits that have one. **is not** and **does not

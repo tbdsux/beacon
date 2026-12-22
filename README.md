@@ -4,9 +4,9 @@ Self-hosted, privacy-friendly web analytics. Beacon records pageviews, custom ev
 links, downloads and Core Web Vitals without cookies or localStorage. Data goes to your own
 Postgres, ClickHouse and Redis.
 
-The dashboard covers overview, breakdowns, events, live visitors, web vitals, funnels,
-annotations, alerts, email digests, CSV/JSON exports, public share links, API keys, users with
-roles, and two-factor sign-in.
+The dashboard covers overview, breakdowns, events, live visitors, web vitals, funnels, user
+journeys, retention of signed-in users, annotations, alerts, email digests, CSV/JSON exports,
+public share links, API keys, users with roles, and two-factor sign-in.
 
 ## How it fits together
 

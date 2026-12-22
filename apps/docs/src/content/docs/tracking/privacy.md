@@ -30,7 +30,8 @@ derived from `INGEST_SECRET`.
 | Custom event names and properties you send                |                                      |
 
 `identify()` attaches your own user id to events. It's opt-in, meant for your signed-in users,
-and kept in memory only in the browser.
+and kept in memory only in the browser. Beacon uses it to count how many of those users come back
+([Retention](/dashboard/retention/)) and never shows the ids in the dashboard.
 
 ## What is dropped
 
