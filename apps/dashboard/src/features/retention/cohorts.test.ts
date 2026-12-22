@@ -17,6 +17,16 @@ describe("defaultPeriod", () => {
       "month",
     ]);
   });
+
+  it("counts calendar days when the clock changes", () => {
+    // October 25 to November 7 in New York: 14 days and an hour.
+    expect(
+      defaultPeriod({
+        from: "2026-10-25T04:00:00.000Z",
+        to: "2026-11-08T05:00:00.000Z",
+      }),
+    ).toBe("day");
+  });
 });
 
 describe("cohortLabel", () => {

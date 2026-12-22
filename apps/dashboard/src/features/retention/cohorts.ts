@@ -7,7 +7,8 @@ const DAY_MS = 86_400_000;
 
 /** A period that gives the range a readable number of cohorts, until the user picks one. */
 export function defaultPeriod({ from, to }: DateRange): RetentionPeriod {
-  const days = (Date.parse(to) - Date.parse(from)) / DAY_MS;
+  // Rounded: a range over a clock change is an hour longer or shorter than its days.
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
 
   return days <= 14 ? "day" : days <= 120 ? "week" : "month";
 }
