@@ -44,7 +44,7 @@ export const boundedRange = <T extends z.ZodType<{ from: string; to: string }>>(
     )
     .refine(
       (v) => Date.parse(v.to) - Date.parse(v.from) <= MAX_RANGE_MS,
-      "Range is too long",
+      "Range is too long: use at most 400 days",
     );
 
 export const rangeInputSchema = boundedRange(
@@ -67,8 +67,10 @@ export const metricInputSchema = rangeInputSchema.and(
   }),
 );
 
+export const eventNameSchema = z.string().min(1).max(100);
+
 export const eventPropsInputSchema = rangeInputSchema.and(
-  z.object({ eventName: z.string().min(1).max(100) }),
+  z.object({ eventName: eventNameSchema }),
 );
 
 /** A page path, as the filters take it. */

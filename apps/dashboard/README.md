@@ -11,7 +11,7 @@ from ClickHouse, keeps app data in Postgres, and adds jobs to the worker's Redis
 | `src/routes`      | File-based routes: `/setup`, `/login`, `/invite`, `/share/$shareId`, the signed-in app under `_authed`, and `api/`.                   |
 | `src/features`    | UI by feature: analytics, segments, goals, revenue, funnels, journeys, retention, alerts, exports, sharing, settings, websites, auth. |
 | `src/components`  | Shared components. `ui/` holds the shadcn components, `form/` the form fields.                                                        |
-| `src/server`      | Server-only code: env, auth, services, and the oRPC routers in `routers/`.                                                            |
+| `src/server`      | Server-only code: env, auth, services, the oRPC routers in `routers/`, and the MCP server in `mcp/`.                                  |
 | `src/lib/schemas` | Zod schemas shared by forms and routers.                                                                                              |
 
 ## HTTP endpoints
@@ -23,6 +23,7 @@ from ClickHouse, keeps app data in Postgres, and adds jobs to the worker's Redis
 | `POST /api/v1/annotations`  | API key with `write:annotations` | Adds an annotation, such as a deploy marker from CI.                              |
 | `GET /api/v1/badge/:id.svg` | None                             | All-time pageviews badge (or `.json`). Only for websites with an open share link. |
 | `GET /api/exports/:jobId`   | Session cookie                   | Downloads a finished CSV/JSON export.                                             |
+| `POST /api/mcp`             | API key with `read:stats`        | MCP server for AI agents. Tools are in `src/server/mcp/tools`.                    |
 | `GET /api/health`           | None                             | Health check used by Docker.                                                      |
 
 API keys are sent as `Authorization: Bearer bcn_…` and are created in **Settings → API keys**.

@@ -22,12 +22,8 @@ export class ApiAuthError extends Error {
   }
 }
 
-/** Validates `Authorization: Bearer bcn_…` for a scope and website, then rate-limits the key; throws ApiAuthError. */
-export async function authenticateApiKey(
-  request: Request,
-  scope: ApiKeyScope,
-  websiteId: string,
-) {
+/** The unexpired key with `scope` in `Authorization: Bearer bcn_…`, and its owner. */
+async function findApiKey(request: Request, scope: ApiKeyScope) {
   const token = /^Bearer\s+(\S+)$/i.exec(
     request.headers.get("authorization") ?? "",
   )?.[1];
@@ -36,8 +32,7 @@ export async function authenticateApiKey(
     throw new ApiAuthError(401, "Missing API key");
   }
 
-  const { db, redis } = getServices();
-  const key = await db.query.apiKeys.findFirst({
+  const key = await getServices().db.query.apiKeys.findFirst({
     where: eq(apiKeys.keyHash, hashToken(token)),
     with: { user: true },
   });
@@ -46,19 +41,33 @@ export async function authenticateApiKey(
     throw new ApiAuthError(401, "Invalid or expired API key");
   }
 
-  if (
-    !key.scopes.includes(scope) ||
-    (key.websiteId && key.websiteId !== websiteId)
-  ) {
-    throw new ApiAuthError(403, `API key lacks ${scope} for this website`);
+  if (!key.scopes.includes(scope)) {
+    throw new ApiAuthError(403, `API key lacks the ${scope} scope`);
+  }
+
+  return key;
+}
+
+export type ApiKey = Awaited<ReturnType<typeof findApiKey>>;
+
+/** The website, if the key covers it and its owner still has `access` to it; else throws ApiAuthError. */
+export async function requireKeyWebsite(
+  key: ApiKey,
+  websiteId: string,
+  access: "view" | "manage",
+) {
+  if (key.websiteId && key.websiteId !== websiteId) {
+    throw new ApiAuthError(403, "API key is limited to another website");
   }
 
   try {
-    await requireWebsite(
-      { db, user: toSafeUser(key.user) },
+    const { website } = await requireWebsite(
+      { db: getServices().db, user: toSafeUser(key.user) },
       websiteId,
-      scope.startsWith("write:") ? "manage" : "view",
+      access,
     );
+
+    return website;
   } catch (error) {
     if (error instanceof ORPCError) {
       throw new ApiAuthError(403, "API key owner cannot access this website");
@@ -66,17 +75,55 @@ export async function authenticateApiKey(
 
     throw error;
   }
+}
 
-  if (await isRateLimited(redis, `api:${key.id}`, 120, 60)) {
+/** Counts one use of the key; true once it is over its limit. */
+export function isKeyRateLimited(key: ApiKey): Promise<boolean> {
+  return isRateLimited(getServices().redis, `api:${key.id}`, 120, 60);
+}
+
+async function recordUse(key: ApiKey) {
+  if (await isKeyRateLimited(key)) {
     throw new ApiAuthError(429, "Rate limit exceeded");
   }
 
   if (!key.lastUsedAt || Date.now() - key.lastUsedAt.getTime() > 60_000) {
-    await db
-      .update(apiKeys)
+    await getServices()
+      .db.update(apiKeys)
       .set({ lastUsedAt: new Date() })
       .where(eq(apiKeys.id, key.id));
   }
+}
+
+/** Validates `Authorization: Bearer bcn_…` for a scope and website, then rate-limits the key; throws ApiAuthError. */
+export async function authenticateApiKey(
+  request: Request,
+  scope: ApiKeyScope,
+  websiteId: string,
+) {
+  const key = await findApiKey(request, scope);
+
+  await requireKeyWebsite(
+    key,
+    websiteId,
+    scope.startsWith("write:") ? "manage" : "view",
+  );
+  await recordUse(key);
+
+  return key;
+}
+
+/**
+ * Like authenticateApiKey, for requests that name their websites later: it checks no website, so
+ * call requireKeyWebsite before reading one.
+ */
+export async function authenticateApiKeyScope(
+  request: Request,
+  scope: ApiKeyScope,
+) {
+  const key = await findApiKey(request, scope);
+
+  await recordUse(key);
 
   return key;
 }

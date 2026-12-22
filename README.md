@@ -20,7 +20,7 @@ browser / server ──► nginx ──► /x/*  ingest (Go) ──► ClickHous
 
 | Path                                                         | What it is                                                                                                              |
 | :----------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
-| [`apps/dashboard`](apps/dashboard/README.md)                 | Web UI and API (TanStack Start, oRPC). Also serves `/api/v1` stats and badges.                                          |
+| [`apps/dashboard`](apps/dashboard/README.md)                 | Web UI and API (TanStack Start, oRPC). Also serves `/api/v1` stats and badges, and MCP for AI agents.                   |
 | [`apps/worker`](apps/worker/README.md)                       | Background jobs: exports, imports, Search Console, digests, alerts, webhooks, cleanup, retention.                       |
 | [`apps/docs`](apps/docs/README.md)                           | The user documentation site (Astro Starlight), with screenshots of the dashboard.                                       |
 | [`services/ingest`](services/ingest/README.md)               | Go service that receives events, enriches them, and batch-writes them to ClickHouse. It also serves the tracker script. |

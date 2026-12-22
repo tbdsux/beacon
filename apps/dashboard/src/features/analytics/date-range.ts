@@ -25,7 +25,7 @@ const DAY = 24 * 3_600_000;
 type Day = [year: number, month: number, day: number];
 
 /** UTC offset of `timeZone` at instant `at`, in ms. */
-function offsetIn(timeZone: string, at: number): number {
+export function offsetIn(timeZone: string, at: number): number {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
     hourCycle: "h23",

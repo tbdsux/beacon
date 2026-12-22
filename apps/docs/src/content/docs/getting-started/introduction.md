@@ -26,6 +26,7 @@ databases you run yourself.
   by email or webhook.
 - **Sharing:** public read-only dashboards, also embedded in your own pages, and a pageview badge.
 - **Exports:** raw events as CSV or NDJSON.
+- **AI agents:** ask an AI assistant about your traffic over [MCP](/reference/mcp/).
 - **Teams:** users with roles, invite links, per-website access, API keys, passkeys and two-factor
   sign-in.
 
