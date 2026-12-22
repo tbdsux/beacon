@@ -110,8 +110,9 @@ const visitorCount = Number(args.visitors);
 const events: Record<string, unknown>[] = [];
 const vitals: Record<string, unknown>[] = [];
 const now = Date.now();
+// Every created_at goes through here: a visit that starts just before now must not run past it.
 const fmt = (ms: number) =>
-  new Date(ms).toISOString().replace("T", " ").replace("Z", "");
+  new Date(Math.min(ms, now)).toISOString().replace("T", " ").replace("Z", "");
 
 type Row = Record<string, unknown>;
 
