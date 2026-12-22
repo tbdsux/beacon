@@ -329,7 +329,12 @@ function PageLink({
       to="."
       search={(prev) => ({ ...prev, page: path })}
       resetScroll={false}
-      onClick={onMove}
+      onClick={(e) => {
+        // With a modifier key the page opens elsewhere, and this view stays as it is.
+        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+          onMove();
+        }
+      }}
       className={cn(
         "outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         className,
