@@ -1,11 +1,13 @@
 import {
   Bug01Icon,
+  Coins01Icon,
   CursorPointer01Icon,
   DashboardSpeed01Icon,
   DashboardSquare01Icon,
   FilterIcon,
   LiveStreaming02Icon,
   Settings02Icon,
+  Target02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -28,6 +30,8 @@ import { VitalCauses } from "@/features/analytics/vital-causes";
 import { WebVitalsPanel } from "@/features/analytics/web-vitals-panel";
 import { ExportDialog } from "@/features/exports/export-dialog";
 import { FunnelsPanel } from "@/features/funnels/funnels-panel";
+import { GoalsPanel } from "@/features/goals/goals-panel";
+import { RevenuePanel } from "@/features/revenue/revenue-panel";
 import { SharingCard } from "@/features/sharing/sharing-card";
 import { SnippetPanel } from "@/features/websites/snippet-panel";
 import { WebsiteSettingsPanel } from "@/features/websites/website-settings-panel";
@@ -37,6 +41,8 @@ import { orpc } from "@/lib/orpc-client";
 const TABS = [
   "overview",
   "events",
+  "goals",
+  "revenue",
   "funnels",
   "live",
   "vitals",
@@ -47,6 +53,8 @@ const TABS = [
 const TAB_META: Record<(typeof TABS)[number], [string, IconSvgElement]> = {
   overview: ["Overview", DashboardSquare01Icon],
   events: ["Events", CursorPointer01Icon],
+  goals: ["Goals", Target02Icon],
+  revenue: ["Revenue", Coins01Icon],
   funnels: ["Funnels", FilterIcon],
   live: ["Live", LiveStreaming02Icon],
   vitals: ["Web Vitals", DashboardSpeed01Icon],
@@ -136,6 +144,12 @@ function WebsitePage() {
         </TabsContent>
         <TabsContent value="events">
           <EventsPanel />
+        </TabsContent>
+        <TabsContent value="goals">
+          <GoalsPanel canManage={site.canManage} />
+        </TabsContent>
+        <TabsContent value="revenue">
+          <RevenuePanel />
         </TabsContent>
         <TabsContent value="funnels">
           <FunnelsPanel canManage={site.canManage} />

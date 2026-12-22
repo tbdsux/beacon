@@ -25,7 +25,10 @@ export const list = authedProcedure.handler(async ({ context }) => {
       alertRules.websiteId,
       sites.map((s) => s.id),
     ),
-    with: { website: { columns: { name: true } } },
+    with: {
+      website: { columns: { name: true } },
+      goal: { columns: { name: true } },
+    },
     orderBy: asc(alertRules.createdAt),
   });
 

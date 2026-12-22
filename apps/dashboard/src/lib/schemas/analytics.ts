@@ -60,6 +60,8 @@ export const metricInputSchema = rangeInputSchema.and(
   z.object({
     type: z.enum(METRIC_TYPES),
     limit: z.number().int().min(1).max(100).default(10),
+    /** Adds each row's conversions for this goal. Members only. */
+    goalId: z.uuid().optional(),
   }),
 );
 

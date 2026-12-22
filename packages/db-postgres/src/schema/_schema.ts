@@ -24,6 +24,7 @@ export const alertTypeEnum = appSchema.enum("alert_type", [
   "spike",
   "zero_traffic",
   "vitals_regression",
+  "metric",
 ]);
 
 export const smtpSecurityEnum = appSchema.enum("smtp_security", SMTP_SECURITY);

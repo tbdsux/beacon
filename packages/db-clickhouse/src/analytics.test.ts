@@ -195,6 +195,35 @@ describe("getMetric", () => {
       `${IN_RANGE} AND ${event} AND event_type != 6`,
     );
   });
+
+  it("adds a goal's conversions, matched per visitor and without the row's filters", async () => {
+    for (const type of ["referrers", "entry", "channels"] as const) {
+      const { ch, calls } = fakeClickhouse();
+      const input = {
+        ...range,
+        filters: { referrer: is("google.com") },
+        type,
+        limit: 10,
+      };
+
+      await getMetric(ch, input);
+      await getMetric(ch, {
+        ...input,
+        goal: { type: "event", value: "signup" },
+      });
+
+      expect(calls[0]?.query).not.toContain("conversions");
+
+      const query = calls[1]?.query ?? "";
+      const converters =
+        /visitor_id IN \(SELECT (.*?)\)\) AS conversions/s.exec(query)?.[1];
+
+      expect(converters).toContain("event_name = {goal:String}");
+      expect(converters).not.toContain("referrer_domain");
+      expect(query).toContain("AS conversionRate");
+      expect(calls[1]?.query_params.goal).toBe("signup");
+    }
+  });
 });
 
 describe("getOverview", () => {

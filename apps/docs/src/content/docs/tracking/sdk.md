@@ -57,6 +57,13 @@ page(); // record a pageview for the current URL, or page("/virtual/path")
 notFound(); // record that the current page does not exist
 ```
 
+To record revenue, send it with any event as `revenue`, a number, and `currency`, a three-letter
+code. It shows up on the [Revenue](/dashboard/revenue/) tab:
+
+```ts
+track("purchase", { revenue: 49.9, currency: "EUR" });
+```
+
 - **SSR-safe.** Every function does nothing on the server, so importing the SDK in shared code
   is fine.
 - **Call order doesn't matter.** Calls made before `init()` are queued and sent right after it.

@@ -1,4 +1,10 @@
 import {
+  ALERT_WINDOWS,
+  describeMetricAlert,
+  isMetricAlertConfig,
+  type FilterField,
+} from "@beacon/shared";
+import {
   Delete02Icon,
   PencilEdit02Icon,
   PlusSignIcon,
@@ -24,6 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AlertDialog } from "@/features/alerts/alert-dialog";
+import { describeFilter } from "@/features/analytics/filter-labels";
 import { errorMessage } from "@/lib/errors";
 import { orpc } from "@/lib/orpc-client";
 
@@ -37,6 +44,7 @@ const TYPE_LABELS = {
   spike: "Traffic spike",
   zero_traffic: "No traffic",
   vitals_regression: "Web Vitals regression",
+  metric: "Metric",
 } as const;
 
 function AlertsPage() {
@@ -62,7 +70,7 @@ function AlertsPage() {
     <>
       <PageHeader
         title="Alerts & digests"
-        description="Email or webhook (Discord, Slack, Telegram) summaries, and alerts for spikes, downtime and slower deploys."
+        description="Email or webhook (Discord, Slack, Telegram) summaries, and alerts on spikes, downtime, slower deploys or any metric."
         actions={
           <AlertDialog
             trigger={
@@ -128,6 +136,17 @@ function AlertsPage() {
                             </Badge>
                           )}
                       </div>
+                      {isMetricAlertConfig(r.config) && (
+                        <div className="text-muted-foreground line-clamp-2 w-64 text-xs whitespace-normal">
+                          {describeMetricAlert(r.config, r.goal?.name)},{" "}
+                          {ALERT_WINDOWS[r.config.windowHours]}
+                          {Object.entries(r.config.filters ?? {}).map(
+                            ([field, filter]) =>
+                              filter &&
+                              ` · ${describeFilter(field as FilterField, filter)}`,
+                          )}
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="max-w-56 truncate font-mono text-xs">
                       {r.config.target}

@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card";
+import { GoalSelect } from "@/features/goals/goal-select";
 import { BreakdownCard } from "./breakdown-card";
 import { EngagementCard } from "./engagement-card";
 import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
@@ -15,6 +16,7 @@ export function OverviewPanel({ canManage }: { canManage: boolean }) {
         <KpiCards />
         <TimeseriesChart canManage={canManage} />
       </Card>
+      {!shared && <GoalSelect />}
       <div className="grid gap-6 @4xl:grid-cols-2 @[110rem]:grid-cols-3">
         <BreakdownCard
           tabs={[

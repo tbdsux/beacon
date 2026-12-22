@@ -41,9 +41,10 @@ download). To recapture them after a UI change:
      pnpm --filter @beacon/scripts seed -- --days 60 --visitors 9000
      ```
 
-   - a funnel (`/` → `/pricing` → event `signup_clicked`), an annotation **v2.4.0** with the
-     category `deploy` five days ago (the seeded LCP gets worse then), two alerts, two API keys, a
-     viewer and an admin user, and an open share link on the website.
+   - three goals (event `purchase`, page `/docs*`, event `signup_clicked`), a funnel (`/` →
+     `/pricing` → event `signup_clicked`), an annotation **v2.4.0** with the category `deploy` five
+     days ago (the seeded LCP gets worse then), two alerts, two API keys, a viewer and an admin
+     user, and an open share link on the website.
 
 4. Put the superadmin's credentials in `apps/docs/.env` (gitignored):
 

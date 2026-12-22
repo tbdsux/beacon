@@ -35,10 +35,19 @@ events, visits or visitors without its own `event_type` condition must add `NOT_
 ## Queries
 
 `src/analytics.ts` holds the queries: overview, timeseries, breakdowns (`getMetric`), event
-properties, live events and realtime, web vitals, website summaries and funnels. `src/vitals.ts`
-compares web vitals before and after a deploy, and finds the elements behind slow ones. Time and
-scroll depth per page is in `src/engagement.ts` and JavaScript errors in `src/errors.ts`, both tested
-in `signals.test.ts`. The other files each have a `.test.ts` file next to them.
+properties, live events and realtime, web vitals, website summaries and funnels. More files build on
+its filters:
+
+- `src/vitals.ts` compares web vitals before and after a deploy, and finds the elements behind slow
+  ones.
+- `src/engagement.ts` holds time and scroll depth per page, and `src/errors.ts` JavaScript errors.
+  Both are tested in `signals.test.ts`.
+- `src/goals.ts`: conversions, completions and rate for a website's goals. `getMetric` takes a
+  `goal` to add conversions to a breakdown.
+- `src/revenue.ts`: revenue from custom events with `revenue` and `currency` properties, in total,
+  per event name and per source or page. Sums are per currency, as Decimal.
+
+The other tests sit next to each file.
 
 ## Migrations
 

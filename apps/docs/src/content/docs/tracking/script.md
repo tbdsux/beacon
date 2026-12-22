@@ -48,6 +48,8 @@ beacon.page(); // record a pageview yourself, e.g. beacon.page("/virtual/path")
 beacon.notFound(); // record that the current page does not exist
 ```
 
+Events with `revenue` and `currency` properties also count as [revenue](/dashboard/revenue/).
+
 Calls made before the script loads are lost unless you add the queue stub first. It's under
 the script tag on the **Tracking code** card:
 

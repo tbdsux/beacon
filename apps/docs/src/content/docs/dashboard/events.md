@@ -22,6 +22,9 @@ beacon.track("signup_clicked", { plan: "pro" });
 Or without JavaScript, with `data-beacon-event`. See [Script tag](/tracking/script/#custom-events)
 and [JavaScript SDK](/tracking/sdk/#api).
 
+To follow how many visitors send an event, make it a [goal](/dashboard/goals/). Two property names
+are special: an event with `revenue` and `currency` counts as [revenue](/dashboard/revenue/).
+
 Outbound link clicks, file downloads, 404 pages and form submits are tracked as their own event
 types when turned on for the website. They appear in the **Outbound links**, **Downloads**,
 **404 pages** and **Forms** breakdowns on the [Overview](/dashboard/overview/#breakdowns).

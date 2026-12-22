@@ -1,6 +1,7 @@
 import {
   EventType,
   PROP_FILTER_PREFIX,
+  VITALS_FILTERS,
   type Filter,
   type FilterKey,
   type Filters,
@@ -40,7 +41,7 @@ const EMAIL_RE = "^(e[-_ ]?mail|newsletter)$";
  * A pageview's marketing channel, after GA4's default channel group (shopping, audio, SMS and push
  * left out). Only a visit's first pageview carries its referrer and UTM tags, so read it there.
  */
-const CHANNEL = `multiIf(
+export const CHANNEL = `multiIf(
   match(url_query, '(^|&)(gclid|gbraid|wbraid|msclkid)=') OR (${PAID} AND match(${SOURCE}, '${SEARCH_RE}')), 'Paid search',
   ${PAID} AND match(${SOURCE}, '${SOCIAL_RE}'), 'Paid social',
   ${PAID} AND match(${SOURCE}, '${VIDEO_RE}'), 'Paid video',
@@ -360,6 +361,9 @@ export interface MetricRow {
   value: string;
   visitors: number;
   count: number;
+  /** With a goal: the row's visitors who completed it anywhere in the range, and their share. */
+  conversions?: number;
+  conversionRate?: number;
 }
 
 const SIMPLE_METRICS: Partial<
@@ -395,10 +399,19 @@ const SIMPLE_METRICS: Partial<
 /** Breakdown table rows: `count` is pageviews, events or visits depending on the metric. */
 export async function getMetric(
   ch: ClickHouseClient,
-  q: RangeQuery & { type: MetricType; limit: number },
+  q: RangeQuery & {
+    type: MetricType;
+    limit: number;
+    goal?: FunnelStepInput | undefined;
+  },
 ): Promise<MetricRow[]> {
   const w = where(q);
-  const params = { ...w.params, limit: q.limit };
+  const params: Params = { ...w.params, limit: q.limit };
+  // The goal is matched per visitor: its own event rarely carries the row's referrer or UTM tags.
+  const goal = q.goal
+    ? `, uniqIf(visitor_id, visitor_id IN (SELECT visitor_id FROM analytics.events WHERE ${w.range} AND ${stepCondition(q.goal, "goal", params)})) AS conversions,
+         ${conversionRate("conversions", "visitors")} AS conversionRate`
+    : "";
 
   if (q.type === "entry" || q.type === "exit") {
     // Like getOverview: range and filters pick the visits, and each visit's first or last page counts.
@@ -406,7 +419,7 @@ export async function getMetric(
 
     return rows<MetricRow>(
       ch,
-      `SELECT path AS value, uniq(visitor_id) AS visitors, count() AS count
+      `SELECT path AS value, uniq(visitor_id) AS visitors, count() AS count${goal}
        FROM (
          SELECT visit_id, any(visitor_id) AS visitor_id,
                 ${pick}(url_path, created_at, event_type = ${EventType.Pageview}) AS path
@@ -424,7 +437,7 @@ export async function getMetric(
     // pageview's.
     return rows<MetricRow>(
       ch,
-      `SELECT channel AS value, uniq(visitor_id) AS visitors, count() AS count
+      `SELECT channel AS value, uniq(visitor_id) AS visitors, count() AS count${goal}
        FROM (
          SELECT visit_id, any(visitor_id) AS visitor_id,
                 argMinIf(${CHANNEL}, created_at, event_type = ${EventType.Pageview}) AS channel
@@ -464,7 +477,7 @@ export async function getMetric(
 
   return rows<MetricRow>(
     ch,
-    `SELECT ${metric.column} AS value, uniq(visitor_id) AS visitors, count() AS count
+    `SELECT ${metric.column} AS value, uniq(visitor_id) AS visitors, count() AS count${goal}
      FROM analytics.events
      WHERE ${matched} AND ${typeFilter} AND value != ''
      GROUP BY value ORDER BY visitors DESC, count DESC LIMIT {limit:UInt32}`,
@@ -564,14 +577,10 @@ export interface VitalSummary {
 
 type PageVital = { path: string; metric: string; p75: number; samples: number };
 
-// Filters that web_vitals rows carry themselves (same column names as in events). Ingest stores
-// no visit context with vitals, so the other filters cannot apply.
-const VITALS_FILTERS = new Set(["path", "browser", "device", "country"]);
-
 /** False when an active filter is not one of VITALS_FILTERS. */
 export function canFilterVitals(filters: Filters = {}): boolean {
   return Object.entries(filters).every(
-    ([key, value]) => value === undefined || VITALS_FILTERS.has(key),
+    ([key, value]) => value === undefined || VITALS_FILTERS.includes(key),
   );
 }
 
@@ -649,6 +658,29 @@ export interface FunnelStepInput {
   value: string;
 }
 
+/** SQL matching the events that complete a funnel step or goal. Binds its value as `param` in `params`. */
+export function stepCondition(
+  step: FunnelStepInput,
+  param: string,
+  params: Params,
+): string {
+  const prefix = step.type === "pageview" && step.value.endsWith("*");
+
+  params[param] = prefix ? step.value.slice(0, -1) : step.value;
+
+  if (step.type === "event") {
+    return `(event_type = ${EventType.Custom} AND event_name = {${param}:String})`;
+  }
+
+  return prefix
+    ? `(event_type = ${EventType.Pageview} AND startsWith(url_path, {${param}:String}))`
+    : `(event_type = ${EventType.Pageview} AND url_path = {${param}:String})`;
+}
+
+/** Both counts can be `uniq` estimates, so a rate near 100% is capped there. */
+export const conversionRate = (conversions: string, visitors: string) =>
+  `if(${visitors} = 0, 0, least(1, ${conversions} / ${visitors}))`;
+
 /** windowFunnel takes at most 32 conditions. */
 export const MAX_FUNNEL_STEPS = 32;
 
@@ -668,19 +700,9 @@ export async function getFunnel(
   const w = where(q);
   // Millisecond timestamps, so the window is in ms too.
   const params: Params = { ...w.params, window: q.windowSeconds * 1000 };
-  const conditions = q.steps.map((step, i) => {
-    const prefix = step.type === "pageview" && step.value.endsWith("*");
-
-    params[`s${i}`] = prefix ? step.value.slice(0, -1) : step.value;
-
-    if (step.type === "event") {
-      return `(event_type = ${EventType.Custom} AND event_name = {s${i}:String})`;
-    }
-
-    return prefix
-      ? `(event_type = ${EventType.Pageview} AND startsWith(url_path, {s${i}:String}))`
-      : `(event_type = ${EventType.Pageview} AND url_path = {s${i}:String})`;
-  });
+  const conditions = q.steps.map((step, i) =>
+    stepCondition(step, `s${i}`, params),
+  );
   // Filters pick the visitors with a matching event; their steps still match on their own.
   const scope = [...conditions, ...(w.filter ? [`(${w.filter})`] : [])];
   const having = w.filter ? `HAVING countIf(${w.filter}) > 0` : "";
