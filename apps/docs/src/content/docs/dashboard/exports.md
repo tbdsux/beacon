@@ -11,6 +11,8 @@ date range.
 Pick **CSV** or **JSON (NDJSON)**, one JSON object per line. The worker builds the file in the
 background; when it's ready, a **Download** button appears in the dialog.
 
+Time and scroll depth reports and web vitals aren't part of the export.
+
 Files are kept for 24 hours, then deleted.
 
 For headline numbers in your own tools, the [stats API](/reference/http-api/#get-stats) is

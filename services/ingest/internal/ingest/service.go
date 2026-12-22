@@ -53,6 +53,8 @@ type visitor struct {
 	geo       enrich.Geo
 	visitorID string
 	visitID   string
+	// When it happened: now, or for engagement the time of the pageview it adds to.
+	at time.Time
 }
 
 // Handle validates and enqueues one payload. It never blocks and never stores the client IP.
@@ -91,7 +93,7 @@ func (s *Service) Handle(req Request) error {
 		VisitorID:      v.visitorID,
 		VisitID:        v.visitID,
 		DistinctID:     clip(p.ID, maxText),
-		CreatedAt:      req.Now,
+		CreatedAt:      v.at,
 		EventType:      eventType,
 		EventName:      name,
 		EventProps:     normalizeProps(p.Props),
@@ -119,6 +121,16 @@ func (s *Service) Handle(req Request) error {
 
 	if screenRe.MatchString(p.Screen) {
 		row.Screen = p.Screen
+	}
+
+	if e := p.Engagement; e != nil && eventType == TypeEngagement {
+		// A page cannot have been in use for longer than it was open.
+		row.EngagedMs = uint32(min(max(e.Time, 0), max(e.Age, 0)))
+		row.ScrollDepth = uint8(min(max(e.Scroll, 0), 100))
+
+		if e.First {
+			row.EngagedViews = 1
+		}
 	}
 
 	if !s.Events.Enqueue(row) {
@@ -216,6 +228,19 @@ func (s *Service) resolve(req *Request) (*visitor, error) {
 		return nil, ErrIgnored
 	}
 
+	// A report can arrive hours after its pageview. Dated back to it, the report gets the same visitor and
+	// visit ids, even when the hour or the salt has changed since.
+	at := req.Now
+
+	if p.Type == "engagement" {
+		age, err := p.Engagement.pageAge()
+		if err != nil {
+			return nil, err
+		}
+
+		at = at.Add(-age)
+	}
+
 	ipText := ""
 
 	if ip.IsValid() {
@@ -227,7 +252,7 @@ func (s *Service) resolve(req *Request) (*visitor, error) {
 		ipText = "id:" + p.ID
 	}
 
-	visitorID := s.Hasher.VisitorID(privacy.Mode(snap.SaltMode), site.ID, ipText, userAgent, req.Now)
+	visitorID := s.Hasher.VisitorID(privacy.Mode(snap.SaltMode), site.ID, ipText, userAgent, at)
 
 	return &visitor{
 		site:      site,
@@ -235,7 +260,8 @@ func (s *Service) resolve(req *Request) (*visitor, error) {
 		device:    device,
 		geo:       s.Geo.Lookup(ip),
 		visitorID: visitorID,
-		visitID:   s.Hasher.VisitID(visitorID, req.Now),
+		visitID:   s.Hasher.VisitID(visitorID, at),
+		at:        at,
 	}, nil
 }
 

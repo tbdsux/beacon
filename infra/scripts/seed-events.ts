@@ -161,7 +161,7 @@ function vitalRows(base: Row, path: string, at: number): Row[] {
   );
 }
 
-/** Pageviews plus the occasional custom, download and outbound event for one page. */
+/** Pageviews with their time and scroll depth, plus the occasional other event for one page. */
 function pageRows(
   base: Row,
   path: string,
@@ -195,6 +195,19 @@ function pageRows(
       event_props: props,
       url_path: path,
     });
+
+  // The tracker reports as the page is hidden; a few browsers never get to.
+  if (Math.random() < 0.95) {
+    out.push({
+      ...base,
+      created_at: fmt(at),
+      event_type: EventType.Engagement,
+      url_path: path,
+      engaged_ms: Math.round(2_000 + Math.random() ** 2 * 110_000),
+      scroll_depth: Math.round(20 + Math.random() * 80),
+      engaged_views: 1,
+    });
+  }
 
   if (path === "/pricing" && Math.random() < 0.3) {
     extra(5_000, EventType.Custom, "signup_clicked", {

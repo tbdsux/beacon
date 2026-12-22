@@ -28,6 +28,7 @@ derived from `INGEST_SECRET`.
 | Country, region and city, when a GeoIP database is set up |                                      |
 | Screen size and language                                  |                                      |
 | Custom event names and properties you send                |                                      |
+| How long a page was in use, and how far it was scrolled   |                                      |
 
 `identify()` attaches your own user id to events. It's opt-in, meant for your signed-in users,
 and kept in memory only in the browser.

@@ -1,3 +1,4 @@
+import { engagement } from "./engagement";
 import { events } from "./events";
 import { liveStream } from "./live-stream";
 import { metrics } from "./metrics";
@@ -14,4 +15,5 @@ export const analyticsRouter = {
   liveStream,
   realtime,
   webVitals,
+  engagement,
 };

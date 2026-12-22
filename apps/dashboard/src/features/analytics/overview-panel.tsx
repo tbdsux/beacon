@@ -1,9 +1,13 @@
 import { Card } from "@/components/ui/card";
 import { BreakdownCard } from "./breakdown-card";
+import { EngagementCard } from "./engagement-card";
+import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
 import { KpiCards } from "./kpi-cards";
 import { TimeseriesChart } from "./timeseries-chart";
 
 export function OverviewPanel({ canManage }: { canManage: boolean }) {
+  const { shared } = useAnalyticsFilters();
+
   return (
     // Container queries: column counts follow the space left beside the sidebar, not the viewport.
     <div className="@container grid gap-6">
@@ -21,6 +25,8 @@ export function OverviewPanel({ canManage }: { canManage: boolean }) {
             { type: "hostnames", label: "Hostnames", filter: "hostname" },
           ]}
         />
+        {/* The server refuses this card from share links. */}
+        {!shared && <EngagementCard />}
         <BreakdownCard
           tabs={[
             { type: "channels", label: "Channels", filter: "channel" },

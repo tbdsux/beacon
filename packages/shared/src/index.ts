@@ -7,6 +7,8 @@ export const EventType = {
   Identify: 3,
   OutboundClick: 4,
   FileDownload: 5,
+  /** Time in use and scroll depth of an earlier pageview. Not activity: leave it out of every count. */
+  Engagement: 6,
 } as const;
 
 export type EventType = (typeof EventType)[keyof typeof EventType];

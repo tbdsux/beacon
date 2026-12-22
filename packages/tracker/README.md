@@ -49,4 +49,5 @@ it on change and ingest reloads.
 pnpm --filter @beacon/tracker test
 ```
 
-The tests build the bundle first and run against it.
+The tests build the bundle first and run against it. One of them fails when the bundle grows past
+4 KB gzipped.

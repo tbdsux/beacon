@@ -55,7 +55,8 @@ Then open **Local examples** in the dashboard, or query ClickHouse directly:
 docker compose -f docker-compose.dev.yml exec -T clickhouse clickhouse-client -u beacon --password beacon -q "SELECT event_type, event_name, url_path, url_query, page_title FROM analytics.events WHERE website_id = '00000000-0000-4000-8000-00000000beac' AND created_at > now() - INTERVAL 15 MINUTE ORDER BY created_at"
 ```
 
-`event_type`: 1 pageview, 2 custom event, 3 identify, 4 outbound, 5 download.
+`event_type`: 1 pageview, 2 custom event, 3 identify, 4 outbound, 5 download, 6 time and scroll depth
+of a pageview (sent when it is hidden or replaced).
 
 ## Two ways to install
 

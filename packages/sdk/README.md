@@ -2,7 +2,7 @@
 
 Privacy-friendly Beacon analytics for apps built with a framework: React, Next.js, TanStack Router
 and Start, Vue, Nuxt, Svelte, SvelteKit, Solid, SolidStart and Astro. Pageviews, custom events, outbound
-links, downloads and Core Web Vitals, sent straight to your self-hosted Beacon instance.
+links, downloads, time and scroll depth and Core Web Vitals, sent straight to your self-hosted Beacon instance.
 Nothing is stored in cookies or localStorage.
 
 Not using a framework? Paste the zero-install `<script>` snippet from the dashboard instead.
@@ -72,6 +72,9 @@ page(); // record a pageview for the current URL, or page("/virtual/path")
 - **Link clicks.** `outbound` and `downloads` also catch middle-clicks (open in a new tab), links
   inside open shadow roots (web components), and same-origin `<a download>` links whatever the
   file extension.
+- **Time and scroll depth** are measured for every pageview, with no option. Time counts while the
+  page is visible, its window has focus and there was input in the last 5 minutes. They are sent
+  when the page is hidden or replaced by the next route, and again if the visitor comes back.
 - **Web vitals belong to the page load.** In a single-page app they are filed under the page
   that loaded, not the route open when the tab is hidden. Good scores are reported too (a CLS
   of 0, an INP from a fast first interaction). If the visitor comes back and CLS or INP get

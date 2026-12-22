@@ -32,6 +32,12 @@ metrics live outside the prefix, so Nginx never exposes them.
 6. **Queue and batch-write** to ClickHouse over the native protocol, every `BATCH_SIZE` rows
    or `FLUSH_INTERVAL_MS`. When the queue is full, new events get `503`.
 
+Dropped events get the same `202` as stored ones.
+
+Engagement reports (time and scroll depth) say how old their pageview is, and ingest dates them back
+to it, so they get the pageview's visitor and visit ID even after a salt rotation. Reports older than
+24 hours are dropped.
+
 Server events sent with an API key (`createBeaconServer` in `@tbdhdev/beacon-sdk/server`) skip the host,
 bot and DNT checks. Events from a first-party proxy (`proxyBeacon`) keep them: the proxy passes the
 visitor's IP in a header, which is trusted only with a valid API key.

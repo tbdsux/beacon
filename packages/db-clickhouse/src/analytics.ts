@@ -17,6 +17,12 @@ export interface RangeQuery {
 
 type Params = Record<string, unknown>;
 
+/**
+ * Engagement rows only add time and scroll depth to a pageview, and can arrive hours after it. Any
+ * query that counts visits, visitors or events without naming an event type must leave them out.
+ */
+export const NOT_ENGAGEMENT = `event_type != ${EventType.Engagement}`;
+
 // Source as GA4 reads it: the UTM source when the link is tagged, else the referring domain.
 const SOURCE = "lower(if(utm_source = '', referrer_domain, utm_source))";
 const MEDIUM = "lower(utm_medium)";
@@ -99,7 +105,7 @@ function condition(expr: string, op: Filter["op"], param: string): string {
  * `WHERE` clause for website + time range + filters (`sql`), also split into `range` and `filter`
  * (empty when unfiltered). Values and property names are always bound parameters.
  */
-function where(q: RangeQuery): {
+export function where(q: RangeQuery): {
   sql: string;
   range: string;
   filter: string;
@@ -156,7 +162,7 @@ function where(q: RangeQuery): {
 // Above 256 MB a GROUP BY spills to disk instead of failing on a small server.
 const SPILL = "SETTINGS max_bytes_before_external_group_by = 268435456";
 
-async function rows<T>(
+export async function rows<T>(
   ch: ClickHouseClient,
   query: string,
   params: Params,
@@ -185,8 +191,8 @@ export async function getOverview(
   const w = where(q);
   // Filters pick the visits with a matching event; bounce and duration still see the whole
   // visit. Pageviews count matching ones only, like the timeseries.
+  // Visits recorded before engagement was, or by an older SDK, last from their first event to the last.
   const matched = w.filter ? ` AND ${w.filter}` : "";
-  const having = w.filter ? `HAVING countIf(${w.filter}) > 0` : "";
   const [row] = await rows<Overview>(
     ch,
     `SELECT
@@ -199,8 +205,11 @@ export async function getOverview(
         SELECT visit_id, any(visitor_id) AS visitor_id,
                countIf(event_type = ${EventType.Pageview}) AS pv,
                countIf(event_type = ${EventType.Pageview}${matched}) AS matched_pv,
-               dateDiff('second', min(created_at), max(created_at)) AS duration
-        FROM analytics.events WHERE ${w.range} GROUP BY visit_id ${having}
+               if(countIf(event_type = ${EventType.Engagement}) = 0,
+                  toFloat64(dateDiff('second', min(created_at), max(created_at))),
+                  sum(engaged_ms) / 1000) AS duration
+        FROM analytics.events WHERE ${w.range} GROUP BY visit_id
+        HAVING countIf(${NOT_ENGAGEMENT}${matched}) > 0
       )`,
     w.params,
   );
@@ -299,7 +308,7 @@ export async function getTimeseries(
     : `SELECT ${bucket("created_at")} AS bucket,
               countIf(event_type = ${EventType.Pageview}) AS pageviews,
               uniq(visitor_id) AS visitors
-       FROM analytics.events WHERE ${w.sql} GROUP BY bucket`;
+       FROM analytics.events WHERE ${w.sql} AND ${NOT_ENGAGEMENT} GROUP BY bucket`;
 
   return rows<TimeseriesPoint>(
     ch,
@@ -393,13 +402,13 @@ export async function getMetric(
   }
 
   const typeFilter =
-    metric.type === undefined ? "" : ` AND event_type = ${metric.type}`;
+    metric.type === undefined ? NOT_ENGAGEMENT : `event_type = ${metric.type}`;
 
   return rows<MetricRow>(
     ch,
     `SELECT ${metric.column} AS value, uniq(visitor_id) AS visitors, count() AS count
      FROM analytics.events
-     WHERE ${w.sql}${typeFilter} AND value != ''
+     WHERE ${w.sql} AND ${typeFilter} AND value != ''
      GROUP BY value ORDER BY visitors DESC, count DESC LIMIT {limit:UInt32}`,
     params,
   );
@@ -454,6 +463,7 @@ export async function getLiveEvents(
             device_type AS device, substring(visitor_id, 1, 8) AS visitor
      FROM analytics.events
      WHERE website_id = {websiteId:UUID} AND created_at >= now() - INTERVAL 1 DAY
+       AND ${NOT_ENGAGEMENT}
      ORDER BY created_at DESC LIMIT {limit:UInt32}`,
     { websiteId, limit },
   );
@@ -464,7 +474,8 @@ export async function getRealtime(ch: ClickHouseClient, websiteId: string) {
     ch,
     `SELECT uniq(visitor_id) AS visitors, countIf(event_type = ${EventType.Pageview}) AS pageviews
      FROM analytics.events
-     WHERE website_id = {websiteId:UUID} AND created_at >= now() - INTERVAL 5 MINUTE`,
+     WHERE website_id = {websiteId:UUID} AND created_at >= now() - INTERVAL 5 MINUTE
+       AND ${NOT_ENGAGEMENT}`,
     { websiteId },
   );
   const pages = await rows<{ value: string; visitors: number }>(
@@ -565,6 +576,7 @@ export async function getWebsiteSummaries(
             countIf(event_type = ${EventType.Pageview}) AS pageviews, uniq(visitor_id) AS visitors
      FROM analytics.events
      WHERE website_id IN {ids:Array(UUID)} AND created_at >= now() - INTERVAL 1 DAY
+       AND ${NOT_ENGAGEMENT}
      GROUP BY website_id`,
     { ids: websiteIds },
   );

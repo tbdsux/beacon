@@ -37,6 +37,18 @@ export interface BeaconConfig {
   webVitals?: boolean;
 }
 
+/** What happened on a page since its last report, so reports can be added up. */
+interface Engagement {
+  /** Milliseconds the page was visible and in use. */
+  time: number;
+  /** Percentage points of the page's height newly scrolled into view. */
+  scroll: number;
+  /** The pageview's first report. */
+  first: boolean;
+  /** Milliseconds since the pageview, which tells ingest the visit this belongs to. */
+  age: number;
+}
+
 interface LayoutShift extends PerformanceEntry {
   value: number;
   hadRecentInput: boolean;
@@ -51,6 +63,8 @@ const DOWNLOAD_RE =
   /\.(pdf|zip|gz|tgz|rar|7z|dmg|pkg|exe|msi|deb|rpm|apk|csv|xlsx?|docx?|pptx?|txt|mp3|mp4|mov|avi|wav|iso|epub)$/i;
 // Campaign and click-id params that sites strip after landing; removing them is not a new page.
 const CAMPAIGN_PARAM_RE = /^(utm_\w+|gclid|fbclid|msclkid)$/i;
+// A page left open without any input counts as in use for this long.
+const IDLE_MS = 300_000;
 
 // Identifies a page for deduplication: path and query, minus campaign params.
 function pageKey(url: URL) {
@@ -168,6 +182,10 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
     }
   };
 
+  const engage = observeEngagement((url, engagement) =>
+    send("engagement", { url, title: undefined, engagement }),
+  );
+
   const page = (path?: string) => {
     const url = new URL(path ?? currentUrl(), loc.href);
     const key = pageKey(url);
@@ -182,6 +200,9 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
     lastPath = url.pathname;
     lastUrl = url.href;
     landingUrl ??= url.href;
+
+    // Reports the page this one replaces.
+    engage(url.href);
 
     const extra = { url: url.href, referrer };
     const route = () => new URL(currentUrl()).pathname;
@@ -359,6 +380,107 @@ function onTitle(callback: () => void) {
     subtree: true,
     characterData: true,
   });
+}
+
+// Reports how long each page was in use and how far it was scrolled, when it is hidden or replaced.
+// Returns a function to call with the URL of every new pageview.
+function observeEngagement(
+  report: (url: string, engagement: Engagement) => void,
+) {
+  const d = document;
+  let url: string | undefined;
+  // Wall clock, which keeps running while the device sleeps.
+  let opened = 0;
+  let last = 0;
+  let time = 0;
+  // The lowest pixel shown so far and the page's current height, 0 until the visitor sees the page.
+  let bottom = 0;
+  let height = 0;
+  // The scroll depth already reported, in percent.
+  let depth = 0;
+  let first = true;
+  let visible = false;
+  let active = false;
+
+  const count = () => {
+    const now = performance.now();
+
+    if (active) {
+      time += Math.min(now - last, IDLE_MS);
+    }
+
+    last = now;
+  };
+
+  const flush = () => {
+    // Against the height now, so a page that grew (lazy images, endless lists) is not at 100%. A page
+    // shorter than the window is seen whole.
+    const seen = Math.min(Math.round((bottom / height) * 100), 100);
+
+    if (url && height && (first || time >= 1000 || seen > depth)) {
+      report(url, {
+        time: Math.round(time),
+        scroll: Math.max(seen - depth, 0),
+        first,
+        age: Date.now() - opened,
+      });
+      time = 0;
+      first = false;
+      depth = Math.max(depth, seen);
+    }
+  };
+
+  const update = (event?: Event) => {
+    const wasVisible = visible;
+
+    count();
+    visible = event?.type !== "pagehide" && d.visibilityState === "visible";
+    active = visible && d.hasFocus();
+
+    if (event?.type === "prerenderingchange") {
+      opened = Date.now();
+    }
+
+    if (visible || wasVisible) {
+      const root = d.scrollingElement ?? d.documentElement;
+
+      bottom = Math.max(bottom, root.scrollTop + root.clientHeight);
+      height = root.scrollHeight;
+    }
+
+    // The visitor may never come back, so every hide reports what is new since the last one.
+    if (wasVisible && !visible) {
+      flush();
+    }
+  };
+
+  // Capturing: popstate must be measured before the router renders the next page, and
+  // prerenderingchange does not bubble up to window.
+  for (const type of [
+    "visibilitychange",
+    "pagehide",
+    "pageshow",
+    "prerenderingchange",
+    "focus",
+    "blur",
+    "scroll",
+    "pointerdown",
+    "keydown",
+    "popstate",
+  ]) {
+    addEventListener(type, update, true);
+  }
+
+  return (next: string) => {
+    // Not measured here: the next page may already be on screen.
+    count();
+    flush();
+    url = next;
+    opened = Date.now();
+    time = bottom = height = depth = 0;
+    first = true;
+    update();
+  };
 }
 
 function observeVitals(

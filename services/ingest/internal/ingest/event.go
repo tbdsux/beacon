@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -19,6 +20,9 @@ const (
 	TypeIdentify uint8 = 3
 	TypeOutbound uint8 = 4
 	TypeDownload uint8 = 5
+	// TypeEngagement rows add time and scroll depth to a pageview. They are not something a visitor did,
+	// so queries that count visits, visitors or events leave them out.
+	TypeEngagement uint8 = 6
 )
 
 var (
@@ -44,21 +48,35 @@ type Payload struct {
 	ID       string         `json:"id"`
 	Props    map[string]any `json:"props"`
 	// Vitals only: the page load they belong to, the same in every report the page sends.
-	Load string `json:"load"`
+	Load       string      `json:"load"`
+	Engagement *Engagement `json:"engagement"`
 	// Server-side (API key) requests may forward the end user's IP and user agent.
 	IP        string `json:"ip"`
 	UserAgent string `json:"user_agent"`
+}
+
+// Engagement is what happened on a page since its last report, so the rows of a pageview can be added up.
+type Engagement struct {
+	// Milliseconds the page was visible and in use.
+	Time float64 `json:"time"`
+	// Percentage points of the page's height newly scrolled into view.
+	Scroll float64 `json:"scroll"`
+	// First marks a pageview's first report.
+	First bool `json:"first"`
+	// Milliseconds since the pageview.
+	Age float64 `json:"age"`
 }
 
 var (
 	screenRe   = regexp.MustCompile(`^\d{1,5}x\d{1,5}$`)
 	loadRe     = regexp.MustCompile(`^[A-Za-z0-9_-]{8,64}$`)
 	eventTypes = map[string]uint8{
-		"pageview": TypePageview,
-		"event":    TypeCustom,
-		"identify": TypeIdentify,
-		"outbound": TypeOutbound,
-		"download": TypeDownload,
+		"pageview":   TypePageview,
+		"event":      TypeCustom,
+		"identify":   TypeIdentify,
+		"outbound":   TypeOutbound,
+		"download":   TypeDownload,
+		"engagement": TypeEngagement,
 	}
 )
 
@@ -69,6 +87,9 @@ const (
 	maxText       = 500
 	maxEventName  = 100
 	maxShortField = 50
+	// A tab can stay open for days. Reports this long after the pageview are dropped, so a client cannot
+	// write further into the past.
+	maxPageAge = 24 * time.Hour
 )
 
 // clip truncates to n runes, dropping invalid UTF-8.
@@ -120,6 +141,18 @@ func normalizeProps(in map[string]any) map[string]string {
 	}
 
 	return out
+}
+
+// pageAge returns how long before the report its page was opened.
+func (e *Engagement) pageAge() (time.Duration, error) {
+	switch {
+	case e == nil:
+		return 0, ErrInvalidPayload
+	case e.Age > float64(maxPageAge.Milliseconds()):
+		return 0, ErrIgnored
+	default:
+		return time.Duration(max(e.Age, 0)) * time.Millisecond, nil
+	}
 }
 
 type referrer struct {

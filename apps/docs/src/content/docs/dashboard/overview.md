@@ -16,9 +16,13 @@ chosen date range.
 | **Visits**          | Sessions. A visitor can make several visits.                                                   |
 | **Pageviews**       | Pages viewed, including client-side navigations.                                               |
 | **Bounce rate**     | The share of visits that viewed only one page.                                                 |
-| **Visit duration**  | The average time between the first and last event of a visit.                                  |
+| **Visit duration**  | The average time a visit's pages were visible and in use.                                      |
 
 The badge under each number compares it with the previous period of the same length.
+
+Visits recorded before Beacon measured [time in use](/tracking/sdk/#time-and-scroll-depth), or by an
+older SDK, still count the time between their first and last event, which is 0 for a visit with one
+page.
 
 ## Date range and comparison
 
@@ -45,6 +49,12 @@ Below the chart, cards break the traffic down. Each card has tabs:
 - **Custom events.**
 
 ![Breakdown cards for pages, referrers, countries and browsers, each row with a bar sized by visitors.](../../../assets/screenshots/breakdowns.png)
+
+### Page engagement
+
+**Page engagement** lists the most viewed pages with the average time a pageview was in use and how
+far down it was seen. A dash means no pageview of that page has reported yet: reports arrive when
+visitors leave the page. See [how it's measured](/tracking/sdk/#time-and-scroll-depth).
 
 ### Channels
 

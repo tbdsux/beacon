@@ -40,6 +40,9 @@ type EventRow struct {
 	Country        string            `ch:"country"`
 	Region         string            `ch:"region"`
 	City           string            `ch:"city"`
+	EngagedMs      uint32            `ch:"engaged_ms"`
+	ScrollDepth    uint8             `ch:"scroll_depth"`
+	EngagedViews   uint8             `ch:"engaged_views"`
 }
 
 // VitalRow has no visit_id: its page_load_id repeats across reports, so a visit_id would let it link
@@ -61,7 +64,8 @@ const (
 	InsertEvents = `INSERT INTO analytics.events (website_id, visitor_id, visit_id, distinct_id, created_at,
 		event_type, event_name, event_props, hostname, url_path, url_query, page_title, referrer_domain,
 		referrer_path, utm_source, utm_medium, utm_campaign, utm_term, utm_content, browser, browser_version,
-		os, os_version, device_type, screen, language, country, region, city)`
+		os, os_version, device_type, screen, language, country, region, city, engaged_ms, scroll_depth,
+		engaged_views)`
 	InsertVitals = `INSERT INTO analytics.web_vitals (website_id, created_at, url_path, metric_name,
 		metric_value, rating, device_type, browser, country, page_load_id)`
 )

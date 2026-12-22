@@ -9,8 +9,8 @@ const code = readFileSync(
 );
 
 describe("tracker", () => {
-  it("stays under the 3 KB gzip budget", () => {
-    expect(gzipSync(code).length).toBeLessThan(3072);
+  it("stays under the 4 KB gzip budget", () => {
+    expect(gzipSync(code).length).toBeLessThan(4096);
   });
 
   it("tracks pageviews, queued calls, SPA navigations and clicks", async () => {

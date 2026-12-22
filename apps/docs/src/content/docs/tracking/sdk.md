@@ -65,6 +65,19 @@ page(); // record a pageview for the current URL, or page("/virtual/path")
 Elements with `data-beacon-event` send events on click, the same as with the
 [script tag](/tracking/script/#without-javascript).
 
+## Time and scroll depth
+
+For every pageview the SDK measures how long the page was visible and in use, and how far down it
+was seen. This is always on and feeds **Visit duration** and
+[**Page engagement**](/dashboard/overview/#page-engagement). It sends a report when the page is
+hidden, closed or replaced by the next route, and another one if the visitor comes back.
+
+- Time counts while the page is visible and its window has focus. It pauses after 5 minutes
+  without a scroll, click or key press, so a video watched for longer counts as 5 minutes.
+- Scroll depth is the share of the page's height that was on screen. A page that fits the window
+  is 100%. An app that scrolls inside an element instead of the page is always 100%.
+- A report that arrives more than 24 hours after its pageview is dropped.
+
 ## Blocked by ad blockers?
 
 A full-stack app can send events through one of its own routes instead. See
