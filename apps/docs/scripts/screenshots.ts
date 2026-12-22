@@ -128,6 +128,7 @@ await page.goto(`${site}?tab=vitals&range=30d`);
 await shot("web-vitals");
 
 for (const [name, title] of [
+  ["web-vitals-deploy", "Before and after a deploy"],
   ["web-vitals-causes", "Behind the slow scores"],
 ] as const) {
   const vitals = card.filter({ hasText: title });

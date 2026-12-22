@@ -1,6 +1,6 @@
 ---
 title: Web Vitals
-description: Core Web Vitals from real visitors, overall and per page, with the elements behind slow scores.
+description: Core Web Vitals from real visitors, before and after each deploy, with the elements behind slow scores.
 ---
 
 The **Web Vitals** tab shows how fast your pages are for real visitors.
@@ -17,6 +17,26 @@ were poor. The table at the bottom gives the p75 of each metric per page.
 | **Interaction to Next Paint** (INP) | ≤ 200 ms | > 500 ms |
 | **Cumulative Layout Shift** (CLS)   | ≤ 0.1    | > 0.25   |
 | **Time to First Byte** (TTFB)       | ≤ 800 ms | > 1.8 s  |
+
+## Before and after a deploy
+
+**Before and after a deploy** says whether a deploy made your pages slower or faster, overall and
+per page. Pick a deploy from the list; the newest one in the date range is shown first.
+
+![The comparison for v2.4.0: LCP got worse, with each metric's p75 before and after the deploy above a table of pages, worst first.](../../../assets/screenshots/web-vitals-deploy.png)
+
+A deploy is an [annotation](/dashboard/overview/#annotations) with the category `deploy`. Add one
+per release, with the [GitHub Action](/reference/http-api/#from-github-actions), the
+[HTTP API](/reference/http-api/#add-an-annotation) or the **Annotate** button.
+
+- **The same time on both sides.** Up to 7 days before the deploy are compared with as many days
+  after it. The comparison stops at the previous and the next deploy, so each deploy is judged on
+  its own. For a recent deploy it covers the time since then, and keeps growing.
+- **Pages that got worse come first.** Click a page to filter by it.
+- **Not enough data** means one side has fewer than 30 page loads.
+- **No clear change** means the p75 moved too little for visitors to notice, or that a difference
+  like this often appears by chance. A change counts from 10% and 200 ms for LCP, 40 ms for INP,
+  0.02 for CLS or 100 ms for TTFB.
 
 ## Behind the slow scores
 

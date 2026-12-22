@@ -24,8 +24,9 @@ The [ingest service](../../services/ingest/README.md) writes `events` and `web_v
 ## Queries
 
 `src/analytics.ts` holds the queries: overview, timeseries, breakdowns (`getMetric`), event
-properties, live events and realtime, web vitals, website summaries and funnels. Their tests are
-in `analytics.test.ts`.
+properties, live events and realtime, web vitals, website summaries and funnels. `src/vitals.ts`
+compares web vitals before and after a deploy, and finds the elements behind slow ones. Each has a
+`.test.ts` file next to it.
 
 ## Migrations
 

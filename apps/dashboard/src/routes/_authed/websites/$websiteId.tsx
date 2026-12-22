@@ -16,6 +16,7 @@ import { QueryError } from "@/components/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AnalyticsFilterProvider } from "@/features/analytics/analytics-filter-context";
+import { DeployImpact } from "@/features/analytics/deploy-impact";
 import { EventsPanel } from "@/features/analytics/events-panel";
 import { LivePanel } from "@/features/analytics/live-panel";
 import { OverviewPanel } from "@/features/analytics/overview-panel";
@@ -51,6 +52,8 @@ const TAB_META: Record<(typeof TABS)[number], [string, IconSvgElement]> = {
 
 const searchSchema = analyticsSearchSchema.extend({
   tab: z.enum(TABS).catch("overview").default("overview"),
+  /** The deploy compared on the Web Vitals tab; `vitals_regression` alerts link to it. */
+  deploy: z.uuid().optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/_authed/websites/$websiteId")({
@@ -138,6 +141,15 @@ function WebsitePage() {
         </TabsContent>
         <TabsContent value="vitals">
           <WebVitalsPanel enabled={site.trackWebVitals}>
+            <DeployImpact
+              deployId={search.deploy}
+              onSelect={(deploy) =>
+                void navigate({
+                  search: (prev) => ({ ...prev, deploy }),
+                  replace: true,
+                })
+              }
+            />
             <VitalCauses />
           </WebVitalsPanel>
         </TabsContent>

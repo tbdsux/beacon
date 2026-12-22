@@ -1,3 +1,4 @@
+import { deployImpact } from "./deploy-impact";
 import { events } from "./events";
 import { liveStream } from "./live-stream";
 import { metrics } from "./metrics";
@@ -16,4 +17,5 @@ export const analyticsRouter = {
   realtime,
   webVitals,
   vitalCauses,
+  deployImpact,
 };

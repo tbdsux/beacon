@@ -156,7 +156,9 @@ function vitalRows(base: Row, path: string, at: number): Row[] {
 
   return Object.entries(VITAL_RANGES).map(
     ([metric, [min, max, good, poor]]) => {
-      const value = min + Math.random() ** 2 * (max - min);
+      // Slower pages for the last 5 days: mark a deploy there to see a regression.
+      const slowdown = metric === "LCP" && at > now - 5 * 86_400_000 ? 1.4 : 1;
+      const value = (min + Math.random() ** 2 * (max - min)) * slowdown;
       const rating =
         value <= good ? "good" : value <= poor ? "needs-improvement" : "poor";
 
