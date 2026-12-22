@@ -11,13 +11,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { countryLabel, formatNumber } from "@/lib/format";
 import { orpc } from "@/lib/orpc-client";
+import { cn } from "@/lib/utils";
 import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
 
-export interface BreakdownTab {
-  type: MetricType;
+export interface BreakdownTab<T extends MetricType = MetricType> {
+  type: T;
   label: string;
   /** Clicking a row filters the dashboard by this key. */
   filter?: FilterField;
+}
+
+export interface BreakdownColumn<Row> {
+  label: string;
+  /** Spells out a short label on hover. */
+  title?: string;
+  cell: (row: Row) => string;
+  className?: string;
 }
 
 const LABELERS: Partial<Record<MetricType, (v: string) => string>> = {
@@ -31,14 +40,57 @@ export function BreakdownCard({
 }) {
   const [active, setActive] = useState(tabs[0].type);
   const tab = tabs.find((t) => t.type === active) ?? tabs[0];
-  const { queryInput, shared, setFilter } = useAnalyticsFilters();
+  const { queryInput } = useAnalyticsFilters();
   const { data, isPending, error } = useQuery(
     orpc.analytics.metrics.queryOptions({
       input: { ...queryInput, type: tab.type, limit: 10 },
     }),
   );
-  const max = Math.max(1, ...(data ?? []).map((r) => r.visitors));
-  const label = LABELERS[tab.type] ?? ((v: string) => v);
+  type Row = NonNullable<typeof data>[number];
+  const columns: BreakdownColumn<Row>[] = [
+    { label: "Visitors", cell: (row) => formatNumber(row.visitors) },
+  ];
+
+  return (
+    <BreakdownRows
+      tabs={tabs}
+      tab={tab}
+      onTabChange={setActive}
+      rows={data}
+      isPending={isPending}
+      error={error}
+      size={(row) => row.visitors}
+      columns={columns}
+    />
+  );
+}
+
+/** A card of ranked rows with tabs, bars sized by `size`, and rows that filter when clicked. */
+export function BreakdownRows<
+  T extends MetricType,
+  Row extends { value: string },
+>({
+  tabs,
+  tab,
+  onTabChange,
+  rows,
+  isPending,
+  error,
+  size,
+  columns,
+}: {
+  tabs: BreakdownTab<T>[];
+  tab: BreakdownTab<T>;
+  onTabChange: (type: T) => void;
+  rows: Row[] | undefined;
+  isPending: boolean;
+  error: Error | null;
+  size: (row: Row) => number;
+  columns: BreakdownColumn<Row>[];
+}) {
+  const { shared, setFilter } = useAnalyticsFilters();
+  const max = Math.max(1, ...(rows ?? []).map(size));
+  const label = LABELERS[tab.type] ?? ((v: string) => v || "(none)");
   // The server refuses event property filters from share links.
   const filter =
     shared && tab.filter?.startsWith(PROP_FILTER_PREFIX)
@@ -48,7 +100,7 @@ export function BreakdownCard({
   return (
     <Card className="gap-0 overflow-hidden py-0">
       <CardHeader className="overflow-x-auto border-b px-4 [.border-b]:pb-0">
-        <Tabs value={active} onValueChange={(v) => setActive(v as MetricType)}>
+        <Tabs value={tab.type} onValueChange={(v) => onTabChange(v as T)}>
           <TabsList variant="line" className="h-11 gap-1 p-0">
             {tabs.map((t) => (
               <TabsTrigger
@@ -63,37 +115,54 @@ export function BreakdownCard({
         </Tabs>
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-0.5 p-3">
-        <div className="text-muted-foreground flex justify-between px-3 pb-1.5 text-xs font-medium tracking-wide uppercase">
-          <span>{tab.label}</span>
-          <span>Visitors</span>
+        <div className="text-muted-foreground flex px-3 pb-1.5 text-xs font-medium tracking-wide uppercase">
+          <span className="mr-auto truncate">{tab.label}</span>
+          {columns.map((c) => (
+            <span
+              key={c.label}
+              title={c.title}
+              className={cn("w-18 shrink-0 text-right", c.className)}
+            >
+              {c.label}
+            </span>
+          ))}
         </div>
         {isPending && <Skeleton className="h-72" />}
-        {error && !data && <QueryError error={error} />}
-        {data?.length === 0 && (
+        {error && !rows && <QueryError error={error} />}
+        {rows?.length === 0 && (
           <p className="text-muted-foreground py-16 text-center text-sm">
             No data for this period
           </p>
         )}
-        {data?.map((row) => {
+        {rows?.map((row) => {
           const content = (
             <>
               <span
                 aria-hidden
                 className="bg-brand/10 group-hover:bg-brand/20 absolute inset-y-0 left-0 rounded-lg transition-colors"
-                style={{ width: `${(row.visitors / max) * 100}%` }}
+                style={{ width: `${(Math.max(0, size(row)) / max) * 100}%` }}
               />
-              <span className="relative truncate" title={row.value}>
+              <span className="relative mr-auto truncate" title={row.value}>
                 {label(row.value)}
               </span>
-              <span className="tabular relative ml-4 shrink-0 font-medium">
-                {formatNumber(row.visitors)}
-              </span>
+              {columns.map((c) => (
+                <span
+                  key={c.label}
+                  className={cn(
+                    "tabular relative w-18 shrink-0 text-right font-medium",
+                    c.className,
+                  )}
+                >
+                  {c.cell(row)}
+                </span>
+              ))}
             </>
           );
           const className =
-            "group relative flex h-9 items-center justify-between rounded-lg px-3 text-sm";
+            "group relative flex h-9 items-center rounded-lg px-3 text-sm";
 
-          return filter ? (
+          // A filter needs a value, so a "(none)" row cannot be picked.
+          return filter && row.value ? (
             <button
               key={row.value}
               type="button"
