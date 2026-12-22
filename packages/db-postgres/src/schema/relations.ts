@@ -3,7 +3,9 @@ import { alertRules } from "./alert-rules";
 import { annotations } from "./annotations";
 import { apiKeys } from "./api-keys";
 import { funnels } from "./funnels";
+import { imports } from "./imports";
 import { passkeys } from "./passkeys";
+import { searchConsoleLinks } from "./search-console-links";
 import { sessions } from "./sessions";
 import { users } from "./users";
 import { websiteMembers } from "./website-members";
@@ -73,3 +75,20 @@ export const alertRulesRelations = relations(alertRules, ({ one }) => ({
     references: [websites.id],
   }),
 }));
+
+export const importsRelations = relations(imports, ({ one }) => ({
+  website: one(websites, {
+    fields: [imports.websiteId],
+    references: [websites.id],
+  }),
+}));
+
+export const searchConsoleLinksRelations = relations(
+  searchConsoleLinks,
+  ({ one }) => ({
+    website: one(websites, {
+      fields: [searchConsoleLinks.websiteId],
+      references: [websites.id],
+    }),
+  }),
+);

@@ -50,6 +50,13 @@
       "when": 1797145175984,
       "tag": "0006_session_token_hash_base64url",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797937489060,
+      "tag": "0007_google_and_imports",
+      "breakpoints": true
     }
   ]
 }

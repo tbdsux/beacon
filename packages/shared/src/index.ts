@@ -217,3 +217,23 @@ export const METRIC_TYPES = [
 ] as const;
 
 export type MetricType = (typeof METRIC_TYPES)[number];
+
+/** Analytics tools whose history can be imported. */
+export const IMPORT_SOURCES = ["ga4", "plausible", "umami"] as const;
+
+export type ImportSource = (typeof IMPORT_SOURCES)[number];
+
+/** What a website's Google connection is for; each one is its own grant with its own scope. */
+export const GOOGLE_SERVICES = ["analytics", "search_console"] as const;
+
+export type GoogleService = (typeof GOOGLE_SERVICES)[number];
+
+/** Where an import reads from. The Umami API key is stored apart, encrypted. */
+export const importConfigSchema = z.object({
+  /** GA4 property number. */
+  propertyId: z.string().regex(/^\d+$/).optional(),
+  umamiUrl: z.string().optional(),
+  umamiWebsiteId: z.uuid().optional(),
+});
+
+export type ImportConfig = z.infer<typeof importConfigSchema>;

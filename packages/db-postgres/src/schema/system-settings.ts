@@ -24,6 +24,10 @@ export const systemSettings = appSchema.table(
     /** Encrypted with AUTH_SECRET (see @beacon/shared/server). */
     smtpPasswordEncrypted: text(),
     mailFrom: text(),
+    /** This instance's own Google OAuth client, for imports and Search Console. */
+    googleClientId: text(),
+    /** Encrypted like smtpPasswordEncrypted. */
+    googleClientSecretEncrypted: text(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
       .defaultNow()
