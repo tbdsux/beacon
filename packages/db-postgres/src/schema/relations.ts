@@ -3,6 +3,7 @@ import { alertRules } from "./alert-rules";
 import { annotations } from "./annotations";
 import { apiKeys } from "./api-keys";
 import { funnels } from "./funnels";
+import { goals } from "./goals";
 import { passkeys } from "./passkeys";
 import { sessions } from "./sessions";
 import { users } from "./users";
@@ -31,6 +32,7 @@ export const websitesRelations = relations(websites, ({ one, many }) => ({
   funnels: many(funnels),
   alertRules: many(alertRules),
   apiKeys: many(apiKeys),
+  goals: many(goals),
 }));
 
 export const websiteMembersRelations = relations(websiteMembers, ({ one }) => ({
@@ -70,6 +72,14 @@ export const funnelsRelations = relations(funnels, ({ one }) => ({
 export const alertRulesRelations = relations(alertRules, ({ one }) => ({
   website: one(websites, {
     fields: [alertRules.websiteId],
+    references: [websites.id],
+  }),
+  goal: one(goals, { fields: [alertRules.goalId], references: [goals.id] }),
+}));
+
+export const goalsRelations = relations(goals, ({ one }) => ({
+  website: one(websites, {
+    fields: [goals.websiteId],
     references: [websites.id],
   }),
 }));

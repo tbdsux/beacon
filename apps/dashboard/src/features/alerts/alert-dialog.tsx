@@ -17,7 +17,7 @@ import { client, orpc } from "@/lib/orpc-client";
 const formSchema = z
   .object({
     websiteId: z.uuid("Pick a website"),
-    type: z.enum(["digest", "spike", "zero_traffic"]),
+    type: z.enum(["digest", "spike", "zero_traffic", "metric"]),
     channel: z.enum(["email", "webhook"]),
     target: z.string().trim().min(1, "Required"),
     frequency: z.enum(["daily", "weekly"]),

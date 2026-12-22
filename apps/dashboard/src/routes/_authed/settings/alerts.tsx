@@ -36,6 +36,7 @@ const TYPE_LABELS = {
   digest: "Digest",
   spike: "Traffic spike",
   zero_traffic: "No traffic",
+  metric: "Metric",
 } as const;
 
 function AlertsPage() {
