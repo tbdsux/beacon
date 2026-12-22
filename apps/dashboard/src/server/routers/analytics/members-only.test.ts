@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { shareAccessCookie } from "../../auth/share";
 import { overview } from "./overview";
 import { pageJourney } from "./page-journey";
+import { retention } from "./retention";
 import { topPaths } from "./top-paths";
 
+const DAY_MS = 86_400_000;
 const site = {
   id: "11111111-1111-4111-8111-111111111111",
   ownerId: "u1",
@@ -13,21 +15,31 @@ const site = {
   publicSharePasswordHash: null,
   isActive: true,
   members: [],
+  createdAt: new Date(Date.now() - 100 * DAY_MS),
 };
 const session = vi.fn();
+const settings = vi.fn();
 
 vi.mock("../../services", () => ({
   getServices: () => ({
     db: {
       query: {
         websites: { findFirst: () => Promise.resolve(site) },
+        systemSettings: { findFirst: settings },
       },
     },
     redis: { eval: () => Promise.resolve(1) },
     clickhouse: {
       query: () =>
         Promise.resolve({
-          json: () => Promise.resolve([{}]),
+          json: () =>
+            Promise.resolve([
+              {
+                first: "2026-06-01",
+                last: "2026-06-01",
+                current: "2026-06-01",
+              },
+            ]),
         }),
     },
   }),
@@ -55,9 +67,10 @@ const options = () => ({
   },
 });
 
-describe("journeys", () => {
+describe("journeys and retention", () => {
   beforeEach(() => {
     session.mockResolvedValue({ user: { id: "u1", role: "viewer" } });
+    settings.mockResolvedValue({ dataRetentionDays: 0 });
   });
 
   it("refuse a share link that opens the overview", async () => {
@@ -70,5 +83,24 @@ describe("journeys", () => {
     await expect(call(topPaths, range, options())).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
+    await expect(
+      call(retention, { ...range, period: "week" }, options()),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("report deleted events only when the site is older than what is kept", async () => {
+    const deletedBefore = async (days: number) => {
+      settings.mockResolvedValue({ dataRetentionDays: days });
+
+      return (await call(retention, { ...range, period: "week" }, options()))
+        .deletedBefore;
+    };
+
+    expect(await deletedBefore(0)).toBeNull();
+    expect(await deletedBefore(365)).toBeNull();
+    expect(Date.parse((await deletedBefore(90)) ?? "")).toBeCloseTo(
+      Date.now() - 90 * DAY_MS,
+      -4,
+    );
   });
 });

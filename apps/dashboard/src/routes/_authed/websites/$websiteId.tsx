@@ -4,6 +4,7 @@ import {
   DashboardSquare01Icon,
   FilterIcon,
   LiveStreaming02Icon,
+  RepeatIcon,
   Route01Icon,
   Settings02Icon,
 } from "@hugeicons/core-free-icons";
@@ -26,12 +27,13 @@ import { WebVitalsPanel } from "@/features/analytics/web-vitals-panel";
 import { ExportDialog } from "@/features/exports/export-dialog";
 import { FunnelsPanel } from "@/features/funnels/funnels-panel";
 import { JourneysPanel } from "@/features/journeys/journeys-panel";
+import { RetentionPanel } from "@/features/retention/retention-panel";
 import { SharingCard } from "@/features/sharing/sharing-card";
 import { SnippetPanel } from "@/features/websites/snippet-panel";
 import { WebsiteSettingsPanel } from "@/features/websites/website-settings-panel";
 import { formatNumber } from "@/lib/format";
 import { orpc } from "@/lib/orpc-client";
-import { pagePathSchema } from "@/lib/schemas/analytics";
+import { pagePathSchema, RETENTION_PERIODS } from "@/lib/schemas/analytics";
 
 const TABS = [
   "overview",
@@ -40,6 +42,7 @@ const TABS = [
   "live",
   "vitals",
   "journeys",
+  "retention",
   "settings",
 ] as const;
 
@@ -50,6 +53,7 @@ const TAB_META: Record<(typeof TABS)[number], [string, IconSvgElement]> = {
   live: ["Live", LiveStreaming02Icon],
   vitals: ["Web Vitals", DashboardSpeed01Icon],
   journeys: ["Journeys", Route01Icon],
+  retention: ["Retention", RepeatIcon],
   settings: ["Settings", Settings02Icon],
 };
 
@@ -57,6 +61,8 @@ const searchSchema = analyticsSearchSchema.extend({
   tab: z.enum(TABS).catch("overview").default("overview"),
   /** The Journeys tab's page. */
   page: pagePathSchema.optional().catch(undefined),
+  /** The Retention tab's cohort length. */
+  cohort: z.enum(RETENTION_PERIODS).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/_authed/websites/$websiteId")({
@@ -147,6 +153,9 @@ function WebsitePage() {
         </TabsContent>
         <TabsContent value="journeys">
           <JourneysPanel page={search.page} />
+        </TabsContent>
+        <TabsContent value="retention">
+          <RetentionPanel period={search.cohort} />
         </TabsContent>
         <TabsContent value="settings" className="mt-3">
           {site.canManage ? (

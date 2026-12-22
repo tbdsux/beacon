@@ -73,3 +73,9 @@ export const pagePathSchema = z.string().min(1).max(MAX_FILTER_VALUE);
 export const pageJourneyInputSchema = rangeInputSchema.and(
   z.object({ page: pagePathSchema }),
 );
+
+export const RETENTION_PERIODS = ["day", "week", "month"] as const;
+
+export const retentionInputSchema = rangeInputSchema.and(
+  z.object({ period: z.enum(RETENTION_PERIODS) }),
+);
