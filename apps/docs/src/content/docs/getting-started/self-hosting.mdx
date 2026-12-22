@@ -163,6 +163,8 @@ internet ─► host Nginx (:80, :443, TLS for every domain)
      server_name analytics.example.com;
      ssl_certificate /etc/letsencrypt/live/analytics.example.com/fullchain.pem;
      ssl_certificate_key /etc/letsencrypt/live/analytics.example.com/privkey.pem;
+     # For uploads of Plausible exports; the default is 1 MB.
+     client_max_body_size 200m;
 
      location / {
        proxy_pass http://beacon;
