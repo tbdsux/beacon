@@ -17,14 +17,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { SegmentsMenu } from "@/features/segments/segments-menu";
 import { useNow } from "@/hooks/use-now";
 import { RANGE_PRESETS, todayIn, type RangePreset } from "./date-range";
 import { FilterDialog } from "./filter-dialog";
 import { describeFilter, fieldLabel } from "./filter-labels";
 import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
 
-export function AnalyticsToolbar() {
-  const { search, timeZone, setRange, setCompare, setFilter } =
+export function AnalyticsToolbar({
+  canManage = false,
+}: {
+  canManage?: boolean;
+}) {
+  const { search, shared, timeZone, setRange, setCompare, setFilter } =
     useAnalyticsFilters();
   const today = todayIn(timeZone, useNow());
 
@@ -143,6 +148,7 @@ export function AnalyticsToolbar() {
           </Button>
         }
       />
+      {!shared && <SegmentsMenu canManage={canManage} />}
     </div>
   );
 }

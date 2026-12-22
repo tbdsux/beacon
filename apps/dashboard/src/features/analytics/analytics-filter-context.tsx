@@ -30,6 +30,8 @@ export interface AnalyticsFilters {
   setRange: (range: RangePreset, custom?: { from: string; to: string }) => void;
   setCompare: (compare: boolean) => void;
   setFilter: (field: FilterField, filter: Filter | undefined) => void;
+  /** Replaces every filter, to apply a segment. */
+  setFilters: (filters: Filters) => void;
 }
 
 export const AnalyticsFilterContext = createContext<AnalyticsFilters | null>(
@@ -95,6 +97,7 @@ export function AnalyticsFilterProvider({
 
           return { ...prev, filters };
         }),
+      setFilters: (filters) => update((prev) => ({ ...prev, filters })),
     };
   }, [
     websiteId,

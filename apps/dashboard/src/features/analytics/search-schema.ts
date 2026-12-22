@@ -15,8 +15,8 @@ const legacyFilter = z
 
 const urlFilter = filterSchema.or(legacyFilter);
 
-/** Keeps each filter that parses, up to the limit, so one bad entry does not drop the rest. */
-function readFilters(raw: Record<string, unknown>): Filters {
+/** Keeps each filter that parses, up to the limit, so one bad entry does not drop the rest. Also reads saved segments. */
+export function readFilters(raw: Record<string, unknown>): Filters {
   const filters: Filters = {};
   let count = 0;
 
