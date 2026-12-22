@@ -53,6 +53,8 @@ export const rangeInputSchema = boundedRange(
     from: z.iso.datetime(),
     to: z.iso.datetime(),
     filters: filtersSchema.default({}),
+    /** Add imported history. Off by default, so only views that say so include it. */
+    imported: z.boolean().default(false),
   }),
 );
 

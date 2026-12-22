@@ -51,3 +51,11 @@ export function countryLabel(code: string): string {
 
   return `${flag} ${regionNames.of(code) ?? code}`;
 }
+
+/** A calendar day (`YYYY-MM-DD`), read as is: it belongs to no timezone. */
+export function formatDay(day: string): string {
+  return new Date(day).toLocaleDateString("en", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+}

@@ -3,6 +3,7 @@ import { GoalSelect } from "@/features/goals/goal-select";
 import { BreakdownCard } from "./breakdown-card";
 import { EngagementCard } from "./engagement-card";
 import { useAnalyticsFilters } from "./hooks/use-analytics-filters";
+import { ImportedNotice } from "./imported-notice";
 import { KpiCards } from "./kpi-cards";
 import { TimeseriesChart } from "./timeseries-chart";
 
@@ -13,6 +14,7 @@ export function OverviewPanel({ canManage }: { canManage: boolean }) {
     // Container queries: column counts follow the space left beside the sidebar, not the viewport.
     <div className="@container grid gap-6">
       <Card className="gap-0 overflow-hidden py-0">
+        <ImportedNotice />
         <KpiCards />
         <TimeseriesChart canManage={canManage} />
       </Card>

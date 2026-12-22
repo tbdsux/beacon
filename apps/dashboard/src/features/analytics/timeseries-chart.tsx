@@ -27,14 +27,20 @@ const LABELS = {
 } as const;
 
 export function TimeseriesChart({ canManage }: { canManage: boolean }) {
-  const { queryInput, previousRange, search, timeZone, setRange } =
-    useAnalyticsFilters();
+  const {
+    queryInput,
+    overviewInput,
+    previousRange,
+    search,
+    timeZone,
+    setRange,
+  } = useAnalyticsFilters();
   const current = useQuery(
-    orpc.analytics.timeseries.queryOptions({ input: queryInput }),
+    orpc.analytics.timeseries.queryOptions({ input: overviewInput }),
   );
   const previous = useQuery({
     ...orpc.analytics.timeseries.queryOptions({
-      input: { ...queryInput, ...previousRange },
+      input: { ...overviewInput, ...previousRange },
     }),
     enabled: search.compare,
   });

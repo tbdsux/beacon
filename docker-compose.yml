@@ -146,6 +146,7 @@ services:
       RETENTION_CRON:
       DIGEST_CRON:
       ANOMALY_CRON:
+      SEARCH_CONSOLE_CRON:
     stop_grace_period: 30s
     volumes:
       - exports:/data/exports

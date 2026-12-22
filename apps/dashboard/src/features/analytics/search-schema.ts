@@ -42,6 +42,7 @@ export const analyticsSearchSchema = z.object({
   from: z.iso.date().optional().catch(undefined),
   to: z.iso.date().optional().catch(undefined),
   compare: z.boolean().catch(false).default(false),
+  imported: z.boolean().catch(true).default(true),
   filters: z
     .record(z.string(), z.unknown())
     .catch({})

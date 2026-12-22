@@ -4,8 +4,10 @@ import { annotations } from "./annotations";
 import { apiKeys } from "./api-keys";
 import { funnels } from "./funnels";
 import { goals } from "./goals";
+import { imports } from "./imports";
 import { invites } from "./invites";
 import { passkeys } from "./passkeys";
+import { searchConsoleLinks } from "./search-console-links";
 import { sessions } from "./sessions";
 import { users } from "./users";
 import { websiteMembers } from "./website-members";
@@ -88,3 +90,20 @@ export const goalsRelations = relations(goals, ({ one }) => ({
 export const invitesRelations = relations(invites, ({ one }) => ({
   inviter: one(users, { fields: [invites.invitedBy], references: [users.id] }),
 }));
+
+export const importsRelations = relations(imports, ({ one }) => ({
+  website: one(websites, {
+    fields: [imports.websiteId],
+    references: [websites.id],
+  }),
+}));
+
+export const searchConsoleLinksRelations = relations(
+  searchConsoleLinks,
+  ({ one }) => ({
+    website: one(websites, {
+      fields: [searchConsoleLinks.websiteId],
+      references: [websites.id],
+    }),
+  }),
+);

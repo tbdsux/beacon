@@ -33,6 +33,9 @@ derived from `INGEST_SECRET`.
 | The id, name or action path of a submitted form, if on    | What was typed into a form           |
 | [JavaScript errors](/dashboard/errors/), if on            | Query strings in an error's URLs     |
 
+[Imports](/dashboard/imports/) and [Search Console](/dashboard/search-console/) add daily totals
+per page, country, query and so on. They hold no visitor IDs and are kept apart from events.
+
 `identify()` attaches your own user id to events. It's opt-in, meant for your signed-in users,
 and kept in memory only in the browser.
 
@@ -63,7 +66,8 @@ All of these are set per website on its [Settings tab](/dashboard/website-settin
 
 Raw events and JavaScript errors can be deleted after a number of days, set in
 [Settings → Privacy & retention](/admin/instance-settings/#privacy--retention). The worker
-enforces it every night. Deleting a website deletes its analytics too.
+enforces it every night, for imported and Search Console days too. Deleting a website deletes its
+analytics too.
 
 ## Excluding your own visits
 

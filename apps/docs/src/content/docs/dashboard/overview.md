@@ -24,6 +24,10 @@ Visits recorded before Beacon measured [time in use](/tracking/sdk/#time-and-scr
 older SDK, still count the time between their first and last event, which is 0 for a visit with one
 page.
 
+If you [imported history](/dashboard/imports/) from another tool, a notice says which days of the
+range come from it. Unique visitors then show **≤**, because daily visitors can't be added up
+exactly.
+
 ## Date range and comparison
 
 The range picker offers the last 24 hours, 7 days, 30 days, 90 days and 12 months, or a custom

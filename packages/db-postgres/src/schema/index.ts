@@ -13,3 +13,6 @@ export * from "./website-members";
 export * from "./websites";
 export * from "./segments";
 export * from "./invites";
+export * from "./google-connections";
+export * from "./imports";
+export * from "./search-console-links";

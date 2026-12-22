@@ -19,6 +19,9 @@ vi.mock("@beacon/db-clickhouse", () => ({
   getTimeseries,
 }));
 vi.mock("../../services", () => ({ getServices: () => ({}) }));
+vi.mock("./_imported", () => ({
+  importedHistory: () => Promise.resolve(null),
+}));
 vi.mock("../../auth/website-access", () => ({
   requireAnalyticsAccess: () => Promise.resolve(access),
 }));

@@ -151,8 +151,11 @@ export function isPublicIp(ip: string): boolean {
   );
 }
 
-/** Why the worker must not call this webhook URL, or null when it is acceptable. */
-export function webhookUrlIssue(target: string): string | null {
+/** Why the worker must not call this user-entered URL, or null when it is acceptable. */
+export function webhookUrlIssue(
+  target: string,
+  kind = "Webhook",
+): string | null {
   let url: URL;
 
   try {
@@ -162,7 +165,7 @@ export function webhookUrlIssue(target: string): string | null {
   }
 
   if (url.protocol !== "https:") {
-    return "Webhook URLs must use https://";
+    return `${kind} URLs must use https://`;
   }
 
   if (url.username || url.password) {
@@ -296,3 +299,23 @@ export const REVENUE_METRIC_TYPES = [
 ] as const satisfies MetricType[];
 
 export type RevenueMetricType = (typeof REVENUE_METRIC_TYPES)[number];
+
+/** Analytics tools whose history can be imported. */
+export const IMPORT_SOURCES = ["ga4", "plausible", "umami"] as const;
+
+export type ImportSource = (typeof IMPORT_SOURCES)[number];
+
+/** What a website's Google connection is for; each one is its own grant with its own scope. */
+export const GOOGLE_SERVICES = ["analytics", "search_console"] as const;
+
+export type GoogleService = (typeof GOOGLE_SERVICES)[number];
+
+/** Where an import reads from. The Umami API key is stored apart, encrypted. */
+export const importConfigSchema = z.object({
+  /** GA4 property number. */
+  propertyId: z.string().regex(/^\d+$/).optional(),
+  umamiUrl: z.string().optional(),
+  umamiWebsiteId: z.uuid().optional(),
+});
+
+export type ImportConfig = z.infer<typeof importConfigSchema>;

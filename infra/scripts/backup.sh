@@ -24,7 +24,7 @@ docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES
   > "$tmp/postgres.dump"
 
 # clickhouse-client reads CLICKHOUSE_USER / CLICKHOUSE_PASSWORD from the container env.
-for table in events web_vitals hourly_stats js_errors; do
+for table in events web_vitals hourly_stats js_errors imported_stats search_stats; do
   docker compose exec -T clickhouse clickhouse-client --query "SELECT * FROM analytics.$table FORMAT Native" \
     | gzip > "$tmp/$table.native.gz"
 done

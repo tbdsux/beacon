@@ -25,6 +25,12 @@ The tracking code card has five tabs:
 
 Turn on a read-only public link to the dashboard. See [Sharing](/dashboard/sharing/).
 
+## Data from other tools
+
+**Import history** brings daily totals from Google Analytics 4, Plausible or Umami. See
+[Import history](/dashboard/imports/). **Google Search Console** connects the website to the
+[Search](/dashboard/search-console/) tab.
+
 ## Configuration
 
 | Setting                        | What it does                                                                                              |
@@ -67,4 +73,7 @@ remote desktop runs there.
 ## Deleting a website
 
 **Delete** at the bottom of the tab removes the website and, in the background, all of its
-analytics. It can't be undone.
+analytics, imports and Search Console data. It can't be undone.
+
+If the website was connected to Google, Beacon also gives up its access there. Google does this for
+the whole Google account: other websites connected with the same account have to connect again.

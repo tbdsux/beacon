@@ -98,7 +98,7 @@ export function WebsiteSettingsPanel({
           <ConfirmDialog
             trigger={<Button variant="destructive">Delete website</Button>}
             title={`Delete ${website.name}?`}
-            description={`All pageviews, events, Web Vitals and JavaScript errors for ${website.domain} will be permanently deleted. This cannot be undone.`}
+            description={`All pageviews, events, Web Vitals, JavaScript errors, imported history and search keywords for ${website.domain} will be permanently deleted. If it is connected to Google, other websites connected with the same Google account have to connect again. This cannot be undone.`}
             action="Delete permanently"
             onConfirm={() => remove.mutateAsync({ websiteId: website.id })}
           />

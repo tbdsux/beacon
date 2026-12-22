@@ -3,6 +3,8 @@ export * from "./client";
 export * from "./engagement";
 export * from "./errors";
 export * from "./goals";
+export * from "./imported";
 export * from "./migrate";
 export * from "./revenue";
+export * from "./search";
 export * from "./vitals";

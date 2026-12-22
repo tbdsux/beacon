@@ -40,10 +40,10 @@ export function BreakdownCard({
 }) {
   const [active, setActive] = useState(tabs[0].type);
   const tab = tabs.find((t) => t.type === active) ?? tabs[0];
-  const { queryInput, goalId } = useAnalyticsFilters();
+  const { overviewInput, goalId } = useAnalyticsFilters();
   const { data, isPending, error } = useQuery(
     orpc.analytics.metrics.queryOptions({
-      input: { ...queryInput, type: tab.type, limit: 10, goalId },
+      input: { ...overviewInput, type: tab.type, limit: 10, goalId },
     }),
   );
   type Row = NonNullable<typeof data>[number];

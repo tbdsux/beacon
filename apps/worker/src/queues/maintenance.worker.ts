@@ -9,6 +9,11 @@ import {
 import { enqueue, parseJobData } from "@beacon/queue";
 import { UnrecoverableError, Worker } from "bullmq";
 import { lt } from "drizzle-orm";
+import {
+  expireImportDays,
+  pruneImportFiles,
+  removeOrphans,
+} from "../imports/cleanup";
 import type { WorkerDeps } from "../lib/deps";
 import { log } from "../lib/logger";
 
@@ -19,7 +24,14 @@ async function deleteWebsiteAnalytics(
   { clickhouse }: WorkerDeps,
   websiteId: string,
 ) {
-  for (const table of ["events", "web_vitals", "hourly_stats", "js_errors"]) {
+  for (const table of [
+    "events",
+    "web_vitals",
+    "hourly_stats",
+    "js_errors",
+    "imported_stats",
+    "search_stats",
+  ]) {
     await clickhouse.command({
       query: `ALTER TABLE analytics.${table} DELETE WHERE website_id = {websiteId:UUID}`,
       query_params: { websiteId },
@@ -56,6 +68,7 @@ async function pruneExpired(deps: WorkerDeps) {
     sessions: rowCount ?? 0,
     invites: expiredInvites.rowCount ?? 0,
     exports,
+    uploads: await pruneImportFiles(deps),
   };
 }
 
@@ -73,6 +86,8 @@ async function enforceRetention(deps: WorkerDeps) {
       ["web_vitals", "created_at"],
       ["hourly_stats", "bucket_hour"],
       ["js_errors", "created_at"],
+      ["imported_stats", "date"],
+      ["search_stats", "date"],
     ];
 
     for (const [table, column] of tables) {
@@ -81,6 +96,8 @@ async function enforceRetention(deps: WorkerDeps) {
         query_params: { days },
       });
     }
+
+    await expireImportDays(deps, days);
   }
 
   // ClickHouse first: a site created after this read can't be mistaken for an orphan.
@@ -90,7 +107,9 @@ async function enforceRetention(deps: WorkerDeps) {
                 SELECT website_id FROM analytics.events
                 UNION DISTINCT SELECT website_id FROM analytics.web_vitals
                 UNION DISTINCT SELECT website_id FROM analytics.hourly_stats
-                UNION DISTINCT SELECT website_id FROM analytics.js_errors)`,
+                UNION DISTINCT SELECT website_id FROM analytics.js_errors
+                UNION DISTINCT SELECT website_id FROM analytics.imported_stats
+                UNION DISTINCT SELECT website_id FROM analytics.search_stats)`,
       format: "JSONEachRow",
     })
     .then((r) => r.json<{ id: string }>());
@@ -110,6 +129,8 @@ async function enforceRetention(deps: WorkerDeps) {
       { jobId: `delete-website-${websiteId}-${today}` },
     );
   }
+
+  await removeOrphans(deps);
 
   return { retentionDays: days, orphans: orphans.length };
 }

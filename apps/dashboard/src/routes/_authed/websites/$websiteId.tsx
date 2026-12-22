@@ -6,13 +6,15 @@ import {
   DashboardSquare01Icon,
   FilterIcon,
   LiveStreaming02Icon,
+  Search01Icon,
   Settings02Icon,
   Target02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { toast } from "sonner";
 import { z } from "zod";
 import { PageHeader } from "@/components/layout/page-header";
 import { QueryError } from "@/components/query-error";
@@ -31,7 +33,10 @@ import { WebVitalsPanel } from "@/features/analytics/web-vitals-panel";
 import { ExportDialog } from "@/features/exports/export-dialog";
 import { FunnelsPanel } from "@/features/funnels/funnels-panel";
 import { GoalsPanel } from "@/features/goals/goals-panel";
+import { ImportsCard } from "@/features/imports/imports-card";
 import { RevenuePanel } from "@/features/revenue/revenue-panel";
+import { SearchConsoleCard } from "@/features/search-console/search-console-card";
+import { SearchPanel } from "@/features/search-console/search-panel";
 import { SharingCard } from "@/features/sharing/sharing-card";
 import { SnippetPanel } from "@/features/websites/snippet-panel";
 import { WebsiteSettingsPanel } from "@/features/websites/website-settings-panel";
@@ -47,6 +52,7 @@ const TABS = [
   "live",
   "vitals",
   "errors",
+  "search",
   "settings",
 ] as const;
 
@@ -59,13 +65,18 @@ const TAB_META: Record<(typeof TABS)[number], [string, IconSvgElement]> = {
   live: ["Live", LiveStreaming02Icon],
   vitals: ["Web Vitals", DashboardSpeed01Icon],
   errors: ["Errors", Bug01Icon],
+  search: ["Search", Search01Icon],
   settings: ["Settings", Settings02Icon],
 };
+
+/** How /api/google/callback says what came of a sign-in at Google. */
+const GOOGLE_RESULTS = ["connected", "denied", "failed"] as const;
 
 const searchSchema = analyticsSearchSchema.extend({
   tab: z.enum(TABS).catch("overview").default("overview"),
   /** The deploy compared on the Web Vitals tab; `vitals_regression` alerts link to it. */
   deploy: z.uuid().optional().catch(undefined),
+  google: z.enum(GOOGLE_RESULTS).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/_authed/websites/$websiteId")({
@@ -80,6 +91,30 @@ function WebsitePage() {
   const website = useQuery(
     orpc.websites.get.queryOptions({ input: { websiteId } }),
   );
+
+  const googleResult = search.google;
+
+  useEffect(() => {
+    if (!googleResult) {
+      return;
+    }
+
+    if (googleResult === "connected") {
+      toast.success("Connected to Google", { id: "google" });
+    } else {
+      toast.error(
+        googleResult === "denied"
+          ? "Google was not connected: access was not granted."
+          : "Google could not be connected. Try again, and tick the box for read-only access on Google's page.",
+        { id: "google" },
+      );
+    }
+
+    void navigate({
+      search: (prev) => ({ ...prev, google: undefined }),
+      replace: true,
+    });
+  }, [googleResult, navigate]);
 
   if (!website.data) {
     return website.isError ? (
@@ -175,6 +210,9 @@ function WebsitePage() {
         <TabsContent value="errors">
           <ErrorsPanel enabled={site.trackErrors} />
         </TabsContent>
+        <TabsContent value="search">
+          <SearchPanel canManage={site.canManage} />
+        </TabsContent>
         <TabsContent value="settings" className="mt-3">
           {site.canManage ? (
             <div className="grid items-start gap-6 @5xl:grid-cols-2">
@@ -182,6 +220,14 @@ function WebsitePage() {
                 <SnippetPanel website={site} />
                 {/* Keyed so switching sites never submits one site's form state to another. */}
                 <SharingCard key={site.id} website={site} />
+                {/* Nested to sit in the shorter column. */}
+                <SettingsSection title="Data from other tools">
+                  <ImportsCard key={site.id} websiteId={site.id} />
+                  <SearchConsoleCard
+                    key={`search-${site.id}`}
+                    websiteId={site.id}
+                  />
+                </SettingsSection>
               </SettingsSection>
               <SettingsSection title="Configuration">
                 <WebsiteSettingsPanel key={site.id} website={site} />

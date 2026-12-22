@@ -13,14 +13,17 @@ const clickhouse = createClickhouse({ url, username, password });
 
 All tables are in the `analytics` database.
 
-| Table          | What it holds                                                                                                                                    |
-| :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `events`       | One row per event. `event_type`: 1 pageview, 2 custom event, 3 identify, 4 outbound click, 5 download, 6 engagement, 7 not found, 8 form submit. |
-| `js_errors`    | Uncaught JavaScript errors, with a random page-load id and no visitor or visit id.                                                               |
-| `web_vitals`   | LCP, INP, CLS and TTFB samples, with the element behind each.                                                                                    |
-| `hourly_stats` | Hourly rollup for unfiltered KPIs and timeseries. Filtered queries, and timezones with a half-hour offset, read `events` instead.                |
+| Table            | What it holds                                                                                                                                    |
+| :--------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `events`         | One row per event. `event_type`: 1 pageview, 2 custom event, 3 identify, 4 outbound click, 5 download, 6 engagement, 7 not found, 8 form submit. |
+| `js_errors`      | Uncaught JavaScript errors, with a random page-load id and no visitor or visit id.                                                               |
+| `web_vitals`     | LCP, INP, CLS and TTFB samples, with the element behind each.                                                                                    |
+| `hourly_stats`   | Hourly rollup for unfiltered KPIs and timeseries. Filtered queries, and timezones with a half-hour offset, read `events` instead.                |
+| `imported_stats` | Daily totals per breakdown value from GA4, Plausible or Umami, tagged with their import.                                                         |
+| `search_stats`   | Search Console clicks, impressions and position per day, for queries, pages and their pairs.                                                     |
 
-The [ingest service](../../services/ingest/README.md) writes `events`, `web_vitals` and `js_errors`.
+The [ingest service](../../services/ingest/README.md) writes `events`, `web_vitals` and `js_errors`, and
+the [worker](../../apps/worker/README.md) writes `imported_stats` and `search_stats`.
 
 ### Engagement rows
 
@@ -48,6 +51,9 @@ its filters:
   per event name and per source or page. Sums are per currency, as Decimal.
 
 The other tests sit next to each file.
+
+`src/imported.ts` reads imported days and adds them to those results; `pickSpans` makes sure each
+day is read from one import only. `src/search.ts` holds the Search Console queries.
 
 ## Migrations
 
