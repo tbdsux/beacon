@@ -46,7 +46,10 @@ export const imports = appSchema.table(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
-    /** First and last day: the ones asked for while it runs, the ones with data once completed. */
+    /**
+     * First and last day: the ones asked for while it runs, the ones with data once completed, null
+     * when retention has deleted them all.
+     */
     startDate: date(),
     endDate: date(),
     createdBy: uuid().references(() => users.id, { onDelete: "set null" }),

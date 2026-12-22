@@ -1,8 +1,9 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { addDays } from "@beacon/db-clickhouse";
 import { imports, searchConsoleLinks } from "@beacon/db-postgres";
 import { enqueue } from "@beacon/queue";
-import { and, eq, isNotNull, lt } from "drizzle-orm";
+import { and, eq, gte, isNotNull, lt } from "drizzle-orm";
 import type { WorkerDeps } from "../lib/deps";
 import { uploadPath } from "./open";
 
@@ -34,6 +35,29 @@ export async function deleteSearchData(
   });
 
   return data;
+}
+
+/** Keeps the dates of completed imports in step with the days retention leaves in imported_stats. */
+export async function expireImportDays({ db }: WorkerDeps, days: number) {
+  const cutoff = new Date(Date.now() - days * 24 * 3600 * 1000);
+  // Retention deletes a day whose midnight is before the cutoff.
+  const firstKept = addDays(cutoff.toISOString().slice(0, 10), 1);
+  const completed = eq(imports.status, "completed");
+
+  await db
+    .update(imports)
+    .set({ startDate: null, endDate: null })
+    .where(and(completed, lt(imports.endDate, firstKept)));
+  await db
+    .update(imports)
+    .set({ startDate: firstKept })
+    .where(
+      and(
+        completed,
+        lt(imports.startDate, firstKept),
+        gte(imports.endDate, firstKept),
+      ),
+    );
 }
 
 /** Drops uploads and API keys that no import needs any more. */

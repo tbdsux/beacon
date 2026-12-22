@@ -4,7 +4,11 @@ import { sessions, systemSettings, websites } from "@beacon/db-postgres";
 import { enqueue, parseJobData } from "@beacon/queue";
 import { UnrecoverableError, Worker } from "bullmq";
 import { lt } from "drizzle-orm";
-import { pruneImportFiles, removeOrphans } from "../imports/cleanup";
+import {
+  expireImportDays,
+  pruneImportFiles,
+  removeOrphans,
+} from "../imports/cleanup";
 import type { WorkerDeps } from "../lib/deps";
 import { log } from "../lib/logger";
 
@@ -81,6 +85,8 @@ async function enforceRetention(deps: WorkerDeps) {
         query_params: { days },
       });
     }
+
+    await expireImportDays(deps, days);
   }
 
   // ClickHouse first: a site created after this read can't be mistaken for an orphan.

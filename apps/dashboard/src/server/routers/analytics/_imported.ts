@@ -58,11 +58,10 @@ export async function importedHistory(
   }
 
   const firstDay = await getFirstDay(ctx.clickhouse, range.websiteId, timeZone);
-  const spans = completed.map(({ importId, from, to }) => ({
-    importId,
-    from: from!,
-    to: to!,
-  }));
+  // Null dates: retention has deleted every day of the import.
+  const spans = completed.flatMap(({ importId, from, to }) =>
+    from && to ? [{ importId, from, to }] : [],
+  );
 
   return {
     spansOf: (from, to) => {

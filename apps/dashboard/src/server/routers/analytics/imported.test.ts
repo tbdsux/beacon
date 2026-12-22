@@ -5,6 +5,10 @@ import { timeseries } from "./timeseries";
 
 const websiteId = "11111111-1111-4111-8111-111111111111";
 const access = vi.hoisted(() => ({ shared: false }));
+const days = vi.hoisted(() => ({
+  from: "2026-01-01" as string | null,
+  to: "2026-06-30" as string | null,
+}));
 const queries: { query: string; query_params: Record<string, unknown> }[] = [];
 
 vi.mock("../../auth/website-access", () => ({
@@ -29,8 +33,7 @@ vi.mock("../../services", () => ({
                 {
                   importId: "import",
                   source: "ga4",
-                  from: "2026-01-01",
-                  to: "2026-06-30",
+                  ...days,
                 },
               ]),
           }),
@@ -111,6 +114,15 @@ describe("imported history", () => {
     expect((await call(overview, input, context)).imported).toBeNull();
     await call(timeseries, input, context);
     expect(importedQueries()).toEqual([]);
+  });
+
+  it("says nothing of an import whose days retention has deleted", async () => {
+    Object.assign(days, { from: null, to: null });
+
+    expect((await call(overview, input, context)).imported).toBeNull();
+    expect(importedQueries()).toEqual([]);
+
+    Object.assign(days, { from: "2026-01-01", to: "2026-06-30" });
   });
 
   it("shows a short range by day when it has imported days", async () => {

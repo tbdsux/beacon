@@ -186,10 +186,11 @@ function ImportItem({ item }: { item: Import }) {
           </p>
         </div>
       )}
-      {item.status === "completed" && item.startDate && item.endDate && (
+      {item.status === "completed" && (
         <p className="text-muted-foreground">
-          {formatDay(item.startDate)} to {formatDay(item.endDate)},{" "}
-          {formatNumber(item.rowsImported, true)} rows
+          {item.startDate && item.endDate
+            ? `${formatDay(item.startDate)} to ${formatDay(item.endDate)}, ${formatNumber(item.rowsImported, true)} rows`
+            : "The data retention setting has deleted all of its days."}
         </p>
       )}
       {item.error && <p className="text-destructive">{item.error}</p>}
