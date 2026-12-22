@@ -63,6 +63,22 @@ export const WebsiteFormFields = withForm({
               />
             )}
           </form.AppField>
+          <form.AppField name="trackNotFound">
+            {(f) => (
+              <f.SwitchField
+                label="404 pages"
+                description="Record visits to pages that do not exist."
+              />
+            )}
+          </form.AppField>
+          <form.AppField name="trackForms">
+            {(f) => (
+              <f.SwitchField
+                label="Form submits"
+                description="Record which form was submitted, never what was typed into it."
+              />
+            )}
+          </form.AppField>
         </>
       )}
       {sections.includes("filtering") && (

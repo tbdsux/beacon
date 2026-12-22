@@ -114,8 +114,8 @@ export function getRouter() {
 
 ## Vue
 
-Install the plugin with your router. `useBeacon()` gives components `track`, `identify` and
-`page`.
+Install the plugin with your router. `useBeacon()` gives components `track`, `identify`, `page`
+and `notFound`.
 
 ```ts
 // main.ts

@@ -32,7 +32,14 @@ const SECTIONS: Record<
   general: { title: "General", fields: ["name", "domain", "timezone"] },
   tracking: {
     title: "Tracking",
-    fields: ["isActive", "trackOutbound", "trackDownloads", "trackWebVitals"],
+    fields: [
+      "isActive",
+      "trackOutbound",
+      "trackDownloads",
+      "trackWebVitals",
+      "trackNotFound",
+      "trackForms",
+    ],
   },
   filtering: {
     title: "Privacy & filtering",
@@ -115,6 +122,8 @@ function WebsiteSettingsCard({
       trackOutbound: website.trackOutbound,
       trackDownloads: website.trackDownloads,
       trackWebVitals: website.trackWebVitals,
+      trackNotFound: website.trackNotFound,
+      trackForms: website.trackForms,
       respectDnt: website.respectDnt,
       isActive: website.isActive,
     },

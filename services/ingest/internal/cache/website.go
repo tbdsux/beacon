@@ -20,6 +20,8 @@ type Website struct {
 	TrackOutbound    bool
 	TrackDownloads   bool
 	TrackWebVitals   bool
+	TrackNotFound    bool
+	TrackForms       bool
 	RespectDNT       bool
 }
 

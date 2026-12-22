@@ -9,6 +9,8 @@ init({
   outbound: true,
   downloads: true,
   webVitals: true,
+  notFound: true,
+  forms: true,
 });
 
 mount(App, { target: document.querySelector("#app")! });

@@ -38,16 +38,22 @@ forward, and `replaceState` to another path). The website id and event URL are o
 | `outbound`      | `false`  | Track clicks on links to other hosts.                                                                        |
 | `downloads`     | `false`  | Track clicks on file links (`pdf`, `zip`, `csv`, `docx`, `mp4`, ...).                                        |
 | `webVitals`     | `false`  | Send LCP, INP, CLS and TTFB when the page is hidden, and CLS and INP again if they grow.                     |
+| `notFound`      | `false`  | Record pages the server answers with a 404 or 410. See [404 pages](#404-pages).                              |
+| `forms`         | `false`  | Record form submits. See [Form submits](#form-submits).                                                      |
 | `hashRouting`   | `false`  | The app routes in the URL hash (`/#/pricing`): record `/pricing` as the page.                                |
+
+`outbound`, `downloads`, `webVitals`, `notFound` and `forms` must also be on in the website's
+[settings](/dashboard/website-settings/): Beacon ignores what a website has turned off.
 
 ## API
 
 ```ts
-import { identify, page, track } from "@tbdhdev/beacon-sdk";
+import { identify, notFound, page, track } from "@tbdhdev/beacon-sdk";
 
 track("signup_clicked", { plan: "pro" }); // prop values: string, number or boolean
 identify("user_123", { plan: "pro" }); // opt-in, for your own signed-in users; kept in memory only
 page(); // record a pageview for the current URL, or page("/virtual/path")
+notFound(); // record that the current page does not exist
 ```
 
 - **SSR-safe.** Every function does nothing on the server, so importing the SDK in shared code
@@ -77,6 +83,35 @@ hidden, closed or replaced by the next route, and another one if the visitor com
 - Scroll depth is the share of the page's height that was on screen. A page that fits the window
   is 100%. An app that scrolls inside an element instead of the page is always 100%.
 - A report that arrives more than 24 hours after its pageview is dropped.
+
+## 404 pages
+
+The `notFound` option reads the status the server answered with, in Chrome and Edge 109, Firefox
+129, Opera 95 and Samsung Internet 21 or later. **Safari doesn't tell scripts the status.**
+
+A single-page app usually answers every URL with status 200, so call `notFound()` from its
+not-found route. It works in every browser, with or without the option, and counts once per page:
+
+```tsx
+import { notFound } from "@tbdhdev/beacon-sdk";
+import { useEffect } from "react";
+
+export function NotFoundPage() {
+  useEffect(() => notFound(), []);
+
+  return <h1>Page not found</h1>;
+}
+```
+
+Leave the option off when your host serves a single-page app through a 404 page, as GitHub Pages
+does: every deep link answers with a 404 there.
+
+## Form submits
+
+The `forms` option records each submit under the form's `id`, else its `name`, else the path of
+its `action`. It never reads the fields. A submit your code handles itself with
+`preventDefault()` counts too. Two kinds aren't seen: `form.submit()` called from a script, because
+the browser fires no event for it (use `requestSubmit()`), and forms inside a shadow root.
 
 ## Blocked by ad blockers?
 

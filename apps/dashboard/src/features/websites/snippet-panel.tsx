@@ -23,6 +23,8 @@ interface SnippetWebsite {
   trackOutbound: boolean;
   trackDownloads: boolean;
   trackWebVitals: boolean;
+  trackNotFound: boolean;
+  trackForms: boolean;
   tracker: { prefix: string; scriptName: string; eventPath: string };
 }
 
@@ -34,6 +36,8 @@ export function SnippetPanel({ website }: { website: SnippetWebsite }) {
     website.trackOutbound && 'data-outbound="true"',
     website.trackDownloads && 'data-downloads="true"',
     website.trackWebVitals && 'data-web-vitals="true"',
+    website.trackNotFound && 'data-not-found="true"',
+    website.trackForms && 'data-forms="true"',
   ].filter(Boolean);
   const script = `<script defer src="${base}/${website.tracker.scriptName}"\n  ${attrs.join("\n  ")}></script>`;
   const endpoint = `${base}/${website.tracker.eventPath}`;
@@ -43,6 +47,8 @@ export function SnippetPanel({ website }: { website: SnippetWebsite }) {
     outbound: website.trackOutbound,
     downloads: website.trackDownloads,
     webVitals: website.trackWebVitals,
+    notFound: website.trackNotFound,
+    forms: website.trackForms,
   }).filter(([, value]) => value);
   // The SDK options as an object literal whose closing brace sits at `indent`.
   const config = (indent: string, extra: string[] = []) =>
@@ -155,6 +161,7 @@ await beacon.track("purchase", { amount: 49 });`;
     track(...a) { this.q.push(["track", ...a]); },
     identify(...a) { this.q.push(["identify", ...a]); },
     page(...a) { this.q.push(["page", ...a]); },
+    notFound() { this.q.push(["notFound"]); },
   };
 </script>`;
   const serverEvent = `await fetch("${endpoint}", {
@@ -206,8 +213,9 @@ await beacon.track("purchase", { amount: 49 });`;
             <p className="text-muted-foreground text-sm">
               Optional: add this before the script so{" "}
               <code className="font-mono">beacon.track()</code>,{" "}
-              <code className="font-mono">identify()</code> and{" "}
-              <code className="font-mono">page()</code> calls made before it
+              <code className="font-mono">identify()</code>,{" "}
+              <code className="font-mono">page()</code> and{" "}
+              <code className="font-mono">notFound()</code> calls made before it
               loads are queued.
             </p>
             <CopyBlock label="queue stub" code={queue} language="html" />
@@ -258,8 +266,9 @@ await beacon.track("purchase", { amount: 49 });`;
             />
             <p className="text-muted-foreground text-sm">
               For custom events, import <code className="font-mono">track</code>
-              , <code className="font-mono">identify</code> and{" "}
-              <code className="font-mono">page</code> from{" "}
+              , <code className="font-mono">identify</code>,{" "}
+              <code className="font-mono">page</code> and{" "}
+              <code className="font-mono">notFound</code> from{" "}
               <code className="font-mono">@tbdhdev/beacon-sdk</code>. They take
               the same arguments as{" "}
               <code className="font-mono">window.beacon</code>.
@@ -269,7 +278,7 @@ await beacon.track("purchase", { amount: 49 });`;
             <CopyBlock
               label="JavaScript API"
               language="javascript"
-              code={`window.beacon.track("signup_clicked", { plan: "pro" });\nwindow.beacon.identify("user_123", { plan: "pro" }); // opt-in, logged-in apps only\nwindow.beacon.page("/virtual/path");`}
+              code={`window.beacon.track("signup_clicked", { plan: "pro" });\nwindow.beacon.identify("user_123", { plan: "pro" }); // opt-in, logged-in apps only\nwindow.beacon.page("/virtual/path");\nwindow.beacon.notFound(); // from a single-page app's "not found" route`}
             />
             <CopyBlock
               label="HTML attributes"

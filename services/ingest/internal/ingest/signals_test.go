@@ -4,7 +4,11 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"beacon/ingest/internal/cache"
 )
+
+func site(s *Service) *cache.Website { return s.Snapshot().Websites[siteID] }
 
 func engagementRequest(e *Engagement) Request {
 	return browserRequest(Payload{Type: "engagement", URL: "https://example.com/pricing", Engagement: e})
@@ -83,5 +87,39 @@ func TestEngagementIsCapped(t *testing.T) {
 
 	if len(events.rows) != 0 {
 		t.Errorf("refused reports were stored: %+v", events.rows)
+	}
+}
+
+func TestNotFoundAndFormsNeedTheirSetting(t *testing.T) {
+	svc, events, _ := newService()
+	notFound := browserRequest(Payload{Type: "notFound", Name: "not_found", URL: "https://example.com/gone?x=1"})
+	form := browserRequest(Payload{
+		Type: "form", Name: "form_submit", URL: "https://example.com/contact",
+		Props: map[string]any{"form": "contact", "email": "jane@example.com"},
+	})
+
+	for _, req := range []Request{notFound, form} {
+		if err := svc.Handle(req); !errors.Is(err, ErrIgnored) {
+			t.Errorf("%s while off: got %v", req.Payload.Type, err)
+		}
+	}
+
+	site(svc).TrackNotFound = true
+	site(svc).TrackForms = true
+
+	for _, req := range []Request{notFound, form} {
+		if err := svc.Handle(req); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if row := events.rows[0]; row.EventType != TypeNotFound || row.URLPath != "/gone" {
+		t.Errorf("bad 404 row: %+v", row)
+	}
+
+	row := events.rows[1]
+
+	if row.EventType != TypeFormSubmit || len(row.EventProps) != 1 || row.EventProps["form"] != "contact" {
+		t.Errorf("a form row must hold the form's name and nothing else: %+v", row)
 	}
 }

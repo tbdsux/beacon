@@ -46,6 +46,8 @@ Below the chart, cards break the traffic down. Each card has tabs:
 - **Browsers:** browsers and their versions.
 - **Devices:** operating systems and their versions, device types and screen sizes.
 - **Outbound links** and **Downloads**, when they're tracked.
+- **404 pages** and **Forms:** pages that don't exist and forms that were submitted, by visitors,
+  when they're tracked. Not on [shared dashboards](/dashboard/sharing/).
 - **Custom events.**
 
 ![Breakdown cards for pages, referrers, countries and browsers, each row with a bar sized by visitors.](../../../assets/screenshots/breakdowns.png)

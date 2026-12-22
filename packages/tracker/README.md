@@ -28,11 +28,13 @@ It looks like this:
 | `data-outbound`     | `"true"` tracks clicks on links to other hosts. |
 | `data-downloads`    | `"true"` tracks clicks on file links.           |
 | `data-web-vitals`   | `"true"` sends LCP, INP, CLS and TTFB.          |
+| `data-not-found`    | `"true"` records pages answered with a 404.     |
+| `data-forms`        | `"true"` records form submits, not the fields.  |
 | `data-hash-routing` | `"true"` records `/#/pricing` as `/pricing`.    |
 
 Pageviews, including client-side navigations, are recorded automatically. Calls to
-`beacon.track()`, `beacon.identify()` and `beacon.page()` made before the script loads are
-queued by the dashboard's stub and replayed. [`beacon.d.ts`](beacon.d.ts) gives you
+`beacon.track()`, `beacon.identify()`, `beacon.page()` and `beacon.notFound()` made before the
+script loads are queued by the dashboard's stub and replayed. [`beacon.d.ts`](beacon.d.ts) gives you
 autocomplete for `window.beacon`; copy it into your project.
 
 ## Development

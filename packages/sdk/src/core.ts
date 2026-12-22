@@ -9,6 +9,11 @@ export interface BeaconApi {
   identify: (id: string, traits?: BeaconProps) => void;
   /** Record a pageview for `url` (default: the current location). Repeats of the last page are ignored. */
   page: (url?: string) => void;
+  /**
+   * Report that the current page does not exist, e.g. from a single-page app's "not found" route,
+   * which the server answers with a 200. Repeats for the same page are ignored.
+   */
+  notFound: () => void;
 }
 
 export interface BeaconConfig {
@@ -35,6 +40,13 @@ export interface BeaconConfig {
   downloads?: boolean;
   /** Send LCP, CLS, INP and TTFB when the page is hidden. */
   webVitals?: boolean;
+  /**
+   * Record pages the server answered with a 404 or 410. Safari does not tell scripts the status;
+   * call `notFound()` there, and in single-page apps.
+   */
+  notFound?: boolean;
+  /** Track form submits: the form's id, name or action path, never what was typed into it. */
+  forms?: boolean;
 }
 
 /** What happened on a page since its last report, so reports can be added up. */
@@ -105,7 +117,7 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
   if (ignored) {
     const noop = () => undefined;
 
-    return { track: noop, identify: noop, page: noop };
+    return { track: noop, identify: noop, page: noop, notFound: noop };
   }
 
   let distinctId: string | undefined;
@@ -119,6 +131,8 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
   let lastTitle = "";
   // Counts pageviews, so one still waiting for its title can tell a newer page has started.
   let views = 0;
+  // Dedupe key of the page last reported as not found.
+  let missing: string | undefined;
 
   // With hash routing, `/app#/pricing?plan=pro` and `/app/index.html#/pricing?plan=pro` are the
   // page `/app/pricing?plan=pro`, and `/app`, `/app#/` and `/app/#section` are its root `/app/`.
@@ -201,6 +215,10 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
     lastUrl = url.href;
     landingUrl ??= url.href;
 
+    if (key !== missing) {
+      missing = undefined;
+    }
+
     // Reports the page this one replaces.
     engage(url.href);
 
@@ -237,6 +255,14 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
       send("identify", { name: "identify", props: traits });
     },
     page,
+    notFound: () => {
+      const key = pageKey(new URL(currentUrl()));
+
+      if (key !== missing) {
+        missing = key;
+        send("notFound", { name: "not_found" });
+      }
+    },
   };
 
   if (config.autoPageviews ?? true) {
@@ -348,6 +374,34 @@ export function createBeacon(config: BeaconConfig): BeaconApi {
 
   d.addEventListener("click", onClick, true);
   d.addEventListener("auxclick", onClick, true);
+
+  if (config.notFound) {
+    const navigation = performance.getEntriesByType("navigation")[0] as
+      | (PerformanceNavigationTiming & { responseStatus?: number })
+      | undefined;
+
+    if (/^4(04|10)$/.test(`${navigation?.responseStatus}`)) {
+      api.notFound();
+    }
+  }
+
+  if (config.forms) {
+    // Capturing, so a submit the app handles itself with preventDefault() still counts.
+    d.addEventListener(
+      "submit",
+      (event) =>
+        send("form", {
+          name: "form_submit",
+          props: {
+            form: formLabel(
+              event.target as HTMLFormElement,
+              new URL(currentUrl()).pathname,
+            ),
+          },
+        }),
+      true,
+    );
+  }
 
   if (config.webVitals) {
     // Vitals describe the page load, so they belong to the first page recorded (after any redirect
@@ -481,6 +535,29 @@ function observeEngagement(
     first = true;
     update();
   };
+}
+
+// Names a form by its id, name or action path. Attributes, because a field called "id" or "name"
+// replaces the form's own property.
+function formLabel(form: HTMLFormElement, pagePath: string) {
+  const label = form.getAttribute("id") || form.getAttribute("name");
+
+  if (label) {
+    return label;
+  }
+
+  try {
+    const action = new URL(form.getAttribute("action") ?? "", document.baseURI);
+
+    // Not a `mailto:` address or a `javascript:` action.
+    if (/^https?:$/.test(action.protocol)) {
+      return action.pathname;
+    }
+  } catch {
+    // An unparsable action.
+  }
+
+  return pagePath;
 }
 
 function observeVitals(

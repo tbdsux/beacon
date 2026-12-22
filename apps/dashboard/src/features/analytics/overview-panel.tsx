@@ -25,7 +25,7 @@ export function OverviewPanel({ canManage }: { canManage: boolean }) {
             { type: "hostnames", label: "Hostnames", filter: "hostname" },
           ]}
         />
-        {/* The server refuses this card from share links. */}
+        {/* The server refuses this card, 404s and forms from share links. */}
         {!shared && <EngagementCard />}
         <BreakdownCard
           tabs={[
@@ -77,6 +77,12 @@ export function OverviewPanel({ canManage }: { canManage: boolean }) {
           tabs={[
             { type: "outbound", label: "Outbound links", filter: "prop:url" },
             { type: "downloads", label: "Downloads", filter: "prop:url" },
+            ...(shared
+              ? []
+              : ([
+                  { type: "notFound", label: "404 pages", filter: "path" },
+                  { type: "forms", label: "Forms", filter: "prop:form" },
+                ] as const)),
           ]}
         />
         <BreakdownCard

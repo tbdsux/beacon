@@ -9,6 +9,8 @@ export const EventType = {
   FileDownload: 5,
   /** Time in use and scroll depth of an earlier pageview. Not activity: leave it out of every count. */
   Engagement: 6,
+  NotFound: 7,
+  FormSubmit: 8,
 } as const;
 
 export type EventType = (typeof EventType)[keyof typeof EventType];
@@ -216,6 +218,8 @@ export const METRIC_TYPES = [
   "events",
   "outbound",
   "downloads",
+  "notFound",
+  "forms",
 ] as const;
 
 export type MetricType = (typeof METRIC_TYPES)[number];

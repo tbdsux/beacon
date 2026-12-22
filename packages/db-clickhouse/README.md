@@ -13,11 +13,11 @@ const clickhouse = createClickhouse({ url, username, password });
 
 All tables are in the `analytics` database.
 
-| Table          | What it holds                                                                                                                     |
-| :------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
-| `events`       | One row per event. `event_type`: 1 pageview, 2 custom event, 3 identify, 4 outbound click, 5 download, 6 engagement.              |
-| `web_vitals`   | LCP, INP, CLS and TTFB samples.                                                                                                   |
-| `hourly_stats` | Hourly rollup for unfiltered KPIs and timeseries. Filtered queries, and timezones with a half-hour offset, read `events` instead. |
+| Table          | What it holds                                                                                                                                    |
+| :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `events`       | One row per event. `event_type`: 1 pageview, 2 custom event, 3 identify, 4 outbound click, 5 download, 6 engagement, 7 not found, 8 form submit. |
+| `web_vitals`   | LCP, INP, CLS and TTFB samples.                                                                                                                  |
+| `hourly_stats` | Hourly rollup for unfiltered KPIs and timeseries. Filtered queries, and timezones with a half-hour offset, read `events` instead.                |
 
 The [ingest service](../../services/ingest/README.md) writes `events` and `web_vitals`.
 

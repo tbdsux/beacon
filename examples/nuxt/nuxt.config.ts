@@ -8,5 +8,7 @@ export default defineNuxtConfig({
     outbound: true,
     downloads: true,
     webVitals: true,
+    notFound: true,
+    forms: true,
   },
 });

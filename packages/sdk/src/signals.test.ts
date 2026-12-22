@@ -284,3 +284,110 @@ describe("engagement", () => {
     ]);
   });
 });
+
+describe("not found", () => {
+  const answered = (responseStatus?: number) =>
+    vi
+      .spyOn(performance, "getEntriesByType")
+      .mockReturnValue([
+        { responseStatus } as unknown as PerformanceNavigationTiming,
+      ]);
+
+  it("reports a page the server answered with a 404 or 410", () => {
+    for (const [status, count] of [
+      [404, 1],
+      [410, 1],
+      [200, 0],
+      [0, 0],
+      [undefined, 0],
+    ] as const) {
+      answered(status);
+      expect(start({ notFound: true }).sent("notFound")).toHaveLength(count);
+    }
+
+    answered(404);
+    expect(start().sent("notFound")).toHaveLength(0);
+  });
+
+  it("reports explicit calls once per visit to the page", () => {
+    answered(200);
+    const { beacon, sent } = start();
+    const go = (path: string) => {
+      history.pushState({}, "", path);
+      seconds(1);
+    };
+
+    go("/gone");
+    // A component that renders twice, e.g. in React's strict mode.
+    beacon.notFound();
+    beacon.notFound();
+    go("/");
+    go("/gone");
+    beacon.notFound();
+
+    expect(sent("notFound")).toMatchObject([
+      { name: "not_found", url: `${location.origin}/gone` },
+      { url: `${location.origin}/gone` },
+    ]);
+  });
+
+  it("does not count an automatic report again", () => {
+    answered(404);
+    const { beacon, sent } = start({ notFound: true });
+
+    beacon.notFound();
+    expect(sent("notFound")).toHaveLength(1);
+  });
+});
+
+describe("forms", () => {
+  const submit = (html: string) => {
+    document.body.innerHTML = html;
+    document
+      .querySelector("form")
+      ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  };
+
+  it("names the form by id, name or action path, and never reads its fields", () => {
+    const { sent } = start({ forms: true });
+
+    for (const html of [
+      // Fields named "id" and "name" replace the form's own properties.
+      `<form id="signup" name="x"><input name="id" value="secret"><input name="name" value="secret"></form>`,
+      `<form name="newsletter"><input name="id" value="secret"></form>`,
+      `<form action="/subscribe?email=secret#secret"></form>`,
+      `<form action="mailto:secret@example.com"></form>`,
+      `<form action="http://["></form>`,
+      `<form></form>`,
+    ]) {
+      submit(html);
+    }
+
+    expect(sent("form").map((p) => p.props)).toEqual(
+      ["signup", "newsletter", "/subscribe", "/start", "/start", "/start"].map(
+        (form) => ({ form }),
+      ),
+    );
+    expect(JSON.stringify(sent("form"))).not.toContain("secret");
+  });
+
+  it("counts a submit the app handles itself, and nothing when off", () => {
+    const on = start({ forms: true });
+    const off = start();
+
+    document.body.innerHTML = `<form id="ajax"></form>`;
+
+    const form = document.querySelector("form")!;
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    });
+    form.dispatchEvent(
+      new Event("submit", { bubbles: true, cancelable: true }),
+    );
+
+    expect(on.sent("form")).toMatchObject([{ props: { form: "ajax" } }]);
+    expect(off.sent("form")).toEqual([]);
+  });
+});

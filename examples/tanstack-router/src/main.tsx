@@ -89,6 +89,8 @@ initBeacon(router, {
   outbound: true,
   downloads: true,
   webVitals: true,
+  notFound: true,
+  forms: true,
 });
 
 declare module "@tanstack/react-router" {

@@ -34,6 +34,8 @@ Turn on a read-only public link to the dashboard. See [Sharing](/dashboard/shari
 | **Outbound link clicks**       | Track clicks on links to other hosts.                                                                     |
 | **File downloads**             | Track clicks on links to PDFs, ZIPs and other files.                                                      |
 | **Core Web Vitals**            | Collect LCP, INP, CLS and TTFB. See [Web Vitals](/dashboard/web-vitals/).                                 |
+| **404 pages**                  | Record visits to pages that don't exist. Safari needs [an extra call](/tracking/sdk/#404-pages).          |
+| **Form submits**               | Record which form was submitted, never what was typed. See [Form submits](/tracking/sdk/#form-submits).   |
 | **Respect Do Not Track / GPC** | Drop events from browsers that send `DNT: 1` or `Sec-GPC: 1`.                                             |
 | **Allowed hostnames**          | One per line; subdomains are included. Empty means the domain above. Events from other hosts are dropped. |
 | **Excluded paths**             | Exact paths, or prefixes ending in `*` (`/admin/*`). Events on them are dropped.                          |

@@ -80,10 +80,14 @@ func (s *Service) Handle(req Request) error {
 	switch {
 	case eventType == TypeCustom && name == "", eventType == TypeIdentify && strings.TrimSpace(p.ID) == "":
 		return ErrInvalidPayload
-	case eventType == TypeOutbound && !v.site.TrackOutbound, eventType == TypeDownload && !v.site.TrackDownloads:
+	case eventType == TypeOutbound && !v.site.TrackOutbound, eventType == TypeDownload && !v.site.TrackDownloads,
+		eventType == TypeNotFound && !v.site.TrackNotFound, eventType == TypeFormSubmit && !v.site.TrackForms:
 		return ErrIgnored
 	case eventType == TypePageview:
 		name = ""
+	case eventType == TypeFormSubmit:
+		// Only which form it was: never a field's value, whatever the client sends.
+		p.Props = map[string]any{"form": p.Props["form"]}
 	}
 
 	query := v.page.Query()

@@ -350,6 +350,8 @@ const SIMPLE_METRICS: Partial<
   events: { column: "event_name", type: EventType.Custom },
   outbound: { column: "event_props['url']", type: EventType.OutboundClick },
   downloads: { column: "event_props['url']", type: EventType.FileDownload },
+  notFound: { column: "url_path", type: EventType.NotFound },
+  forms: { column: "event_props['form']", type: EventType.FormSubmit },
 };
 
 /** Breakdown table rows: `count` is pageviews, events or visits depending on the metric. */

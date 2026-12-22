@@ -209,6 +209,12 @@ function pageRows(
     });
   }
 
+  if (path === "/about" && Math.random() < 0.3) {
+    extra(12_000, EventType.FormSubmit, "form_submit", {
+      form: pick(["contact", "newsletter"]),
+    });
+  }
+
   if (path === "/pricing" && Math.random() < 0.3) {
     extra(5_000, EventType.Custom, "signup_clicked", {
       plan: pick(["free", "pro", "team"]),
@@ -248,6 +254,20 @@ function visitRows(profile: Row): void {
       utm_medium: pick(["email", "social"]),
       utm_campaign: pick(["launch", "black-friday"]),
     });
+  }
+
+  // Some visits start on a dead link.
+  if (Math.random() < 0.04) {
+    const path = pick(["/old-pricing", "/blog/removed-post", "/wp-login.php"]);
+
+    events.push(...pageRows(base, path, at, referrer), {
+      ...base,
+      created_at: fmt(at),
+      event_type: EventType.NotFound,
+      event_name: "not_found",
+      url_path: path,
+    });
+    at += 5_000;
   }
 
   for (let p = 0; p < pageviews; p++) {

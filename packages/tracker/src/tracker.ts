@@ -4,6 +4,7 @@ import {
   type BeaconApi,
   identify,
   init,
+  notFound,
   page,
   track,
 } from "@tbdhdev/beacon-sdk";
@@ -26,7 +27,7 @@ const attr = (name: string) => script?.getAttribute(`data-${name}`);
 const website = attr("website-id");
 
 if (script && website) {
-  const api: BeaconApi = { track, identify, page };
+  const api: BeaconApi = { track, identify, page, notFound };
 
   // Calls queued before the script loaded wait in the SDK until init() sends the first pageview.
   for (const [method, ...args] of w.beacon?.q ?? []) {
@@ -44,6 +45,8 @@ if (script && website) {
     outbound: attr("outbound") === "true",
     downloads: attr("downloads") === "true",
     webVitals: attr("web-vitals") === "true",
+    notFound: attr("not-found") === "true",
+    forms: attr("forms") === "true",
     hashRouting: attr("hash-routing") === "true",
   });
 }

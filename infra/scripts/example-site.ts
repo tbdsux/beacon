@@ -33,6 +33,8 @@ try {
       trackOutbound: true,
       trackDownloads: true,
       trackWebVitals: true,
+      trackNotFound: true,
+      trackForms: true,
     })
     .onConflictDoNothing();
 

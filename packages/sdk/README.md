@@ -2,7 +2,7 @@
 
 Privacy-friendly Beacon analytics for apps built with a framework: React, Next.js, TanStack Router
 and Start, Vue, Nuxt, Svelte, SvelteKit, Solid, SolidStart and Astro. Pageviews, custom events, outbound
-links, downloads, time and scroll depth and Core Web Vitals, sent straight to your self-hosted Beacon instance.
+links, downloads, time and scroll depth, 404 pages, form submits and Core Web Vitals, sent straight to your self-hosted Beacon instance.
 Nothing is stored in cookies or localStorage.
 
 Not using a framework? Paste the zero-install `<script>` snippet from the dashboard instead.
@@ -46,22 +46,28 @@ the website's **Settings** tab under **Tracking code**.
 | `outbound`      | `false`  | Track clicks on links to other hosts.                                                                                                                                                |
 | `downloads`     | `false`  | Track clicks on file links (`pdf`, `zip`, `csv`, `docx`, `mp4`, ...).                                                                                                                |
 | `webVitals`     | `false`  | Send LCP, INP, CLS and TTFB when the page is hidden, and CLS and INP again if they grow.                                                                                             |
+| `notFound`      | `false`  | Record pages the server answers with a 404 or 410. Safari doesn't tell scripts the status: call `notFound()` there, and in single-page apps.                                         |
+| `forms`         | `false`  | Record form submits by the form's `id`, `name` or action path. Never reads the fields.                                                                                               |
 | `hashRouting`   | `false`  | The app routes in the URL hash (`/#/pricing`, e.g. Vue's `createWebHashHistory`, React Router's `HashRouter`): record `/pricing` as the page. Also set it in framework integrations. |
 
 ## API
 
 ```ts
-import { identify, page, track } from "@tbdhdev/beacon-sdk";
+import { identify, notFound, page, track } from "@tbdhdev/beacon-sdk";
 
 track("signup_clicked", { plan: "pro" }); // custom event; prop values: string | number | boolean
 identify("user_123", { plan: "pro" }); // opt-in, for your own logged-in users; kept in memory only
 page(); // record a pageview for the current URL, or page("/virtual/path")
+notFound(); // record that the current page does not exist, e.g. from your not-found route
 ```
+
+Everything the options turn on, and `notFound()`, must also be on in the website's settings:
+Beacon ignores what a website has turned off.
 
 - **SSR-safe.** Every function is a no-op on the server, so importing the SDK in shared code
   is fine.
-- **Call order doesn't matter.** `track()`, `identify()` and `page()` calls made before `init()`
-  are queued and sent right after it.
+- **Call order doesn't matter.** `track()`, `identify()`, `page()` and `notFound()` calls made
+  before `init()` are queued and sent right after it.
 - **`init()` runs once.** Later calls are ignored, so React Strict Mode and remounts are safe.
 - **Repeated pageviews are skipped.** `page()` for the page already recorded (same path and
   query) does nothing. Campaign params (`utm_*`, `gclid`, `fbclid`, `msclkid`) don't count, so

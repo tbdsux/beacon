@@ -23,6 +23,8 @@ const (
 	// TypeEngagement rows add time and scroll depth to a pageview. They are not something a visitor did,
 	// so queries that count visits, visitors or events leave them out.
 	TypeEngagement uint8 = 6
+	TypeNotFound   uint8 = 7
+	TypeFormSubmit uint8 = 8
 )
 
 var (
@@ -77,6 +79,8 @@ var (
 		"outbound":   TypeOutbound,
 		"download":   TypeDownload,
 		"engagement": TypeEngagement,
+		"notFound":   TypeNotFound,
+		"form":       TypeFormSubmit,
 	}
 )
 

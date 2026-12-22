@@ -34,6 +34,8 @@ createApp(App)
     outbound: true,
     downloads: true,
     webVitals: true,
+    notFound: true,
+    forms: true,
     router,
   })
   .mount("#app");
