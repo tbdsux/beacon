@@ -48,7 +48,7 @@ Cron schedules run in UTC. Changes take effect on the next restart.
 | Variable               | Default        | What it schedules                                   |
 | :--------------------- | :------------- | :-------------------------------------------------- |
 | `WORKER_CONCURRENCY`   | `5`            | Jobs run at once.                                   |
-| `SESSION_CLEANUP_CRON` | `0 */6 * * *`  | Deleting expired sessions and old exports.          |
+| `SESSION_CLEANUP_CRON` | `0 */6 * * *`  | Deleting expired sessions, invites and old exports. |
 | `RETENTION_CRON`       | `0 3 * * *`    | Deleting events older than the retention setting.   |
 | `DIGEST_CRON`          | `0 8 * * *`    | Sending the email and webhook digests that are due. |
 | `ANOMALY_CRON`         | `*/15 * * * *` | Checking spike and downtime alerts.                 |

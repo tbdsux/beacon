@@ -19,7 +19,8 @@ databases you run yourself.
 - **Alerts and digests:** scheduled summaries, traffic spikes and downtime, by email or webhook.
 - **Sharing:** public read-only dashboards, also embedded in your own pages, and a pageview badge.
 - **Exports:** raw events as CSV or NDJSON.
-- **Teams:** users with roles, per-website access, API keys, passkeys and two-factor sign-in.
+- **Teams:** users with roles, invite links, per-website access, API keys, passkeys and two-factor
+  sign-in.
 
 ## How it fits together
 

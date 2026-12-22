@@ -5,6 +5,7 @@ import { apiKeysRouter } from "./api-keys/_route";
 import { authRouter } from "./auth/_route";
 import { exportsRouter } from "./exports/_route";
 import { funnelsRouter } from "./funnels/_route";
+import { invitesRouter } from "./invites/_route";
 import { segmentsRouter } from "./segments/_route";
 import { settingsRouter } from "./settings/_route";
 import { shareRouter } from "./share/_route";
@@ -26,6 +27,7 @@ export const appRouter = {
   settings: settingsRouter,
   users: usersRouter,
   segments: segmentsRouter,
+  invites: invitesRouter,
 };
 
 export type AppRouter = typeof appRouter;

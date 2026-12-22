@@ -6,13 +6,13 @@ from ClickHouse, keeps app data in Postgres, and adds jobs to the worker's Redis
 
 ## Layout
 
-| Path              | What it holds                                                                                            |
-| :---------------- | :------------------------------------------------------------------------------------------------------- |
-| `src/routes`      | File-based routes: `/setup`, `/login`, `/share/$shareId`, the signed-in app under `_authed`, and `api/`. |
-| `src/features`    | UI by feature: analytics, segments, funnels, alerts, exports, sharing, settings, websites, auth.         |
-| `src/components`  | Shared components. `ui/` holds the shadcn components, `form/` the form fields.                           |
-| `src/server`      | Server-only code: env, auth, services, and the oRPC routers in `routers/`.                               |
-| `src/lib/schemas` | Zod schemas shared by forms and routers.                                                                 |
+| Path              | What it holds                                                                                                       |
+| :---------------- | :------------------------------------------------------------------------------------------------------------------ |
+| `src/routes`      | File-based routes: `/setup`, `/login`, `/invite`, `/share/$shareId`, the signed-in app under `_authed`, and `api/`. |
+| `src/features`    | UI by feature: analytics, segments, funnels, alerts, exports, sharing, settings, websites, auth.                    |
+| `src/components`  | Shared components. `ui/` holds the shadcn components, `form/` the form fields.                                      |
+| `src/server`      | Server-only code: env, auth, services, and the oRPC routers in `routers/`.                                          |
+| `src/lib/schemas` | Zod schemas shared by forms and routers.                                                                            |
 
 ## HTTP endpoints
 

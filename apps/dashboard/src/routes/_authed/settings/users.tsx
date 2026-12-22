@@ -1,6 +1,7 @@
 import {
   Delete02Icon,
   GlobalIcon,
+  Mail01Icon,
   PencilEdit02Icon,
   UserAdd01Icon,
 } from "@hugeicons/core-free-icons";
@@ -30,6 +31,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiKeysTable } from "@/features/settings/api-keys/api-keys-table";
+import { InviteDialog } from "@/features/settings/users/invite-dialog";
+import { InvitesCard } from "@/features/settings/users/invites-card";
 import { UserDialog } from "@/features/settings/users/user-dialog";
 import { WebsiteAccessDialog } from "@/features/settings/users/website-access-dialog";
 import { errorMessage } from "@/lib/errors";
@@ -76,19 +79,34 @@ function UsersPage() {
         title="Users"
         description="Accounts on this instance and the websites each one can see."
         actions={
-          <UserDialog
-            canGrantSuperadmin={isSuperadmin}
-            trigger={
-              <Button>
-                <HugeiconsIcon
-                  strokeWidth={2}
-                  icon={UserAdd01Icon}
-                  className="size-4"
-                />{" "}
-                Add user
-              </Button>
-            }
-          />
+          <>
+            <UserDialog
+              canGrantSuperadmin={isSuperadmin}
+              trigger={
+                <Button variant="outline">
+                  <HugeiconsIcon
+                    strokeWidth={2}
+                    icon={UserAdd01Icon}
+                    className="size-4"
+                  />{" "}
+                  Add user
+                </Button>
+              }
+            />
+            <InviteDialog
+              canGrantSuperadmin={isSuperadmin}
+              trigger={
+                <Button>
+                  <HugeiconsIcon
+                    strokeWidth={2}
+                    icon={Mail01Icon}
+                    className="size-4"
+                  />{" "}
+                  Invite user
+                </Button>
+              }
+            />
+          </>
         }
       />
       <div className="grid gap-6">
@@ -223,6 +241,7 @@ function UsersPage() {
             )}
           </CardContent>
         </Card>
+        <InvitesCard me={me} />
         <Card>
           <CardHeader>
             <CardTitle>API keys</CardTitle>
