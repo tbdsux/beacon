@@ -23,16 +23,20 @@ import { CopyBlock } from "@/features/websites/copy-block";
 import { errorMessage } from "@/lib/errors";
 import { client, orpc } from "@/lib/orpc-client";
 import { createApiKeyInputSchema } from "@/lib/schemas/api-keys";
+import { McpSetup } from "./mcp-setup";
 
 const SCOPE_HELP: Record<(typeof API_KEY_SCOPES)[number], string> = {
   "write:events": "Send server-side events to the ingest endpoint",
   "write:annotations": "Create deploy annotations (POST /api/v1/annotations)",
-  "read:stats": "Read stats (GET /api/v1/stats)",
+  "read:stats": "Read stats: AI agents (MCP) and GET /api/v1/stats",
 };
 
 export function CreateApiKeyDialog() {
   const [open, setOpen] = useState(false);
-  const [created, setCreated] = useState<string | null>(null);
+  const [created, setCreated] = useState<{
+    key: string;
+    readsStats: boolean;
+  } | null>(null);
   const queryClient = useQueryClient();
   const { user } = useRouteContext({ from: "/_authed" });
   const websites = useQuery(orpc.websites.list.queryOptions());
@@ -61,7 +65,7 @@ export function CreateApiKeyDialog() {
       try {
         const { key } = await client.apiKeys.create(value);
 
-        setCreated(key);
+        setCreated({ key, readsStats: value.scopes.includes("read:stats") });
         formApi.reset();
         await queryClient.invalidateQueries({ queryKey: orpc.apiKeys.key() });
       } catch (error) {
@@ -92,13 +96,24 @@ export function CreateApiKeyDialog() {
           <DialogDescription>
             {created
               ? "This is the only time the full key is shown. Store it as a secret."
-              : "Keys are for servers and CI only. Never put them in browser code."}
+              : "Keys are for servers, CI and AI agents. Never put them in browser code."}
           </DialogDescription>
         </DialogHeader>
         {created ? (
           <div className="grid gap-3">
-            <CopyBlock label="API key" code={created} />
-            <CopyBlock label=".env line" code={`BEACON_API_KEY=${created}`} />
+            <CopyBlock label="API key" code={created.key} />
+            <CopyBlock
+              label=".env line"
+              code={`BEACON_API_KEY=${created.key}`}
+            />
+            {created.readsStats && (
+              <>
+                <h3 className="mt-2 text-sm font-medium">
+                  Connect an AI agent
+                </h3>
+                <McpSetup apiKey={created.key} />
+              </>
+            )}
           </div>
         ) : (
           <form
