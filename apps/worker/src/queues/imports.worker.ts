@@ -10,7 +10,7 @@ import {
 import { enqueueSearchConsoleSync, parseJobData } from "@beacon/queue";
 import { GoogleError } from "@beacon/shared/server";
 import { DelayedError, UnrecoverableError, Worker, type Job } from "bullmq";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { deleteImportData, deleteSearchData } from "../imports/cleanup";
 import { uploadPath, withReader } from "../imports/open";
 import {
@@ -417,6 +417,42 @@ async function syncSearchConsole(
   return postpone(job, token, 1000);
 }
 
+/** A job that stalled too often fails without running, so what it was for would look busy for ever. */
+export async function settleInterrupted(
+  deps: WorkerDeps,
+  job: Pick<Job, "name" | "data">,
+) {
+  if (job.name === "run-import") {
+    const { importId } = parseJobData("imports", "run-import", job.data);
+
+    await failImport(
+      deps,
+      importId,
+      "The import was interrupted too often. Retry to go on where it stopped.",
+    );
+  }
+
+  if (job.name === "sync-search-console") {
+    const { linkId } = parseJobData("imports", "sync-search-console", job.data);
+
+    await deps.db
+      .update(searchConsoleLinks)
+      .set({
+        progress: null,
+        resumeAt: null,
+        error:
+          "Reading was interrupted too often. The next sync goes on where this one stopped.",
+      })
+      .where(
+        and(
+          eq(searchConsoleLinks.id, linkId),
+          // Null when the sync failed on its own and said why.
+          isNotNull(searchConsoleLinks.progress),
+        ),
+      );
+  }
+}
+
 /** Imports from other tools and the daily Search Console sync. */
 export function createImportsWorker(deps: WorkerDeps) {
   const worker: Worker = new Worker(
@@ -460,17 +496,13 @@ export function createImportsWorker(deps: WorkerDeps) {
     }
   });
 
-  // A job that stalled too often fails without running, so the import would look busy for ever.
   worker.on("failed", (job) => {
-    if (job?.name === "run-import" && job.finishedOn) {
-      const { importId } = parseJobData("imports", "run-import", job.data);
-
-      failImport(
-        deps,
-        importId,
-        "The import was interrupted too often. Retry to go on where it stopped.",
-      ).catch((err: unknown) =>
-        log.error("could not mark import as failed", { err: String(err) }),
+    if (job?.finishedOn) {
+      settleInterrupted(deps, job).catch((err: unknown) =>
+        log.error("could not mark job as failed", {
+          job: job.name,
+          err: String(err),
+        }),
       );
     }
   });
