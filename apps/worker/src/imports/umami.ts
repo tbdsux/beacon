@@ -26,7 +26,11 @@ const CLOUD_API = "https://api.umami.is/v1";
 const CLOUD_INTERVAL_MS = 320;
 const RATE_LIMIT_WAIT_MS = 15_000;
 const MAX_ANSWER_BYTES = 20 * 1024 * 1024;
-const PAGE_ROWS = 500;
+/**
+ * shortcut: Umami sorts by visitors and visits only, so rows with equal numbers can swap places
+ * between two pages; sort here if a site has more different values than this in one day.
+ */
+const PAGE_ROWS = 10_000;
 const PARALLEL = 4;
 
 /** Umami's metric types with what each becomes here. Regions are codes there, so they are left out. */
@@ -272,7 +276,7 @@ export function umamiReader(
         dimension,
         map = (name: string) => name,
       ]: (typeof METRICS)[number]) => {
-        const byVisit = type === "entry" || type === "exit";
+        const byVisit = ["entry", "exit", "channel"].includes(type);
 
         for (let offset = 0; ; offset += PAGE_ROWS) {
           const page = await api.metrics(type, start, last, offset);

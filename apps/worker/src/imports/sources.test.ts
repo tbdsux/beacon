@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addDays, type ImportedRow } from "@beacon/db-clickhouse";
-import { createGoogleApi } from "@beacon/shared/server";
+import { createGoogleApi, encryptSecret } from "@beacon/shared/server";
 import {
   FAKE_CLIENT,
   FAKE_PROPERTY,
@@ -13,8 +13,10 @@ import {
   storedZip,
 } from "@beacon/shared/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { WorkerDeps } from "../lib/deps";
 import { ga4Reader } from "./ga4";
 import { browserName, channelName, referrerParts, systemName } from "./names";
+import { withReader } from "./open";
 import { plausibleReader } from "./plausible";
 import { ImportWriter, type ImportReader } from "./reader";
 import { umamiApi, umamiApiUrl, umamiReader } from "./umami";
@@ -261,6 +263,84 @@ describe("Umami", () => {
       "desktop",
       "mobile",
     ]);
+  });
+
+  it("counts visits for channels and entry pages, pageviews for the rest", async () => {
+    const start = Date.parse(yesterday);
+    const read = await readAll(
+      umamiReader(umamiApi(input()), [
+        { date: yesterday, start, end: start + 86_400_000 },
+      ]),
+    );
+
+    // The fake has two pageviews for every visit.
+    for (const dimension of ["channels", "entry"] as const) {
+      const [row] = read.of(dimension);
+
+      expect(row?.count).toBe(row?.visitors);
+    }
+
+    expect(read.of("pages")[0]!.count).toBeGreaterThan(
+      read.of("pages")[0]!.visitors,
+    );
+  });
+
+  it("reads all of a busy day's values in one page, since Umami's order is not fixed", async () => {
+    const limits: string[] = [];
+    const start = Date.parse(yesterday);
+    const values = Array.from({ length: 800 }, (_, i) => ({
+      name: `/post-${i}`,
+      pageviews: 1,
+      visitors: 1,
+      visits: 1,
+    }));
+    const read = await readAll(
+      umamiReader(
+        {
+          stats: umamiApi(input()).stats,
+          metrics: (type, _start, _end, offset) => {
+            limits.push(`${type} ${offset}`);
+
+            return Promise.resolve(
+              type === "path" && offset === 0 ? values : [],
+            );
+          },
+        },
+        [{ date: yesterday, start, end: start + 86_400_000 }],
+      ),
+    );
+
+    expect(limits.filter((l) => l.startsWith("path"))).toEqual(["path 0"]);
+    expect(read.of("pages")).toHaveLength(800);
+  });
+
+  it("sees a first day in 1970 as no data", async () => {
+    const { firstDay } = fake.state;
+
+    fake.state.firstDay = "1970-01-01";
+
+    try {
+      await expect(
+        withReader(
+          { env: { AUTH_SECRET: "a secret for tests" } } as WorkerDeps,
+          {
+            source: "umami",
+            config: {
+              umamiUrl: input().url,
+              umamiWebsiteId: input().websiteId,
+            },
+            secretEncrypted: encryptSecret(
+              input().apiKey,
+              "a secret for tests",
+            ),
+          } as Parameters<typeof withReader>[1],
+          { timezone: "UTC" } as Parameters<typeof withReader>[2],
+          () => Promise.resolve(),
+        ),
+      ).rejects.toThrow(/has no data/);
+    } finally {
+      fake.state.firstDay = firstDay;
+    }
   });
 
   it("explains a refused key and never calls private addresses", async () => {

@@ -88,6 +88,9 @@ async function dayBounds(
   return result.json<ImportDay>();
 }
 
+/** Umami's own earliest day. On ClickHouse it answers 1970 for a website without data, not null. */
+const UMAMI_FIRST_DAY = new Date("2000-01-01");
+
 async function openUmami(
   deps: WorkerDeps,
   row: ImportRecord,
@@ -106,7 +109,7 @@ async function openUmami(
   });
   const { startDate } = await api.dateRange();
 
-  if (!startDate) {
+  if (!startDate || startDate < UMAMI_FIRST_DAY) {
     throw new ImportError("Nothing to import: this Umami website has no data.");
   }
 
