@@ -38,6 +38,8 @@ per release, with the [GitHub Action](/reference/http-api/#from-github-actions),
   like this often appears by chance. A change counts from 10% and 200 ms for LCP, 40 ms for INP,
   0.02 for CLS or 100 ms for TTFB.
 
+To hear about it without looking, add a [Web Vitals alert](/dashboard/alerts/#web-vitals-alerts).
+
 ## Behind the slow scores
 
 **Behind the slow scores** lists the elements most often behind needs-improvement and poor scores,
