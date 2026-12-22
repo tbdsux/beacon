@@ -105,13 +105,17 @@ function SystemPage() {
                   <Row
                     label="Dropped"
                     value={formatNumber(
-                      ingest.events.dropped + ingest.webVitals.dropped,
+                      ingest.events.dropped +
+                        ingest.webVitals.dropped +
+                        (ingest.jsErrors?.dropped ?? 0),
                     )}
                   />
                   <Row
                     label="Flush errors"
                     value={
-                      ingest.events.flushErrors + ingest.webVitals.flushErrors
+                      ingest.events.flushErrors +
+                      ingest.webVitals.flushErrors +
+                      (ingest.jsErrors?.flushErrors ?? 0)
                     }
                   />
                 </>

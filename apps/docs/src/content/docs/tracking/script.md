@@ -23,13 +23,16 @@ client-side navigations in single-page apps.
 Each option is a `data-*` attribute on the script tag. The dashboard fills them in from the
 website's settings.
 
-| Attribute           | What it does                                    |
-| :------------------ | :---------------------------------------------- |
-| `data-website-id`   | Required. Without it the script does nothing.   |
-| `data-outbound`     | `"true"` tracks clicks on links to other hosts. |
-| `data-downloads`    | `"true"` tracks clicks on file links.           |
-| `data-web-vitals`   | `"true"` sends LCP, INP, CLS and TTFB.          |
-| `data-hash-routing` | `"true"` records `/#/pricing` as `/pricing`.    |
+| Attribute           | What it does                                                                       |
+| :------------------ | :--------------------------------------------------------------------------------- |
+| `data-website-id`   | Required. Without it the script does nothing.                                      |
+| `data-outbound`     | `"true"` tracks clicks on links to other hosts.                                    |
+| `data-downloads`    | `"true"` tracks clicks on file links.                                              |
+| `data-web-vitals`   | `"true"` sends LCP, INP, CLS and TTFB.                                             |
+| `data-not-found`    | `"true"` records pages that answer with a 404 or 410. See [404 pages](#404-pages). |
+| `data-forms`        | `"true"` records form submits. See [Form submits](/tracking/sdk/#form-submits).    |
+| `data-errors`       | `"true"` sends uncaught [JavaScript errors](/dashboard/errors/).                   |
+| `data-hash-routing` | `"true"` records `/#/pricing` as `/pricing`.                                       |
 
 ## Custom events
 
@@ -39,6 +42,7 @@ The script exposes `window.beacon`:
 beacon.track("signup_clicked", { plan: "pro" }); // prop values: string, number or boolean
 beacon.identify("user_123", { plan: "pro" }); // your own user id, kept in memory only
 beacon.page(); // record a pageview yourself, e.g. beacon.page("/virtual/path")
+beacon.notFound(); // record that the current page does not exist
 ```
 
 Calls made before the script loads are lost unless you add the queue stub first. It's under
@@ -57,6 +61,9 @@ the script tag on the **Tracking code** card:
     page(...a) {
       this.q.push(["page", ...a]);
     },
+    notFound() {
+      this.q.push(["notFound"]);
+    },
   };
 </script>
 ```
@@ -73,6 +80,24 @@ attribute becomes a property:
   Sign up
 </button>
 ```
+
+## 404 pages
+
+With **404 pages** on in the website's [settings](/dashboard/website-settings/), `data-not-found`
+records every page the server answers with status 404 or 410. Your 404 page needs the script tag
+too.
+
+The script reads the status from the browser, and Safari doesn't tell it. To count Safari
+visitors as well, call `notFound()` on your 404 page, with the
+[queue stub](#custom-events) above it. A page that is reported both ways counts once:
+
+```html
+<script>
+  beacon.notFound();
+</script>
+```
+
+Single-page apps should [call it from their not-found route](/tracking/sdk/#404-pages) instead.
 
 ## TypeScript
 

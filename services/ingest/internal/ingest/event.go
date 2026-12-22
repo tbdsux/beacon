@@ -2,6 +2,7 @@
 package ingest
 
 import (
+	"cmp"
 	"errors"
 	"math"
 	"net/url"
@@ -9,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -19,6 +21,11 @@ const (
 	TypeIdentify uint8 = 3
 	TypeOutbound uint8 = 4
 	TypeDownload uint8 = 5
+	// TypeEngagement rows add time and scroll depth to a pageview. They are not something a visitor did,
+	// so queries that count visits, visitors or events leave them out.
+	TypeEngagement uint8 = 6
+	TypeNotFound   uint8 = 7
+	TypeFormSubmit uint8 = 8
 )
 
 var (
@@ -43,23 +50,54 @@ type Payload struct {
 	Language string         `json:"language"`
 	ID       string         `json:"id"`
 	Props    map[string]any `json:"props"`
-	// Vitals only: the page load they belong to, the same in every report the page sends.
-	Load string `json:"load"`
+	// Vitals and errors only: the page load they belong to, the same in every report the page sends.
+	Load       string       `json:"load"`
+	Engagement *Engagement  `json:"engagement"`
+	Error      *ErrorReport `json:"error"`
 	// Server-side (API key) requests may forward the end user's IP and user agent.
 	IP        string `json:"ip"`
 	UserAgent string `json:"user_agent"`
+}
+
+// Engagement is what happened on a page since its last report, so the rows of a pageview can be added up.
+type Engagement struct {
+	// Milliseconds the page was visible and in use.
+	Time float64 `json:"time"`
+	// Percentage points of the page's height newly scrolled into view.
+	Scroll float64 `json:"scroll"`
+	// First marks a pageview's first report.
+	First bool `json:"first"`
+	// Milliseconds since the pageview.
+	Age float64 `json:"age"`
+}
+
+// ErrorReport is an uncaught JavaScript error or an unhandled promise rejection, which has no source.
+type ErrorReport struct {
+	Message string `json:"message"`
+	Source  string `json:"source"`
+	Line    uint32 `json:"line"`
+	Column  uint32 `json:"column"`
+	Stack   string `json:"stack"`
 }
 
 var (
 	screenRe   = regexp.MustCompile(`^\d{1,5}x\d{1,5}$`)
 	loadRe     = regexp.MustCompile(`^[A-Za-z0-9_-]{8,64}$`)
 	eventTypes = map[string]uint8{
-		"pageview": TypePageview,
-		"event":    TypeCustom,
-		"identify": TypeIdentify,
-		"outbound": TypeOutbound,
-		"download": TypeDownload,
+		"pageview":   TypePageview,
+		"event":      TypeCustom,
+		"identify":   TypeIdentify,
+		"outbound":   TypeOutbound,
+		"download":   TypeDownload,
+		"engagement": TypeEngagement,
+		"notFound":   TypeNotFound,
+		"form":       TypeFormSubmit,
 	}
+	// The query and fragment of a URL inside an error message or stack, up to its `:line:column`. Keep in
+	// sync with URL_TAIL_RE in the SDK: other clients may not have stripped them.
+	urlTailRe = regexp.MustCompile(`(/[^\s?#"<>]*)[?#][^\s"<>]*?((?::\d{1,7}){0,2}[)']?(?:[\s"<>]|$))`)
+	// The first stack frame that names a file: `at fn (https://…/app.js:10:5)` or `fn@https://…/app.js:10:5`.
+	frameRe = regexp.MustCompile(`(https?://[^\s()]+?):(\d{1,9}):(\d{1,9})(?:\D|$)`)
 )
 
 const (
@@ -69,6 +107,10 @@ const (
 	maxText       = 500
 	maxEventName  = 100
 	maxShortField = 50
+	maxStack      = 2000
+	// A tab can stay open for days. Reports this long after the pageview are dropped, so a client cannot
+	// write further into the past.
+	maxPageAge = 24 * time.Hour
 )
 
 // clip truncates to n runes, dropping invalid UTF-8.
@@ -117,6 +159,46 @@ func normalizeProps(in map[string]any) map[string]string {
 		if key := clip(strings.TrimSpace(k), maxPropKey); key != "" {
 			out[key] = clip(v, maxPropValue)
 		}
+	}
+
+	return out
+}
+
+// pageAge returns how long before the report its page was opened.
+func (e *Engagement) pageAge() (time.Duration, error) {
+	switch {
+	case e == nil:
+		return 0, ErrInvalidPayload
+	case e.Age > float64(maxPageAge.Milliseconds()):
+		return 0, ErrIgnored
+	default:
+		return time.Duration(max(e.Age, 0)) * time.Millisecond, nil
+	}
+}
+
+// clean strips the query and fragment from every URL in an error's text; they can hold tokens and emails.
+func clean(s string) string {
+	return urlTailRe.ReplaceAllString(clip(s, maxStack), "$1$2")
+}
+
+// normalize cleans an error's text and finds where a promise rejection came from.
+func (e ErrorReport) normalize() ErrorReport {
+	// Chrome alone adds the prefix, and not to promise rejections.
+	message := strings.TrimSpace(strings.TrimPrefix(clean(e.Message), "Uncaught "))
+	out := ErrorReport{
+		Message: cmp.Or(clip(message, maxText), "(no message)"),
+		Source:  clip(clean(e.Source), maxText),
+		Line:    e.Line,
+		Column:  e.Column,
+		Stack:   clean(e.Stack),
+	}
+
+	if frame := frameRe.FindStringSubmatch(out.Stack); out.Source == "" && frame != nil {
+		out.Source = clip(frame[1], maxText)
+		// At most 9 digits, which always fit.
+		line, _ := strconv.ParseUint(frame[2], 10, 32)
+		column, _ := strconv.ParseUint(frame[3], 10, 32)
+		out.Line, out.Column = uint32(line), uint32(column)
 	}
 
 	return out

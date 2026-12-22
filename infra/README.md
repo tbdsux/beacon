@@ -7,7 +7,7 @@ Everything that runs or operates the stack, apart from the apps themselves.
 | `migrate/`       | The one-shot migration runner. Compose runs it before the apps start.                                          |
 | `clickhouse/`    | ClickHouse migrations, and `config.d/low-memory.xml`, which caps memory and turns off noisy system log tables. |
 | `nginx/`         | Nginx templates for the production stack.                                                                      |
-| `scripts/`       | Backup, restore, seed and example-site scripts.                                                                |
+| `scripts/`       | Backup, restore, seed, example-site and datacenter-ranges scripts.                                             |
 | `dev/Dockerfile` | Toolchain-only images for `docker-compose.dev.yml`: Node with pnpm, and Go with air.                           |
 
 ## migrate
@@ -61,7 +61,7 @@ localhost unless `POSTGRES_URL` and the `CLICKHOUSE_*` variables are set.
 pnpm --filter @beacon/scripts seed -- --days 30 --visitors 1500 [--website <uuid>]
 ```
 
-This inserts synthetic traffic and web vitals straight into ClickHouse, backdated over the
+This inserts synthetic traffic, web vitals and JavaScript errors straight into ClickHouse, backdated over the
 given number of days. Without `--website` it uses the first website in Postgres.
 
 ```bash
@@ -70,3 +70,10 @@ pnpm --filter @beacon/scripts example-site
 
 This registers the `localhost` website that the [example sites](../examples/README.md) report
 to. Run it once, after finishing dashboard setup.
+
+```bash
+pnpm --filter @beacon/scripts datacenter-ranges
+```
+
+This downloads the cloud providers' published IP ranges and rewrites the
+[list embedded in ingest](../services/ingest/README.md#datacenter-ranges). It needs no database.

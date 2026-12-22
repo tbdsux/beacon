@@ -8,6 +8,8 @@ interface BeaconApi {
   identify(distinctId: string, traits?: BeaconProps): void;
   /** Record a pageview manually (SPA navigations are tracked automatically). */
   page(path?: string): void;
+  /** Report that the current page does not exist, e.g. from a single-page app's "not found" route. */
+  notFound(): void;
 }
 
 interface Window {

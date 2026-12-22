@@ -1,4 +1,5 @@
 import {
+  Bug01Icon,
   CursorPointer01Icon,
   DashboardSpeed01Icon,
   DashboardSquare01Icon,
@@ -16,6 +17,7 @@ import { QueryError } from "@/components/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AnalyticsFilterProvider } from "@/features/analytics/analytics-filter-context";
+import { ErrorsPanel } from "@/features/analytics/errors-panel";
 import { EventsPanel } from "@/features/analytics/events-panel";
 import { LivePanel } from "@/features/analytics/live-panel";
 import { OverviewPanel } from "@/features/analytics/overview-panel";
@@ -36,6 +38,7 @@ const TABS = [
   "funnels",
   "live",
   "vitals",
+  "errors",
   "settings",
 ] as const;
 
@@ -45,6 +48,7 @@ const TAB_META: Record<(typeof TABS)[number], [string, IconSvgElement]> = {
   funnels: ["Funnels", FilterIcon],
   live: ["Live", LiveStreaming02Icon],
   vitals: ["Web Vitals", DashboardSpeed01Icon],
+  errors: ["Errors", Bug01Icon],
   settings: ["Settings", Settings02Icon],
 };
 
@@ -137,6 +141,9 @@ function WebsitePage() {
         </TabsContent>
         <TabsContent value="vitals">
           <WebVitalsPanel enabled={site.trackWebVitals} />
+        </TabsContent>
+        <TabsContent value="errors">
+          <ErrorsPanel enabled={site.trackErrors} />
         </TabsContent>
         <TabsContent value="settings" className="mt-3">
           {site.canManage ? (

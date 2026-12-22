@@ -3,6 +3,7 @@ import { mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { parseJobData } from "@beacon/queue";
+import { EventType } from "@beacon/shared";
 import { UnrecoverableError, Worker } from "bullmq";
 import type { WorkerDeps } from "../lib/deps";
 
@@ -98,6 +99,7 @@ export function createExportsWorker(deps: WorkerDeps) {
           query: `SELECT ${exportColumns(csv)} FROM analytics.events
                   WHERE website_id = {websiteId:UUID}
                     AND created_at >= {from:DateTime64(3, 'UTC')} AND created_at < {to:DateTime64(3, 'UTC')}
+                    AND event_type != ${EventType.Engagement}
                   ORDER BY created_at FORMAT ${csv ? "CSVWithNames" : "JSONEachRow"}`,
           query_params: {
             websiteId: data.websiteId,

@@ -157,7 +157,7 @@ describe("getOverview", () => {
     expect(where).toContain("created_at <");
     expect(where).not.toContain("url_path");
     expect(query).toContain(
-      "HAVING countIf(url_path IN {f0:Array(String)}) > 0",
+      "HAVING countIf(event_type != 6 AND url_path IN {f0:Array(String)}) > 0",
     );
   });
 });

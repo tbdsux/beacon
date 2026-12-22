@@ -16,9 +16,13 @@ chosen date range.
 | **Visits**          | Sessions. A visitor can make several visits.                                                   |
 | **Pageviews**       | Pages viewed, including client-side navigations.                                               |
 | **Bounce rate**     | The share of visits that viewed only one page.                                                 |
-| **Visit duration**  | The average time between the first and last event of a visit.                                  |
+| **Visit duration**  | The average time a visit's pages were visible and in use.                                      |
 
 The badge under each number compares it with the previous period of the same length.
+
+Visits recorded before Beacon measured [time in use](/tracking/sdk/#time-and-scroll-depth), or by an
+older SDK, still count the time between their first and last event, which is 0 for a visit with one
+page.
 
 ## Date range and comparison
 
@@ -42,9 +46,17 @@ Below the chart, cards break the traffic down. Each card has tabs:
 - **Browsers:** browsers and their versions.
 - **Devices:** operating systems and their versions, device types and screen sizes.
 - **Outbound links** and **Downloads**, when they're tracked.
+- **404 pages** and **Forms:** pages that don't exist and forms that were submitted, by visitors,
+  when they're tracked. Not on [shared dashboards](/dashboard/sharing/).
 - **Custom events.**
 
 ![Breakdown cards for pages, referrers, countries and browsers, each row with a bar sized by visitors.](../../../assets/screenshots/breakdowns.png)
+
+### Page engagement
+
+**Page engagement** lists the most viewed pages with the average time a pageview was in use and how
+far down it was seen. A dash means no pageview of that page has reported yet: reports arrive when
+visitors leave the page. See [how it's measured](/tracking/sdk/#time-and-scroll-depth).
 
 ### Channels
 
@@ -81,7 +93,8 @@ property** and its name), how to match and one or more values:
 
 Each filter appears as a chip next to the date range. Click it to change it, or its **×** to
 remove it. Filters stack, and the Events, Funnels and Web Vitals tabs respect them too. Web Vitals
-can only be filtered by page, browser, device and country.
+can only be filtered by page, browser, device and country. [Errors](/dashboard/errors/) can also be
+filtered by browser version and operating system.
 
 **is** and **contains** match single events: **Page is `/pricing`** keeps the `/pricing`
 pageviews, and the headline numbers count the visits that have one. **is not** and **does not
