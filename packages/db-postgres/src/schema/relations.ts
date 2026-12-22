@@ -3,6 +3,7 @@ import { alertRules } from "./alert-rules";
 import { annotations } from "./annotations";
 import { apiKeys } from "./api-keys";
 import { funnels } from "./funnels";
+import { invites } from "./invites";
 import { passkeys } from "./passkeys";
 import { sessions } from "./sessions";
 import { users } from "./users";
@@ -72,4 +73,8 @@ export const alertRulesRelations = relations(alertRules, ({ one }) => ({
     fields: [alertRules.websiteId],
     references: [websites.id],
   }),
+}));
+
+export const invitesRelations = relations(invites, ({ one }) => ({
+  inviter: one(users, { fields: [invites.invitedBy], references: [users.id] }),
 }));
