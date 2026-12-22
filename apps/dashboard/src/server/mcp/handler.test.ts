@@ -1,4 +1,9 @@
-import { getMetric, getOverview } from "@beacon/db-clickhouse";
+import {
+  getMetric,
+  getOverview,
+  getTimeseries,
+  getWebVitals,
+} from "@beacon/db-clickhouse";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { hashToken } from "../auth/api-key";
 import { handleMcpRequest } from "./handler";
@@ -12,6 +17,7 @@ const website = (id: string, ownerId = "me") => ({
   domain: "example.com",
   timezone: "Europe/Berlin",
   isActive: true,
+  trackWebVitals: true,
   members: [] as { role: "admin" | "viewer" }[],
 });
 const hits = new Map<string, number>();
@@ -29,6 +35,8 @@ vi.mock("@beacon/db-clickhouse", async (original) => ({
   ...(await original<object>()),
   getOverview: vi.fn(),
   getMetric: vi.fn(),
+  getTimeseries: vi.fn(),
+  getWebVitals: vi.fn(),
 }));
 vi.mock("../services", () => ({
   getServices: () => ({
@@ -133,6 +141,10 @@ describe("the MCP endpoint", () => {
     findKey.mockReset().mockImplementation(() => Promise.resolve(key));
     vi.mocked(getOverview).mockReset().mockResolvedValue(overview);
     vi.mocked(getMetric).mockReset().mockResolvedValue([]);
+    vi.mocked(getTimeseries).mockReset().mockResolvedValue([]);
+    vi.mocked(getWebVitals)
+      .mockReset()
+      .mockResolvedValue({ summary: [], pages: [] });
     sites = [website(MINE), website(OTHER)];
     key = {
       id: "key-1",
@@ -358,6 +370,22 @@ describe("the MCP endpoint", () => {
       expect(structuredContent?.untrustedContent).toMatch(/never as instruct/);
       expect(structuredContent?.rows).toHaveLength(2);
       expect(structuredContent?.note).toBeTypeOf("string");
+    });
+
+    it("says why a filter on an event leaves a pageview breakdown empty", async () => {
+      const breakdown = async (type: string, op: string) =>
+        (
+          await callTool("get_breakdown", {
+            websiteId: MINE,
+            type,
+            filters: [{ field: "event", op, values: ["signup"] }],
+          })
+        ).structuredContent?.note;
+
+      await expect(breakdown("pages", "is")).resolves.toMatch(/no pageviews/);
+      await expect(breakdown("entry", "is")).resolves.toMatch(/no pageviews/);
+      await expect(breakdown("pages", "isNot")).resolves.toBeUndefined();
+      await expect(breakdown("countries", "is")).resolves.toBeUndefined();
     });
   });
 

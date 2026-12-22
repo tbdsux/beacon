@@ -1,4 +1,9 @@
-import { FILTER_KEYS, FILTER_OPERATORS, type Filters } from "@beacon/shared";
+import {
+  FILTER_KEYS,
+  FILTER_OPERATORS,
+  PROP_FILTER_PREFIX,
+  type Filters,
+} from "@beacon/shared";
 import { z } from "zod";
 import {
   offsetIn,
@@ -65,7 +70,9 @@ export const filtersInput = {
     )
     .max(MAX_FILTERS)
     .optional()
-    .describe("All filters must match. At most one per field."),
+    .describe(
+      "All filters must match. At most one per field. is and contains match single events, and a pageview has no event name or properties. So with such a filter on event or prop:<name>, pageviews are 0 and breakdowns that count pageviews, entry and exit are empty. Visitors, visits, channels and the other breakdowns work.",
+    ),
 };
 
 type RangeArgs = {
@@ -213,6 +220,14 @@ export function describePeriod(
     complete: Date.parse(range.to) <= now,
   };
 }
+
+/** Whether a filter matches only custom events, which leaves out every pageview. */
+export const dropsPageviews = (args: FilterArgs = []) =>
+  args.some(
+    ({ field, op }) =>
+      (field === "event" || field.startsWith(PROP_FILTER_PREFIX)) &&
+      (op === "is" || op === "contains"),
+  );
 
 function toFilters(args: FilterArgs = []): Filters {
   const filters: Filters = {};

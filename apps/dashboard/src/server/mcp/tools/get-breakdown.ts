@@ -1,7 +1,7 @@
 import { getMetric } from "@beacon/db-clickhouse";
 import { METRIC_TYPES, type MetricType } from "@beacon/shared";
 import { z } from "zod";
-import { filtersInput, rangeInput, toQuery } from "../inputs";
+import { dropsPageviews, filtersInput, rangeInput, toQuery } from "../inputs";
 import { defineWebsiteTool, websiteInput } from "../tool";
 
 /** What getMetric's `count` counts for each type; every event of the visitor for the others. */
@@ -50,14 +50,23 @@ export const getBreakdownTool = defineWebsiteTool({
       limit: args.limit + 1,
     });
 
+    const countIs = COUNTED[args.type] ?? "pageviews and events";
+    const needsPageviews =
+      countIs === "pageviews" || args.type === "entry" || args.type === "exit";
+
     return {
       period,
       type: args.type,
-      countIs: COUNTED[args.type] ?? "pageviews and events",
+      countIs,
       rows: rows.slice(0, args.limit),
       ...(rows.length > args.limit && {
         note: `Only the top ${args.limit} are listed. Raise limit (at most 100) or add filters to see others.`,
       }),
+      ...(rows.length === 0 &&
+        needsPageviews &&
+        dropsPageviews(args.filters) && {
+          note: "A filter on event or prop:<name> matches no pageviews, so this breakdown is empty whatever people did. Use channels, countries or devices, or remove that filter.",
+        }),
     };
   },
 });
