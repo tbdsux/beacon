@@ -12,7 +12,7 @@ import { listFunnelsTool } from "./tools/list-funnels";
 import { listWebsites } from "./tools/list-websites";
 
 // To add a tool: write it with defineWebsiteTool in tools/, then list it here and in
-// apps/docs/src/content/docs/reference/mcp.md.
+// apps/docs/docs/reference/mcp.md.
 const TOOLS = [
   listWebsites,
   getOverviewTool,

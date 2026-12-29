@@ -3,19 +3,22 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
-    "deploy": "astro build && wrangler deploy",
+    "dev": "docpine dev --port 4321",
+    "build": "docpine build",
+    "preview": "docpine preview",
+    "typecheck": "tsc -p .",
+    "deploy": "docpine build && wrangler deploy",
     "screenshots": "node --env-file-if-exists=.env scripts/screenshots.ts"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.2",
+    "@docpine/kit": "^0.1.2",
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
-    "astro": "^7.4.14"
+    "react": "~19.3.1",
+    "react-dom": "~19.3.1"
   },
   "devDependencies": {
+    "@types/react": "^19.3.3",
     "playwright-core": "^1.65.2",
     "wrangler": "^4.171.0"
   }

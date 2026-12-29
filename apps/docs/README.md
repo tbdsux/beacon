@@ -1,7 +1,8 @@
 # @beacon/docs
 
-The user documentation site, built with [Astro Starlight](https://starlight.astro.build). Pages
-are Markdown and MDX files in `src/content/docs`; the sidebar is in `astro.config.mjs`.
+The user documentation site, built with [Docpine](https://docpine.tbdh.dev). Pages are Markdown and
+MDX files in `docs/`, and the `_meta.ts` in each folder orders the sidebar. The build stops on broken
+links, missing anchors and unknown components.
 
 ```bash
 pnpm --filter @beacon/docs dev      # http://localhost:4321
@@ -16,7 +17,7 @@ Cloudflare dashboard under the Worker's **Settings → Domains & Routes**.
 
 ## Screenshots
 
-The images in `src/assets/screenshots` come from a real dashboard, captured by
+The images in `public/screenshots` come from a real dashboard, captured by
 `scripts/screenshots.ts` with Playwright driving your installed Google Chrome (no browser
 download). To recapture them after a UI change:
 

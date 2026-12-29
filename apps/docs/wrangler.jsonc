@@ -5,7 +5,9 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    // Astro writes dist/404.html.
+    // Docpine's links have no slash at the end; the default would redirect each one to add it.
+    "html_handling": "drop-trailing-slash",
+    // Docpine writes dist/404.html.
     "not_found_handling": "404-page",
   },
 }

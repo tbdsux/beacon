@@ -1,10 +1,10 @@
-// Captures the dashboard screenshots in src/assets/screenshots. See README.md.
+// Captures the dashboard screenshots in public/screenshots. See README.md.
 import { chromium, type Locator } from "playwright-core";
 
 const base = process.env.BEACON_URL ?? "http://localhost:3000";
 const email = process.env.BEACON_EMAIL;
 const password = process.env.BEACON_PASSWORD;
-const outDir = new URL("../src/assets/screenshots/", import.meta.url);
+const outDir = new URL("../public/screenshots/", import.meta.url);
 
 // Uses the Chrome you already have installed, so Playwright downloads no browser.
 const browser = await chromium.launch({ channel: "chrome" });
