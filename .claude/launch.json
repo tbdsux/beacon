@@ -10,7 +10,7 @@
     {
       "name": "docs",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["-C", "apps/docs", "exec", "astro", "dev", "--port", "4321"],
+      "runtimeArgs": ["-C", "apps/docs", "exec", "docpine", "dev", "--port", "4321"],
       "port": 4321
     }
   ]

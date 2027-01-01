@@ -1,0 +1,99 @@
+---
+title: Documentation
+description: Self-hosted, privacy-friendly web analytics. Run Beacon, add it to your sites, and read the dashboard.
+layout: page
+---
+
+import { Browse } from "../components/browse";
+import { Signal } from "../components/signal";
+
+<div className="home-hero">
+<Signal />
+<div className="home-copy">
+
+# Self-hosted, privacy-friendly web analytics
+
+Beacon counts visitors without setting cookies or storing IP addresses, and keeps every event in your own Postgres and ClickHouse. These docs cover running it, adding it to your sites, and reading the dashboard.
+
+{/* The labels are in braces because text on a line of its own becomes a paragraph. */}
+
+<div className="flex flex-wrap gap-3">
+  <a href="/getting-started/self-hosting" className="button">
+    {"Install Beacon"}
+  </a>
+  <a href="/tracking/script" className="button">
+    {"Add tracking to a site"}
+  </a>
+</div>
+
+</div>
+</div>
+
+## From nothing to your first pageview [#first-pageview]
+
+<Steps>
+<Step>
+
+### Run the stack
+
+On a server with Docker, set the secrets in `.env` and start everything. The database migrations run on start.
+
+[Self-hosting guide](/getting-started/self-hosting)
+
+```bash
+cp .env.example .env
+docker compose up -d
+```
+
+</Step>
+<Step>
+
+### Add the snippet
+
+Add a website in the dashboard and paste its script tag into the `<head>` of every page. Building with a framework? Use the [SDK](/tracking/frameworks) instead.
+
+[Script tag options](/tracking/script)
+
+```html title="index.html"
+<script
+  defer
+  src="https://beacon.example.com/x/s.js"
+  data-website-id="your-website-uuid"
+></script>
+```
+
+</Step>
+<Step>
+
+### Watch it arrive
+
+Open your site, then the website's **Live** tab: your visit shows up within seconds. The tracker sent just this event, with no cookie. Ingest turns your IP and user agent into a visitor ID that changes every month, and stores neither.
+
+[How visitors are counted](/tracking/privacy)
+
+```json title="POST /x/e"
+{
+  "website": "your-website-uuid",
+  "type": "pageview",
+  "url": "https://acme.example/pricing",
+  "title": "Pricing",
+  "referrer": "https://news.ycombinator.com/",
+  "screen": "1440x900",
+  "language": "en-US"
+}
+```
+
+</Step>
+</Steps>
+
+## Then read it in the dashboard [#dashboard]
+
+Every website gets an overview, events, goals, revenue, funnels, a live view and Web Vitals. Click any row in a breakdown to filter the whole dashboard by it.
+
+[Tour the dashboard](/dashboard/overview)
+
+![A website's Overview in Beacon: unique visitors, visits, pageviews, bounce rate and visit duration above a 30-day traffic chart with a deploy annotation.](/screenshots/overview.png)
+
+## Browse the docs [#browse]
+
+<Browse />
